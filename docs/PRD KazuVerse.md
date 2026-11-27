@@ -1,10 +1,10 @@
-# PRD KazuTools v1.0
+# PRD KazuVerse v1.0
 
 Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 1 · Tanggal: 27 November 2026
 
 ## 1. Ringkasan
 
-KazuTools adalah website funpage milik Kazu.Png\_: etalase karya desain, kumpulan mini-tools, dan game koleksi kartu (gaya TCG Pokemon) yang terhubung dengan proyek Instagram. Pengunjung bisa membuat akun, membuka pack kartu dengan animasi spin/draw, mengisi book koleksi pribadi ala Pokedex, dan memakai tools desain dengan kuota harian. Gaya visual: Playful Neubrutalism, terang dan ceria.
+KazuVerse adalah website funpage milik Kazu.Png\_: etalase karya desain, kumpulan mini-tools, dan game koleksi kartu (gaya TCG Pokemon) yang terhubung dengan proyek Instagram. Pengunjung bisa membuat akun, membuka pack kartu dengan animasi spin/draw, mengisi book koleksi pribadi ala Pokedex, dan memakai tools desain dengan kuota harian. Gaya visual: Playful Neubrutalism, terang dan ceria.
 
 ## 2. Tujuan dan Non-Tujuan
 
