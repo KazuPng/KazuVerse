@@ -1,2 +1,2 @@
-# KazuTools
-Kazu All Tools Website - Owner Kazu Alther
+# KazuVerse
+KazuVerse all in one Website - Owner Kazu Alther
