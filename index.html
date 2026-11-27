@@ -6,7 +6,11 @@
 <title>Home · KazuVerse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/supabase.js"></script>
@@ -15,19 +19,61 @@
 </head>
 <body>
 <main>
-<section class="hero">
-  <h1>Halo, aku Kazu.Png_ 👋</h1>
-  <p>Etalase desain, mini-tools, dan game kartu koleksi.</p>
-  <a class="btn pink" href="games.html">Buka Pack</a>
-  <a class="btn blue" href="tools.html">Tools</a>
-  <a class="btn mint" href="gallery.html">Gallery</a>
+<section class="stage noise">
+  <video autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="assets/hero.mp4" type="video/mp4" onerror="this.parentNode.remove()"></video>
+  <span class="st-l">Live</span><span class="st-r">KazuVerse &middot; v0.1</span>
+  <div class="sticker">
+    <span class="logo-tile"><img src="assets/logo.png" alt="KazuVerse"></span>
+    <div><h1>KazuVerse</h1><p>Etalase desain, mini-tools &amp; game kartu koleksi &mdash; by Kazu.Png_</p></div>
+  </div>
 </section>
+
+<section class="matrix" aria-label="Info sesi">
+  <div class="mx"><span class="eyebrow">Device</span><b id="mx-dev">-</b></div>
+  <div class="mx"><span class="eyebrow">Browser</span><b id="mx-br">-</b></div>
+  <div class="mx"><span class="eyebrow">Status</span><b id="mx-st">Online</b></div>
+  <div class="mx"><span class="eyebrow">Akun</span><b id="mx-ac">Tamu</b></div>
+  <div class="mx"><span class="eyebrow">Baterai <span id="mx-bp"></span></span><div class="bar"><i id="mx-bar"></i></div></div>
+</section>
+
+<div class="tabs" id="tabs">
+  <button class="tab on" data-c="all"><span class="ico i-home"></span>All</button>
+  <button class="tab" data-c="gallery"><span class="ico i-gallery"></span>Gallery</button>
+  <button class="tab" data-c="games"><span class="ico i-games"></span>Games</button>
+  <button class="tab" data-c="tools"><span class="ico i-tools"></span>Tools</button>
+</div>
+
+<div class="sec-h"><h2>Semua Menu</h2></div>
+<div class="grid" id="cards"></div>
+
+<div class="sec-h"><h2>Kabar</h2></div>
 <div class="grid">
   <div class="card"><h3>Pack terbaru</h3><p class="muted">Segera hadir.</p></div>
-  <div class="card"><h3>Update</h3><p class="muted">KazuVerse v0.1 — fondasi.</p></div>
+  <div class="card"><h3>Update</h3><p class="muted">KazuVerse v0.1 &mdash; fondasi.</p></div>
   <div class="card"><h3>Koleksimu</h3><p class="muted">Login untuk lihat progres.</p></div>
 </div>
 </main>
 
+<script>
+const D=[
+ ["gallery","pink","gallery","Gallery","Etalase karya desain Kazu.","Karya","gallery.html"],
+ ["games","accent","games","Draw Pack","Buka pack, kumpulkan kartu.","v0.4","games.html"],
+ ["games","violet","games","Book","Album koleksi kartumu.","v0.5","games.html"],
+ ["tools","blue","tools","Remove BG","Hapus background gambar.","v0.6","tools.html"],
+ ["tools","mint","tools","Pose Prompt","Generator prompt pose.","v0.6","tools.html"]];
+const box=document.getElementById("cards");
+box.innerHTML=D.map(([c,col,ic,t,d,tag,h])=>`<a class="fcard" data-c="${c}" style="--c:var(--${col})" href="${h}"><div class="fc-top"><span class="fc-ico"><span class="ico i-${ic}"></span></span><span class="tag">${tag}</span></div><h3>${t}</h3><p>${d}</p><div class="fc-foot"><span class="tag" style="background:var(--surface)">${c}</span><span class="go">&rarr;</span></div></a>`).join("");
+document.getElementById("tabs").onclick=(e)=>{const b=e.target.closest(".tab");if(!b)return;
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+ box.querySelectorAll(".fcard").forEach(x=>x.hidden=b.dataset.c!=="all"&&x.dataset.c!==b.dataset.c);};
+// session matrix
+const ua=navigator.userAgent,$=(i)=>document.getElementById(i);
+$("mx-dev").textContent=/Android/.test(ua)?"Android":/iPhone|iPad/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac/.test(ua)?"macOS":/Linux/.test(ua)?"Linux":"Perangkat";
+$("mx-br").textContent=/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/Chrome/.test(ua)?"Chrome":/Firefox/.test(ua)?"Firefox":/Safari/.test(ua)?"Safari":"Browser";
+const st=()=>$("mx-st").textContent=navigator.onLine?"Online":"Offline";st();addEventListener("online",st);addEventListener("offline",st);
+navigator.getBattery?.().then(b=>{const u=()=>{const p=Math.round(b.level*100);$("mx-bp").textContent=p+"%";$("mx-bar").style.width=p+"%"};u();b.onlevelchange=u});
+addEventListener("load",()=>window.KV&&window.sb&&KV.getUser().then(u=>{if(u)$("mx-ac").textContent="Login"}).catch(()=>{}));
+if(localStorage.getItem("kv-motion")==="reduced")document.querySelector(".stage video")?.pause();
+</script>
 </body>
 </html>
