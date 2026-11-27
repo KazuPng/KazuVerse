@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login · KazuVerse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/layout.js"></script>
+</head>
+<body>
+<main>
+<div class="card" style="max-width:420px;margin:2rem auto">
+  <h1>Masuk</h1>
+  <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
+  <div class="field"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"></div>
+  <button class="btn" id="btn-in">Masuk</button>
+  <button class="btn pink" id="btn-up">Daftar</button>
+  <p><a href="#" id="btn-reset">Lupa password?</a></p>
+</div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+$("btn-in").onclick = async () => {
+  const { error } = await KV.signIn($("email").value, $("pass").value);
+  error ? KV.toast(error.message) : (location.href = "index.html");
+};
+$("btn-up").onclick = async () => {
+  const { error } = await KV.signUp($("email").value, $("pass").value);
+  KV.toast(error ? error.message : "Cek email untuk konfirmasi.");
+};
+$("btn-reset").onclick = async (e) => {
+  e.preventDefault();
+  const { error } = await KV.resetPassword($("email").value);
+  KV.toast(error ? error.message : "Email reset dikirim.");
+};
+</script>
+</body>
+</html>

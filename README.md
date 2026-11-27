@@ -1,2 +1,11 @@
 # KazuVerse
-KazuVerse all in one Website - Owner Kazu Alther
+
+Funpage Kazu.Png_: gallery, tools, game kartu koleksi. PRD: `docs/PRD_KazuVerse.md`.
+
+## Setup
+1. Isi `js/supabase.js` (Project URL + publishable key). Jangan pernah commit secret/service_role key.
+2. Push ke `main` → Vercel auto-deploy (Framework Preset: Other, tanpa build).
+3. Supabase → Authentication → URL Configuration → Site URL `https://kazutools.vercel.app`.
+
+## Status
+v0.1 Fondasi: struktur, layout, tema, auth dasar.
