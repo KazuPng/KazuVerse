@@ -1,0 +1,57 @@
+/* KazuVerse — Playful Neubrutalism + tema (default / light / dark) */
+:root,[data-theme="default"]{
+  --bg:#FFF6DC; --surface:#FFFFFF; --ink:#111111; --muted:#5a5a5a;
+  --accent:#FFD93D; --pink:#FF8FB1; --blue:#7CC6FE; --mint:#7EE8B5;
+  --border:3px solid var(--ink); --shadow:4px 4px 0 var(--ink); --radius:12px;
+  --font-head:'Lilita One','Bungee',system-ui,sans-serif;
+  --font-body:'Poppins','DM Sans',system-ui,sans-serif;
+}
+[data-theme="light"]{--bg:#F4F4F0;--accent:#B8D8FF;--pink:#F3C6D6;--blue:#C9E4FF;--mint:#C9F2DD;--shadow:3px 3px 0 var(--ink)}
+[data-theme="dark"]{--bg:#16161A;--surface:#23232A;--ink:#F5F5F5;--muted:#aaa;--accent:#FFD93D;--shadow:4px 4px 0 #000;
+  --border:3px solid #000}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.5}
+h1,h2,h3{font-family:var(--font-head);font-weight:400;letter-spacing:.5px;margin:0 0 .5em}
+h1{font-size:clamp(2rem,6vw,3.2rem)} h2{font-size:1.8rem} h3{font-size:1.25rem}
+a{color:inherit}
+img{max-width:100%}
+:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
+
+/* layout */
+.app{display:flex;min-height:100vh}
+.sidebar{width:230px;flex:none;background:var(--surface);border-right:var(--border);padding:1rem;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:.5rem}
+.sidebar .logo{font-family:var(--font-head);font-size:1.6rem;text-decoration:none;margin-bottom:1rem;background:var(--accent);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:.3rem .8rem;color:#111;text-align:center}
+.nav-link{display:flex;gap:.6rem;align-items:center;padding:.6rem .8rem;border:var(--border);border-color:transparent;border-radius:var(--radius);text-decoration:none;font-weight:600}
+.nav-link:hover{border-color:var(--ink);background:var(--bg)}
+.nav-link.active{background:var(--pink);border-color:var(--ink);box-shadow:var(--shadow);color:#111}
+.main{flex:1;min-width:0;padding:1.5rem;max-width:1100px;margin:0 auto;width:100%}
+.footer{margin-top:3rem;padding-top:1rem;border-top:var(--border);color:var(--muted);font-size:.85rem}
+.bottombar{display:none}
+
+/* komponen */
+.card{background:var(--surface);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.2rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.btn{font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#111;border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:.6rem 1.2rem;text-decoration:none;display:inline-block;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.pink{background:var(--pink)} .btn.blue{background:var(--blue)} .btn.mint{background:var(--mint)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.field{display:flex;flex-direction:column;gap:.3rem;margin-bottom:1rem}
+.field input,.field select,.field textarea{font:inherit;padding:.6rem .8rem;border:var(--border);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+.tag{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:.1rem .7rem;font-size:.8rem;font-weight:600;background:var(--mint);color:#111}
+.hero{background:var(--accent);color:#111;border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:2rem;margin-bottom:1.5rem}
+.toast{position:fixed;right:1rem;bottom:5rem;background:var(--surface);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:.7rem 1rem;z-index:99}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+
+/* mobile: bottom bar */
+@media (max-width:768px){
+  .sidebar{display:none}
+  .main{padding:1rem 1rem 6rem}
+  .bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:var(--border);z-index:50;justify-content:space-around;padding:.3rem 0 calc(.3rem + env(safe-area-inset-bottom))}
+  .bottombar a{display:flex;flex-direction:column;align-items:center;font-size:.7rem;font-weight:600;text-decoration:none;padding:.2rem .5rem;border-radius:var(--radius)}
+  .bottombar a.active{background:var(--pink);color:#111}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+[data-motion="reduced"] *{transition:none!important;animation:none!important}
