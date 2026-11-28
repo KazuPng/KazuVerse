@@ -6,7 +6,7 @@ KV.getUser = async () => (await sb.auth.getUser()).data.user;
 KV.getProfile = async () => {
   const user = await KV.getUser();
   if (!user) return null;
-  const { data } = await sb.from("profiles").select("*").eq("id", user.id).single();
+  const { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return data;
 };
 
@@ -32,4 +32,40 @@ KV.toast = (msg) => {
   const t = document.createElement("div");
   t.className = "toast"; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 3000);
+};
+
+// ---- v0.3: profil & akun ----
+KV.ensureProfile = async () => {
+  const user = await KV.getUser();
+  if (!user) return null;
+  let p = await KV.getProfile();
+  if (!p) { const r = await sb.from("profiles").upsert({ id: user.id }).select().maybeSingle(); p = r.data; }
+  return p;
+};
+// Hanya kolom yang boleh diubah user. role/tier tidak pernah dikirim dari sini.
+KV.updateProfile = async (patch) => {
+  const user = await KV.getUser();
+  const ok = ["nickname", "bio", "pronoun", "avatar_url", "theme"];
+  const row = { id: user.id };
+  ok.forEach((k) => { if (k in patch) row[k] = patch[k]; });
+  return sb.from("profiles").upsert(row).select().maybeSingle();
+};
+KV.uploadAvatar = async (file) => {
+  if (!file.type.startsWith("image/") || file.size > 8e6) throw new Error("Pilih gambar maksimal 8 MB.");
+  const user = await KV.getUser();
+  const bmp = await createImageBitmap(file), s = 256, m = Math.min(bmp.width, bmp.height);
+  const c = Object.assign(document.createElement("canvas"), { width: s, height: s });
+  c.getContext("2d").drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, s, s);
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+  const path = user.id + "/avatar.jpg";
+  const { error } = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+  if (error) throw error;
+  return sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+};
+KV.changePassword = (pw) => sb.auth.updateUser({ password: pw });
+KV.exportData = async () => {
+  const user = await KV.getUser(), profile = await KV.getProfile();
+  const blob = new Blob([JSON.stringify({ email: user.email, created_at: user.created_at, profile }, null, 2)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "kazuverse-data.json" });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };

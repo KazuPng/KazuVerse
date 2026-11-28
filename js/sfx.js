@@ -26,9 +26,9 @@
     s.start();
   }
   const rules = [ // urutan = prioritas
-    [".tab", "bubble", 1.15, 1],
+    [".seg button,.mi[data-side]", "bubble", 1.15, 1],
     [".btn,.go,.fcard,button", "pop", 1, 1],
-    [".nav-link,.bottombar a,.iconbtn,.logo,.site-footer a", "tap", 1, 0.9],
+    [".nav-link,.bottombar a,.ibtn,.brand,.site-footer a,.mi", "tap", 1, 0.9],
   ];
   function hit(e) {
     const t = e.target.closest && e.target.closest("a,button,.tab,.fcard,select,summary,[role=button]");
@@ -43,7 +43,7 @@
   // hover halus di desktop
   if (matchMedia("(hover:hover)").matches)
     document.addEventListener("pointerover", (e) => {
-      const t = e.target.closest && e.target.closest(".fcard,.nav-link,.tab,.btn");
+      const t = e.target.closest && e.target.closest(".fcard,.nav-link,.btn");
       const now = performance.now();
       if (t && !t.contains(e.relatedTarget) && now - last > 90) { last = now; play("tap", 1.5, 0.22, 0.12); }
     });

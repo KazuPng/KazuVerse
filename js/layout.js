@@ -1,65 +1,112 @@
-// Navbar (sidebar desktop + bottom bar mobile), topbar, footer, tema. Satu file untuk semua halaman.
+// Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v0.2";
+  const VERSION = "v0.3", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
-  const items = [
-    ["index.html", "home", "Home"], ["gallery.html", "gallery", "Gallery"],
-    ["games.html", "games", "Games"], ["tools.html", "tools", "Tools"],
-    ["about.html", "about", "About"], ["settings.html", "settings", "Settings"],
+  const nav = [
+    ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
+    ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
+    ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
   ];
   const page = location.pathname.split("/").pop() || "index.html";
+  const root = document.documentElement, ls = localStorage;
+  const set = (k, v) => { ls.setItem(k, v); };
+  root.setAttribute("data-theme", ls.getItem("kv-theme") || "default");
+  root.setAttribute("data-motion", ls.getItem("kv-motion") || "full");
+  root.setAttribute("data-side", ls.getItem("kv-side") || "full");
 
-  // tema
-  const theme = localStorage.getItem("kv-theme") || "default";
-  document.documentElement.setAttribute("data-theme", theme);
-  document.documentElement.setAttribute("data-motion", localStorage.getItem("kv-motion") || "full");
-
-  const ico = (n) => `<span class="ico i-${n}"></span>`;
-  const link = (h, i, l, cls) =>
-    `<a class="${cls}${page === h ? " active" : ""}" href="${h}">${ico(i)}${l}</a>`;
+  const ico = (n, c = "") => `<span class="ico i-${n} ${c}"></span>`;
   const tile = `<span class="logo-tile"><img src="assets/logo.png" alt=""></span>`;
+  const cur = nav.find((x) => x[0] === page) || (page === "login.html" ? ["", "user", "Akun", "Masuk atau daftar"] : page === "admin.html" ? ["", "settings", "Admin", "Khusus admin"] : nav[0]);
+  const $ = (s, r = document) => r.querySelector(s);
+  let me = { user: null, profile: null };
+
+  function avatarHtml(p, big) {
+    const u = p && p.avatar_url;
+    return `<span class="avatar" ${u ? `style="background-image:url('${u}')"` : ""}>${u ? "" : ico("user")}</span>`;
+  }
 
   window.KVLayout = {
+    VERSION, EMAIL,
     mount() {
-      const main = document.querySelector("main");
+      const main = $("main");
+      main.classList.add("main");
       const app = document.createElement("div");
       app.className = "app";
       app.innerHTML =
-        `<nav class="sidebar"><a class="logo" href="index.html">${tile}KazuVerse</a>` +
-        items.map(([h, i, l]) => link(h, i, l, "nav-link")).join("") +
-        `<a id="nav-admin" class="nav-link hidden" href="admin.html">${ico("user")}Admin</a>` +
-        `<a class="nav-link" style="margin-top:auto" id="nav-auth" href="login.html">${ico("user")}Login</a></nav>`;
-      main.classList.add("main");
-      const cur = items.find((x) => x[0] === page) || items[0];
+        `<nav class="sidebar" aria-label="Menu utama"><a class="brand" href="index.html">${tile}<span>KazuVerse</span></a>` +
+        nav.map(([h, i, l]) => `<a class="nav-link${page === h ? " active" : ""}" href="${h}" title="${l}">${ico(i)}<span>${l}</span></a>`).join("") +
+        `<a class="nav-link hidden" id="nav-admin" href="admin.html" title="Admin">${ico("settings")}<span>Admin</span></a></nav>`;
       main.insertAdjacentHTML("afterbegin",
-        `<header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span>` +
-        `<div class="tb-t"><b>${cur[2]}</b><small>KazuVerse · Kazu.Png_</small></div></div>` +
-        `<a class="iconbtn" href="settings.html" aria-label="Settings">${ico("settings")}</a></header>`);
-      main.insertAdjacentHTML("beforeend",
-        `<footer class="site-footer"><div class="ft-grid">` +
-        `<div><div class="ft-brand">${tile}KazuVerse</div><p>Wadah karya desain, mini-tools, dan game kartu koleksi. Dibuat dan dikurasi oleh Kazu.Png_.</p>` +
-        `<a class="btn lime" href="mailto:juliandoniel777@gmail.com">Hubungi Kami</a></div>` +
-        `<div><h4>Navigasi</h4><ul>` + items.map(([h, i, l]) => `<li><a href="${h}">${l}</a></li>`).join("") + `</ul></div>` +
-        `<div><h4>Jelajahi</h4><ul><li><a href="gallery.html">Karya Desain</a></li><li><a href="games.html">Draw Pack</a></li><li><a href="games.html">Book Koleksi</a></li><li><a href="tools.html">Mini Tools</a></li><li><a href="about.html#changelog">Changelog</a></li></ul></div>` +
-        `<div><h4>Kontak</h4><ul><li><a href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com</a></li><li class="muted">Kolaborasi, komisi, dan masukan terbuka.</li></ul></div>` +
-        `</div><div class="ft-bar"><span>&copy; ${new Date().getFullYear()} Kazu.Png_. Seluruh karya dilindungi hak cipta.</span>` +
-        `<span><a href="about.html#changelog">KazuVerse ${VERSION}</a></span>` +
-        `<button type="button" onclick="scrollTo({top:0,behavior:'smooth'})">Kembali ke atas</button></div></footer>`);
+        `<header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span><div class="tb-t"><b>${cur[2]}</b><small>${cur[3]}</small></div></div>` +
+        `<div class="tb-r"><a class="ibtn blue" id="tb-acc" href="login.html" aria-label="Akun">${ico("user")}</a>` +
+        `<button class="ibtn" id="tb-menu" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><span class="dots"><i></i><i></i><i></i></span></button>` +
+        `<div class="menu" id="menu" hidden></div></div></header>`);
+      main.insertAdjacentHTML("beforeend", footer());
       main.parentNode.insertBefore(app, main);
       app.appendChild(main);
       document.body.insertAdjacentHTML("beforeend",
-        `<nav class="bottombar">` +
-        [items[0], items[2], items[3], items[1], items[5]].map(([h, i, l]) => link(h, i, l, "")).join("") +
-        `</nav>`);
+        `<nav class="bottombar" aria-label="Menu">` +
+        [nav[0], nav[1], nav[2], nav[3], nav[4]].map(([h, i, l]) => `<a class="${page === h ? "active" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") + `</nav>`);
+      $("#tb-menu").onclick = (e) => { e.stopPropagation(); toggle(); };
+      document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) toggle(false); });
+      document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
     },
     async refreshAuth() {
-      if (!window.KV || !window.sb) return;
-      const user = await KV.getUser();
-      const a = document.getElementById("nav-auth");
-      if (user && a) { a.innerHTML = `${ico("out")}Logout`; a.href = "#"; a.onclick = (e) => { e.preventDefault(); KV.signOut(); }; }
-      const p = user && await KV.getProfile();
-      if (p && p.role === "admin") document.getElementById("nav-admin").classList.remove("hidden");
+      if (!window.KV || !window.sb) return renderMenu();
+      try {
+        const user = await KV.getUser();
+        me = { user, profile: user ? await KV.ensureProfile() : null };
+      } catch (e) { me = { user: null, profile: null }; }
+      KVLayout.me = me;
+      const p = me.profile;
+      if (p && p.theme && p.theme !== ls.getItem("kv-theme")) { set("kv-theme", p.theme); root.setAttribute("data-theme", p.theme); }
+      const acc = $("#tb-acc");
+      if (me.user) { acc.href = "settings.html"; acc.innerHTML = p && p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : ico("user"); }
+      if (p && p.role === "admin") $("#nav-admin").classList.remove("hidden");
+      renderMenu();
+      document.dispatchEvent(new CustomEvent("kv-auth", { detail: me }));
     },
   };
-  document.addEventListener("DOMContentLoaded", () => { KVLayout.mount(); document.querySelectorAll("[data-ver]").forEach((e) => (e.textContent = VERSION)); KVLayout.refreshAuth(); });
+
+  function toggle(force) {
+    const m = $("#menu"), open = force === undefined ? m.hidden : force;
+    if (open) renderMenu();
+    m.hidden = !open; $("#tb-menu").setAttribute("aria-expanded", open);
+  }
+  function renderMenu() {
+    const m = $("#menu"), side = root.getAttribute("data-side"), p = me.profile, u = me.user;
+    const sideBtn = (v, l) => `<button class="mi${side === v ? " on" : ""}" data-side="${v}">${l}</button>`;
+    m.innerHTML =
+      (u ? `<div class="mi-user">${avatarHtml(p)}<div><b>${(p && p.nickname) || u.email.split("@")[0]}</b><small>${u.email}</small></div></div>` : "") +
+      `<h4>Tampilan menu</h4>` + sideBtn("full", "Sidebar penuh") + sideBtn("rail", "Sidebar ikon") + sideBtn("hidden", "Sembunyikan sidebar") +
+      `<h4>Navigasi</h4>` + nav.map(([h, i, l]) => `<a class="mi${page === h ? " on" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") +
+      `<h4>Akun</h4>` + (u
+        ? `<a class="mi" href="settings.html">${ico("user")}Profil</a><button class="mi" data-out>${ico("out")}Keluar</button>`
+        : `<a class="mi" href="login.html">${ico("user")}Masuk / Daftar</a>`);
+    m.querySelectorAll("[data-side]").forEach((b) => (b.onclick = () => {
+      set("kv-side", b.dataset.side); root.setAttribute("data-side", b.dataset.side); renderMenu();
+    }));
+    const o = m.querySelector("[data-out]"); if (o) o.onclick = () => KV.signOut();
+  }
+
+  function footer() {
+    const L = (h, t) => `<li><a href="${h}">${t}</a></li>`;
+    return `<footer class="site-footer">` +
+      `<div class="ft-cta"><div><h3>Punya proyek atau ide kolaborasi?</h3><p>Kirim pesan, setiap masukan dibaca.</p></div>` +
+      `<a class="btn ghost" href="mailto:${EMAIL}">Hubungi kami ${ico("arrow", "arr")}</a></div>` +
+      `<div class="ft-body"><div><div class="ft-brand">${tile}KazuVerse</div><p>Wadah karya desain, mini-tools, dan game kartu koleksi oleh Kazu.Png_.</p></div>` +
+      `<div><h4>Jelajahi</h4><ul>${L("gallery.html", "Gallery")}${L("games.html", "Games")}${L("tools.html", "Tools")}</ul></div>` +
+      `<div><h4>Perusahaan</h4><ul>${L("about.html", "Tentang")}${L("about.html#changelog", "Changelog")}${L("about.html#roadmap", "Roadmap")}</ul></div>` +
+      `<div><h4>Kontak</h4><ul><li><a href="mailto:${EMAIL}">${EMAIL}</a></li>${L("login.html", "Masuk / Daftar")}${L("settings.html", "Pengaturan akun")}</ul></div></div>` +
+      `<div class="ft-bar"><span>&copy; ${new Date().getFullYear()} Kazu.Png_. Seluruh karya dilindungi hak cipta.</span>` +
+      `<a href="about.html#changelog">KazuVerse ${VERSION}</a>` +
+      `<button type="button" onclick="scrollTo({top:0,behavior:'smooth'})">Ke atas ${ico("arrow", "r270")}</button></div></footer>`;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    KVLayout.mount();
+    document.querySelectorAll("[data-ver]").forEach((e) => (e.textContent = VERSION));
+    renderMenu();
+    KVLayout.refreshAuth();
+  });
 })();

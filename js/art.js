@@ -39,14 +39,12 @@
     d.className = "bg-art";
     d.setAttribute("aria-hidden", "true");
     d.innerHTML =
-      splatSvg("var(--pink)", 440, "top:-130px;right:-110px", 0) +
-      splatSvg("var(--blue)", 380, "bottom:-110px;left:18%", -3) +
-      splatSvg("var(--lime)", 230, "top:46%;right:5%", -5) +
-      splatSvg("var(--accent)", 190, "top:12%;left:26%", -7) +
-      splatSvg("var(--violet)", 170, "bottom:8%;right:30%", -2) +
-      star("var(--accent)", 56, "top:30%;right:22%", -1) + star("var(--pink)", 40, "bottom:24%;left:30%", -4) +
-      squig("var(--mint)", "top:62%;left:22%") + squig("var(--pink)", "top:8%;right:34%") +
-      plus("var(--lime)", "top:20%;left:12%") + plus("var(--blue)", "bottom:12%;right:14%");
+      splatSvg("var(--pink)", 420, "top:-130px;right:-110px", 0) +
+      splatSvg("var(--blue)", 340, "bottom:-120px;left:12%", 0) +
+      splatSvg("var(--lime)", 200, "top:48%;right:3%", 0) +
+      splatSvg("var(--accent)", 170, "top:10%;left:30%", 0) +
+      star("var(--accent)", 50, "top:30%;right:20%", 0) + star("var(--pink)", 36, "bottom:22%;left:30%", 0) +
+      squig("var(--mint)", "top:64%;left:24%") + plus("var(--blue)", "bottom:12%;right:14%");
     document.body.prepend(d);
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", mount) : mount();
