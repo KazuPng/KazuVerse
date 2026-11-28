@@ -1,6 +1,7 @@
 // Navbar (sidebar desktop + bottom bar mobile), topbar, footer, tema. Satu file untuk semua halaman.
 (function () {
-  const VERSION = "v0.1";
+  const VERSION = "v0.2";
+  ["art", "sfx"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const items = [
     ["index.html", "home", "Home"], ["gallery.html", "gallery", "Gallery"],
     ["games.html", "games", "Games"], ["tools.html", "tools", "Tools"],
@@ -17,7 +18,6 @@
   const link = (h, i, l, cls) =>
     `<a class="${cls}${page === h ? " active" : ""}" href="${h}">${ico(i)}${l}</a>`;
   const tile = `<span class="logo-tile"><img src="assets/logo.png" alt=""></span>`;
-  const themeName = { default: "Playful", light: "Light", dark: "Dark" }[theme] || "Playful";
 
   window.KVLayout = {
     mount() {
@@ -34,10 +34,17 @@
       main.insertAdjacentHTML("afterbegin",
         `<header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span>` +
         `<div class="tb-t"><b>${cur[2]}</b><small>KazuVerse · Kazu.Png_</small></div></div>` +
-        `<span class="chip"><i></i>Mode ${themeName}</span>` +
         `<a class="iconbtn" href="settings.html" aria-label="Settings">${ico("settings")}</a></header>`);
       main.insertAdjacentHTML("beforeend",
-        `<footer class="footer">${tile}<span>KazuVerse ${VERSION} · by Kazu.Png_</span></footer>`);
+        `<footer class="site-footer"><div class="ft-grid">` +
+        `<div><div class="ft-brand">${tile}KazuVerse</div><p>Wadah karya desain, mini-tools, dan game kartu koleksi. Dibuat dan dikurasi oleh Kazu.Png_.</p>` +
+        `<a class="btn lime" href="mailto:juliandoniel777@gmail.com">Hubungi Kami</a></div>` +
+        `<div><h4>Navigasi</h4><ul>` + items.map(([h, i, l]) => `<li><a href="${h}">${l}</a></li>`).join("") + `</ul></div>` +
+        `<div><h4>Jelajahi</h4><ul><li><a href="gallery.html">Karya Desain</a></li><li><a href="games.html">Draw Pack</a></li><li><a href="games.html">Book Koleksi</a></li><li><a href="tools.html">Mini Tools</a></li><li><a href="about.html#changelog">Changelog</a></li></ul></div>` +
+        `<div><h4>Kontak</h4><ul><li><a href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com</a></li><li class="muted">Kolaborasi, komisi, dan masukan terbuka.</li></ul></div>` +
+        `</div><div class="ft-bar"><span>&copy; ${new Date().getFullYear()} Kazu.Png_. Seluruh karya dilindungi hak cipta.</span>` +
+        `<span><a href="about.html#changelog">KazuVerse ${VERSION}</a></span>` +
+        `<button type="button" onclick="scrollTo({top:0,behavior:'smooth'})">Kembali ke atas</button></div></footer>`);
       main.parentNode.insertBefore(app, main);
       app.appendChild(main);
       document.body.insertAdjacentHTML("beforeend",
@@ -54,5 +61,5 @@
       if (p && p.role === "admin") document.getElementById("nav-admin").classList.remove("hidden");
     },
   };
-  document.addEventListener("DOMContentLoaded", () => { KVLayout.mount(); KVLayout.refreshAuth(); });
+  document.addEventListener("DOMContentLoaded", () => { KVLayout.mount(); document.querySelectorAll("[data-ver]").forEach((e) => (e.textContent = VERSION)); KVLayout.refreshAuth(); });
 })();
