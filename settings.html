@@ -19,26 +19,87 @@
 </head>
 <body>
 <main>
-<div class="card" style="max-width:420px">
-  <h3>Tema</h3>
-  <div class="field"><select id="theme"><option value="default">Default</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
-  <h3>Animasi</h3>
-  <div class="field"><select id="motion"><option value="full">Penuh</option><option value="reduced">Dikurangi</option></select></div>
-  <h3>Efek suara</h3>
-  <div class="field"><select id="sfx"><option value="on">Hidup</option><option value="off">Mati</option></select></div>
-  <div class="field"><label class="muted" for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step="0.05"></div>
+<div class="seg" id="tabs" style="margin-bottom:1rem"><button class="on" data-p="profil"><span class="ico i-user"></span>Profil</button><button data-p="tampilan"><span class="ico i-settings"></span>Tampilan</button><button data-p="akun"><span class="ico i-out"></span>Akun</button></div>
+<div class="set-grid">
+
+<section id="p-profil">
+  <div class="card guest hidden"><h3>Masuk untuk mengatur profil</h3><p class="muted">Foto, nickname, dan bio tersimpan di akunmu.</p><a class="btn lime" href="login.html">Masuk / Daftar <span class="ico i-arrow arr"></span></a></div>
+  <div class="card authed hidden">
+    <div class="av-row"><span class="avatar" id="av"><span class="ico i-user"></span></span>
+      <div><button class="btn sm blue" id="av-btn" type="button">Ganti foto</button><input type="file" id="av-file" accept="image/*" hidden><div><small class="muted">JPG atau PNG, maksimal 8 MB.</small></div></div></div>
+    <div class="field"><label for="nick">Nickname</label><input id="nick" maxlength="30" autocomplete="nickname"></div>
+    <div class="field"><label for="pron">Pronoun</label><input id="pron" list="prons" maxlength="20" placeholder="Opsional"><datalist id="prons"><option value="she/her"><option value="he/him"><option value="they/them"></datalist></div>
+    <div class="field"><label for="bio">Bio</label><textarea id="bio" maxlength="160"></textarea><small id="cnt">0/160</small></div>
+    <div class="field"><label for="mail">Email</label><input id="mail" readonly></div>
+    <button class="btn lime" id="save">Simpan profil</button>
+  </div>
+</section>
+
+<section id="p-tampilan" class="hidden">
+  <div class="card">
+    <h3>Tema</h3><div class="sw-set" id="themes">
+      <button class="swatch" data-t="default" style="background:#FFD93D">Default</button>
+      <button class="swatch" data-t="light" style="background:#CBE5FF">Light</button>
+      <button class="swatch" data-t="dark" style="background:#24242C;color:#fff">Dark</button></div>
+    <div class="opt" style="margin-top:.6rem"><div><b>Animasi</b><small>Matikan untuk hemat baterai</small></div><label class="sw"><input type="checkbox" id="motion"><i></i></label></div>
+    <div class="opt"><div><b>Sidebar</b><small>Juga bisa diubah dari menu titik tiga</small></div><div class="seg" id="side"><button data-s="full">Penuh</button><button data-s="rail">Ikon</button><button data-s="hidden">Sembunyi</button></div></div>
+    <div class="opt"><div><b>Efek suara</b></div><label class="sw"><input type="checkbox" id="sfx"><i></i></label></div>
+    <div class="opt"><div><b>Volume</b></div><input id="vol" type="range" min="0" max="1" step="0.05" style="width:50%"></div>
+  </div>
+</section>
+
+<section id="p-akun" class="hidden">
+  <div class="card guest hidden"><h3>Masuk untuk mengelola akun</h3><a class="btn lime" href="login.html">Masuk / Daftar <span class="ico i-arrow arr"></span></a></div>
+  <div class="authed hidden" style="display:grid;gap:1rem">
+    <div class="card"><h3>Ganti password</h3>
+      <div class="field"><label for="pw1">Password baru</label><input id="pw1" type="password" autocomplete="new-password"><small>Minimal 8 karakter.</small></div>
+      <div class="field"><label for="pw2">Ulangi password</label><input id="pw2" type="password" autocomplete="new-password"></div>
+      <button class="btn" id="pw-save">Perbarui password</button></div>
+    <div class="card"><h3>Data &amp; sesi</h3><div class="row"><button class="btn blue" id="exp">Ekspor data</button><button class="btn pink" id="out"><span class="ico i-out"></span>Keluar</button></div>
+      <p class="muted" style="margin-top:.8rem">Ingin akun dihapus? <a href="mailto:juliandoniel777@gmail.com?subject=Hapus%20akun%20KazuVerse">Kirim permintaan lewat email</a>.</p></div>
+  </div>
+</section>
 </div>
 </main>
 <script>
-const th = document.getElementById("theme"), mo = document.getElementById("motion");
-th.value = localStorage.getItem("kv-theme") || "default";
-mo.value = localStorage.getItem("kv-motion") || "full";
-const sf=document.getElementById("sfx"),vl=document.getElementById("vol");
-sf.value=localStorage.getItem("kv-sfx")==="off"?"off":"on"; vl.value=localStorage.getItem("kv-sfx-vol")||0.6;
-sf.onchange=()=>{localStorage.setItem("kv-sfx",sf.value);KVSfx&&KVSfx.play("bubble",1.1)};
-vl.onchange=()=>{localStorage.setItem("kv-sfx-vol",vl.value);KVSfx&&KVSfx.play("pop")};
-th.onchange = () => { localStorage.setItem("kv-theme", th.value); document.documentElement.setAttribute("data-theme", th.value); };
-mo.onchange = () => { localStorage.setItem("kv-motion", mo.value); document.documentElement.setAttribute("data-motion", mo.value); };
+const $=(i)=>document.getElementById(i),ls=localStorage,root=document.documentElement;
+const P=["profil","tampilan","akun"];
+function tab(p){P.forEach(x=>$("p-"+x).classList.toggle("hidden",x!==p));
+ $("tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));history.replaceState(null,"","#"+p)}
+$("tabs").onclick=(e)=>{const b=e.target.closest("button");b&&tab(b.dataset.p)};
+tab(P.includes(location.hash.slice(1))?location.hash.slice(1):"profil");
+// tampilan
+let me=null;
+const syncT=()=>document.querySelectorAll(".swatch").forEach(b=>b.classList.toggle("on",b.dataset.t===(ls.getItem("kv-theme")||"default")));
+const syncS=()=>$("side").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===(ls.getItem("kv-side")||"full")));
+syncT();syncS();
+$("themes").onclick=async(e)=>{const b=e.target.closest(".swatch");if(!b)return;ls.setItem("kv-theme",b.dataset.t);root.setAttribute("data-theme",b.dataset.t);syncT();
+ if(me&&me.user){const{error}=await KV.updateProfile({theme:b.dataset.t});if(error)KV.toast("Tema tersimpan di perangkat ini saja.")}};
+$("side").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;ls.setItem("kv-side",b.dataset.s);root.setAttribute("data-side",b.dataset.s);syncS()};
+$("motion").checked=ls.getItem("kv-motion")!=="reduced";
+$("motion").onchange=()=>{const v=$("motion").checked?"full":"reduced";ls.setItem("kv-motion",v);root.setAttribute("data-motion",v)};
+$("sfx").checked=ls.getItem("kv-sfx")!=="off";$("vol").value=ls.getItem("kv-sfx-vol")||0.6;
+$("sfx").onchange=()=>{ls.setItem("kv-sfx",$("sfx").checked?"on":"off");window.KVSfx&&KVSfx.play("bubble",1.1)};
+$("vol").onchange=()=>{ls.setItem("kv-sfx-vol",$("vol").value);window.KVSfx&&KVSfx.play("pop")};
+// profil & akun
+let avUrl=null;
+const setAv=(u)=>{$("av").style.backgroundImage=u?`url('${u}')`:"";$("av").innerHTML=u?"":'<span class="ico i-user"></span>'};
+document.addEventListener("kv-auth",(e)=>{me=e.detail;const on=!!me.user;
+ document.querySelectorAll(".guest").forEach(x=>x.classList.toggle("hidden",on));document.querySelectorAll(".authed").forEach(x=>x.classList.toggle("hidden",!on));
+ if(!on)return;const p=me.profile||{};avUrl=p.avatar_url||null;setAv(avUrl);
+ $("nick").value=p.nickname||"";$("pron").value=p.pronoun||"";$("bio").value=p.bio||"";$("mail").value=me.user.email;$("cnt").textContent=$("bio").value.length+"/160"});
+$("bio").oninput=()=>$("cnt").textContent=$("bio").value.length+"/160";
+$("av-btn").onclick=()=>$("av-file").click();
+$("av-file").onchange=async()=>{const f=$("av-file").files[0];if(!f)return;
+ try{KV.toast("Mengunggah...");avUrl=await KV.uploadAvatar(f);setAv(avUrl);
+  const{error}=await KV.updateProfile({avatar_url:avUrl});KV.toast(error?error.message:"Foto diperbarui.")}catch(e){KV.toast(e.message||"Gagal mengunggah.")}};
+$("save").onclick=async()=>{$("save").disabled=true;
+ const{error}=await KV.updateProfile({nickname:$("nick").value.trim()||null,pronoun:$("pron").value.trim()||null,bio:$("bio").value.trim()||null,avatar_url:avUrl});
+ $("save").disabled=false;KV.toast(error?error.message:"Profil disimpan.")};
+$("pw-save").onclick=async()=>{const a=$("pw1").value;
+ if(a.length<8)return KV.toast("Password minimal 8 karakter.");if(a!==$("pw2").value)return KV.toast("Password tidak sama.");
+ const{error}=await KV.changePassword(a);KV.toast(error?error.message:"Password diperbarui.");if(!error)$("pw1").value=$("pw2").value=""};
+$("exp").onclick=()=>KV.exportData();$("out").onclick=()=>KV.signOut();
 </script>
 </body>
 </html>

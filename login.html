@@ -19,30 +19,35 @@
 </head>
 <body>
 <main>
-<div class="card" style="max-width:420px;margin:2rem auto">
-  <h1>Masuk</h1>
-  <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email"></div>
-  <div class="field"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"></div>
-  <button class="btn" id="btn-in">Masuk</button>
-  <button class="btn pink" id="btn-up">Daftar</button>
-  <p><a href="#" id="btn-reset">Lupa password?</a></p>
+<div class="card auth-box">
+  <div class="seg" id="mode" style="width:100%"><button class="on" data-m="in" style="flex:1;justify-content:center">Masuk</button><button data-m="up" style="flex:1;justify-content:center">Daftar</button></div>
+  <h2 id="ttl" style="margin:1rem 0 .2rem">Selamat datang kembali</h2><p class="muted" id="sub">Masuk untuk membuka profil dan koleksimu.</p>
+  <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" inputmode="email"></div>
+  <div class="field"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"><small id="hint" class="hidden">Minimal 8 karakter.</small></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:1rem"><label class="row" style="gap:.4rem;font-size:.88rem"><input type="checkbox" id="show"> Tampilkan password</label><a href="#" id="btn-reset" style="font-size:.88rem">Lupa password?</a></div>
+  <button class="btn lime" id="go" style="width:100%">Masuk</button>
 </div>
 </main>
 <script>
-const $ = (id) => document.getElementById(id);
-$("btn-in").onclick = async () => {
-  const { error } = await KV.signIn($("email").value, $("pass").value);
-  error ? KV.toast(error.message) : (location.href = "index.html");
-};
-$("btn-up").onclick = async () => {
-  const { error } = await KV.signUp($("email").value, $("pass").value);
-  KV.toast(error ? error.message : "Cek email untuk konfirmasi.");
-};
-$("btn-reset").onclick = async (e) => {
-  e.preventDefault();
-  const { error } = await KV.resetPassword($("email").value);
-  KV.toast(error ? error.message : "Email reset dikirim.");
-};
+const $=(id)=>document.getElementById(id);let mode="in";
+const busy=(b)=>{$("go").disabled=b};
+(async()=>{try{if(window.KV&&sb&&await KV.getUser())location.replace("settings.html")}catch(e){}})();
+$("mode").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;
+ $("mode").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+ const up=mode==="up";$("ttl").textContent=up?"Buat akun baru":"Selamat datang kembali";
+ $("sub").textContent=up?"Gratis. Simpan koleksi dan atur profilmu.":"Masuk untuk membuka profil dan koleksimu.";
+ $("go").textContent=up?"Daftar":"Masuk";$("hint").classList.toggle("hidden",!up);$("btn-reset").classList.toggle("hidden",up);
+ $("pass").autocomplete=up?"new-password":"current-password"};
+$("show").onchange=()=>$("pass").type=$("show").checked?"text":"password";
+async function submit(){const em=$("email").value.trim(),pw=$("pass").value;
+ if(!em||!pw)return KV.toast("Isi email dan password.");
+ if(mode==="up"&&pw.length<8)return KV.toast("Password minimal 8 karakter.");
+ busy(true);const{error}=mode==="up"?await KV.signUp(em,pw):await KV.signIn(em,pw);busy(false);
+ if(error)return KV.toast(error.message);
+ mode==="up"?KV.toast("Cek email untuk konfirmasi."):(location.href="index.html")}
+$("go").onclick=submit;$("pass").onkeydown=(e)=>e.key==="Enter"&&submit();
+$("btn-reset").onclick=async(e)=>{e.preventDefault();if(!$("email").value)return KV.toast("Isi email dulu.");
+ const{error}=await KV.resetPassword($("email").value.trim());KV.toast(error?error.message:"Email reset dikirim.")};
 </script>
 </body>
 </html>
