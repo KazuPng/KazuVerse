@@ -43,6 +43,7 @@
       <button class="swatch" data-t="dark" style="background:#24242C;color:#fff">Dark</button></div>
     <div class="opt" style="margin-top:.6rem"><div><b>Animasi</b><small>Matikan untuk hemat baterai</small></div><label class="sw"><input type="checkbox" id="motion"><i></i></label></div>
     <div class="opt"><div><b>Sidebar</b><small>Juga bisa diubah dari menu titik tiga</small></div><div class="seg" id="side"><button data-s="full">Penuh</button><button data-s="rail">Ikon</button><button data-s="hidden">Sembunyi</button></div></div>
+    <div class="opt"><div><b>Kabar di beranda</b><small>Tampilkan bagian Kabar</small></div><label class="sw"><input type="checkbox" id="news"><i></i></label></div>
     <div class="opt"><div><b>Efek suara</b></div><label class="sw"><input type="checkbox" id="sfx"><i></i></label></div>
     <div class="opt"><div><b>Volume</b></div><input id="vol" type="range" min="0" max="1" step="0.05" style="width:50%"></div>
   </div>
@@ -78,6 +79,7 @@ $("themes").onclick=async(e)=>{const b=e.target.closest(".swatch");if(!b)return;
 $("side").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;ls.setItem("kv-side",b.dataset.s);root.setAttribute("data-side",b.dataset.s);syncS()};
 $("motion").checked=ls.getItem("kv-motion")!=="reduced";
 $("motion").onchange=()=>{const v=$("motion").checked?"full":"reduced";ls.setItem("kv-motion",v);root.setAttribute("data-motion",v)};
+$("news").checked=ls.getItem("kv-news")!=="hidden";$("news").onchange=()=>ls.setItem("kv-news",$("news").checked?"open":"hidden");
 $("sfx").checked=ls.getItem("kv-sfx")!=="off";$("vol").value=ls.getItem("kv-sfx-vol")||0.6;
 $("sfx").onchange=()=>{ls.setItem("kv-sfx",$("sfx").checked?"on":"off");window.KVSfx&&KVSfx.play("bubble",1.1)};
 $("vol").onchange=()=>{ls.setItem("kv-sfx-vol",$("vol").value);window.KVSfx&&KVSfx.play("pop")};
@@ -92,13 +94,13 @@ $("bio").oninput=()=>$("cnt").textContent=$("bio").value.length+"/160";
 $("av-btn").onclick=()=>$("av-file").click();
 $("av-file").onchange=async()=>{const f=$("av-file").files[0];if(!f)return;
  try{KV.toast("Mengunggah...");avUrl=await KV.uploadAvatar(f);setAv(avUrl);
-  const{error}=await KV.updateProfile({avatar_url:avUrl});KV.toast(error?error.message:"Foto diperbarui.")}catch(e){KV.toast(e.message||"Gagal mengunggah.")}};
+  const{error}=await KV.updateProfile({avatar_url:avUrl});KV.toast(error?KV.err(error):"Foto diperbarui.")}catch(e){KV.toast(KV.err(e))}};
 $("save").onclick=async()=>{$("save").disabled=true;
  const{error}=await KV.updateProfile({nickname:$("nick").value.trim()||null,pronoun:$("pron").value.trim()||null,bio:$("bio").value.trim()||null,avatar_url:avUrl});
- $("save").disabled=false;KV.toast(error?error.message:"Profil disimpan.")};
+ $("save").disabled=false;KV.toast(error?KV.err(error):"Profil disimpan.")};
 $("pw-save").onclick=async()=>{const a=$("pw1").value;
  if(a.length<8)return KV.toast("Password minimal 8 karakter.");if(a!==$("pw2").value)return KV.toast("Password tidak sama.");
- const{error}=await KV.changePassword(a);KV.toast(error?error.message:"Password diperbarui.");if(!error)$("pw1").value=$("pw2").value=""};
+ const{error}=await KV.changePassword(a);KV.toast(error?KV.err(error):"Password diperbarui.");if(!error)$("pw1").value=$("pw2").value=""};
 $("exp").onclick=()=>KV.exportData();$("out").onclick=()=>KV.signOut();
 </script>
 </body>

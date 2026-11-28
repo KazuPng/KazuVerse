@@ -33,31 +33,39 @@
   <div class="mx" style="--c:var(--accent)"><span class="mx-i"><span class="ico i-battery"></span></span><div class="mx-t"><span class="eyebrow">Baterai <span id="mx-bp">-</span></span><div class="bar"><i id="mx-bar"></i></div></div></div>
 </section>
 
-<div class="sec-h"><h2>Menu</h2></div>
+<div class="sec-h"><h2>Menu <small id="mn-sub">&bull; Semua</small></h2><span class="cap" id="mn-cap">5 item</span></div>
 <div class="seg tabs" id="tabs">
   <button class="on" data-c="all">Semua</button><button data-c="gallery">Gallery</button><button data-c="games">Games</button><button data-c="tools">Tools</button>
 </div>
 <div class="grid" id="cards"></div>
 
-<div class="sec-h"><h2>Kabar</h2></div>
-<div class="news">
-  <a class="card" href="about.html#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v0.3</span>: akun, profil &amp; tampilan baru</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
+<div id="kabar">
+<div class="sec-h"><h2>Kabar</h2><span class="cap">2 info</span>
+  <button class="ibtn" id="k-fold" aria-expanded="true" aria-label="Perkecil kabar" title="Perkecil"><span class="ico i-arrow r90"></span></button>
+  <button class="ibtn" id="k-hide" aria-label="Sembunyikan kabar" title="Sembunyikan"><span class="xx"></span></button></div>
+<div class="curtain" id="k-cur"><div><div class="news">
+  <a class="card" href="about.html#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v0.4</span>: perbaikan profil, Community, dan navigasi</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
   <a class="card" href="settings.html" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
+</div></div></div>
 </div>
+
+<div class="sec-h" id="community"><h2>Community</h2><span class="cap">5 kanal</span></div>
+<div class="comm" id="comm"></div>
 </main>
 
 
 <script>
 const D=[["gallery","pink","gallery","Gallery","Etalase karya desain Kazu.","gallery.html"],
- ["games","accent","games","Draw Pack","Buka pack, kumpulkan kartu.","games.html"],
- ["games","violet","games","Book","Album koleksi kartumu.","games.html"],
+ ["games","accent","cards","Draw Pack","Buka pack, kumpulkan kartu.","games.html"],
+ ["games","violet","book","Book","Album koleksi kartumu.","games.html"],
  ["tools","blue","tools","Remove BG","Hapus background gambar.","tools.html"],
  ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools.html"]];
 const box=document.getElementById("cards"),$=(i)=>document.getElementById(i);
 box.innerHTML=D.map(([c,col,ic,t,d,h])=>`<a class="fcard" data-c="${c}" style="--c:var(--${col})" href="${h}"><span class="fc-ico"><span class="ico i-${ic}"></span></span><h3>${t}</h3><p>${d}</p><div class="fc-foot"><span>Segera</span><span class="go"><span class="ico i-arrow"></span></span></div></a>`).join("");
 $("tabs").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;
  $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
- box.querySelectorAll(".fcard").forEach(x=>x.hidden=b.dataset.c!=="all"&&x.dataset.c!==b.dataset.c)};
+ let n=0;box.querySelectorAll(".fcard").forEach(x=>{x.hidden=b.dataset.c!=="all"&&x.dataset.c!==b.dataset.c;if(!x.hidden)n++});
+ $("mn-sub").innerHTML="&bull; "+b.textContent;$("mn-cap").textContent=n+" item"};
 // info sesi
 const ua=navigator.userAgent;
 const dev=/Android/.test(ua)?"Android":/iPhone|iPad/.test(ua)?"iOS":/Windows/.test(ua)?"Windows":/Mac/.test(ua)?"macOS":/Linux|CrOS/.test(ua)?"Linux":"Perangkat";
@@ -72,7 +80,14 @@ navigator.getBattery?.().then(b=>{const u=()=>{const p=Math.round(b.level*100);$
 if(!navigator.getBattery){$("mx-bp").textContent="n/a"}
 document.addEventListener("kv-auth",(e)=>{const{user,profile}=e.detail;
  if(!user)return;$("mx-ac").textContent=(profile&&profile.nickname)||user.email.split("@")[0];
- $("news-t").textContent="Halo, "+$("mx-ac").textContent+". Koleksimu segera hadir.";$("news-a").innerHTML='Buka profil <span class="ico i-arrow arr"></span>'});
+ $("news-t").textContent="Halo, "+$("mx-ac").textContent+"! Koleksimu segera hadir.";$("news-a").innerHTML='Buka profil <span class="ico i-arrow arr"></span>'});
+$("comm").innerHTML=KV_SOCIAL.map(([i,n,h,u,c])=>`<a class="cm" href="${u}" target="_blank" rel="noopener"><span class="mx-i" style="--c:${c}"><span class="ico i-${i}"></span></span><div><b>${n}</b><small>${h}</small></div></a>`).join("");
+const kab=$("kabar"),kc=$("k-cur"),ls=localStorage;
+const kset=(v)=>{ls.setItem("kv-news",v)};
+if(ls.getItem("kv-news")==="hidden")kab.remove();
+else if(ls.getItem("kv-news")==="shut"){kc.classList.add("shut");$("k-fold").setAttribute("aria-expanded","false")}
+$("k-fold").onclick=()=>{const shut=kc.classList.toggle("shut");$("k-fold").setAttribute("aria-expanded",!shut);kset(shut?"shut":"open")};
+$("k-hide").onclick=()=>{kset("hidden");kab.remove();KV.toast("Kabar disembunyikan. Tampilkan lagi lewat menu titik tiga.")};
 // hero: hemat daya
 const vd=document.querySelector(".stage video");
 if(vd){const off=localStorage.getItem("kv-motion")==="reduced"||matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.connection&&navigator.connection.saveData);
