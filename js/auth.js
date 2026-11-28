@@ -69,3 +69,12 @@ KV.exportData = async () => {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "kazuverse-data.json" });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+
+// Pesan galat yang ramah. Dipakai di toast.
+KV.err = (e) => {
+  const m = (e && e.message) || String(e || "");
+  if (/schema cache|relation .*profiles|does not exist/i.test(m)) return "Database profil belum disiapkan. Jalankan SQL v0.4 di Supabase.";
+  if (/bucket not found/i.test(m)) return "Bucket foto belum dibuat. Jalankan SQL v0.4 di Supabase.";
+  if (/row-level security|violates/i.test(m)) return "Akses ditolak. Cek kebijakan (RLS) di Supabase.";
+  return m || "Terjadi kesalahan.";
+};

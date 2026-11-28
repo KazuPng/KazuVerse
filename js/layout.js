@@ -1,6 +1,6 @@
 // Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v0.3", EMAIL = "juliandoniel777@gmail.com";
+  const VERSION = "v0.4", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -17,6 +17,14 @@
   const ico = (n, c = "") => `<span class="ico i-${n} ${c}"></span>`;
   const tile = `<span class="logo-tile"><img src="assets/logo.png" alt=""></span>`;
   const cur = nav.find((x) => x[0] === page) || (page === "login.html" ? ["", "user", "Akun", "Masuk atau daftar"] : page === "admin.html" ? ["", "settings", "Admin", "Khusus admin"] : nav[0]);
+  const social = [
+    ["tiktok", "TikTok", "@kazualther", "https://www.tiktok.com/@kazualther", "var(--pink)"],
+    ["discord", "Discord", "Gabung server", "https://discord.gg/WdCn2dzGGP", "var(--violet)"],
+    ["instagram", "Instagram", "@kazu.png_", "https://www.instagram.com/kazu.png_", "var(--accent)"],
+    ["youtube", "YouTube", "@KazuAlther", "https://www.youtube.com/@KazuAlther", "var(--blue)"],
+    ["x", "X / Twitter", "@KazuAltr", "https://x.com/KazuAltr", "var(--lime)"],
+  ];
+  window.KV_SOCIAL = social;
   const $ = (s, r = document) => r.querySelector(s);
   let me = { user: null, profile: null };
 
@@ -47,6 +55,7 @@
       document.body.insertAdjacentHTML("beforeend",
         `<nav class="bottombar" aria-label="Menu">` +
         [nav[0], nav[1], nav[2], nav[3], nav[4]].map(([h, i, l]) => `<a class="${page === h ? "active" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") + `</nav>`);
+      $("#to-top").onclick = () => window.scrollTo({ top: 0, behavior: root.getAttribute("data-motion") === "reduced" ? "auto" : "smooth" });
       $("#tb-menu").onclick = (e) => { e.stopPropagation(); toggle(); };
       document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) toggle(false); });
       document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
@@ -80,12 +89,14 @@
       (u ? `<div class="mi-user">${avatarHtml(p)}<div><b>${(p && p.nickname) || u.email.split("@")[0]}</b><small>${u.email}</small></div></div>` : "") +
       `<h4>Tampilan menu</h4>` + sideBtn("full", "Sidebar penuh") + sideBtn("rail", "Sidebar ikon") + sideBtn("hidden", "Sembunyikan sidebar") +
       `<h4>Navigasi</h4>` + nav.map(([h, i, l]) => `<a class="mi${page === h ? " on" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") +
+      (page === "index.html" && ls.getItem("kv-news") === "hidden" ? `<h4>Beranda</h4><button class="mi" data-news>Tampilkan Kabar</button>` : "") +
       `<h4>Akun</h4>` + (u
         ? `<a class="mi" href="settings.html">${ico("user")}Profil</a><button class="mi" data-out>${ico("out")}Keluar</button>`
         : `<a class="mi" href="login.html">${ico("user")}Masuk / Daftar</a>`);
     m.querySelectorAll("[data-side]").forEach((b) => (b.onclick = () => {
       set("kv-side", b.dataset.side); root.setAttribute("data-side", b.dataset.side); renderMenu();
     }));
+    const nb = m.querySelector("[data-news]"); if (nb) nb.onclick = () => { set("kv-news", "open"); location.reload(); };
     const o = m.querySelector("[data-out]"); if (o) o.onclick = () => KV.signOut();
   }
 
@@ -97,10 +108,11 @@
       `<div class="ft-body"><div><div class="ft-brand">${tile}KazuVerse</div><p>Wadah karya desain, mini-tools, dan game kartu koleksi oleh Kazu.Png_.</p></div>` +
       `<div><h4>Jelajahi</h4><ul>${L("gallery.html", "Gallery")}${L("games.html", "Games")}${L("tools.html", "Tools")}</ul></div>` +
       `<div><h4>Perusahaan</h4><ul>${L("about.html", "Tentang")}${L("about.html#changelog", "Changelog")}${L("about.html#roadmap", "Roadmap")}</ul></div>` +
+      `<div><h4>Community</h4><ul>` + social.map(([i, n, , u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("") + `</ul></div>` +
       `<div><h4>Kontak</h4><ul><li><a href="mailto:${EMAIL}">${EMAIL}</a></li>${L("login.html", "Masuk / Daftar")}${L("settings.html", "Pengaturan akun")}</ul></div></div>` +
       `<div class="ft-bar"><span>&copy; ${new Date().getFullYear()} Kazu.Png_. Seluruh karya dilindungi hak cipta.</span>` +
       `<a href="about.html#changelog">KazuVerse ${VERSION}</a>` +
-      `<button type="button" onclick="scrollTo({top:0,behavior:'smooth'})">Ke atas ${ico("arrow", "r270")}</button></div></footer>`;
+      `<button type="button" id="to-top">Ke atas ${ico("arrow", "r270")}</button></div></footer>`;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
