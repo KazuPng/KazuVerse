@@ -1,11 +1,11 @@
-// Panel admin v0.6: kartu, set, pack. Keamanan asli = RLS di database (is_admin()).
+// Panel admin v0.7: kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const RAR = [["C", "Common"], ["U", "Uncommon"], ["R", "Rare"], ["SR", "Super Rare"], ["UR", "Ultra Rare"], ["LGND", "Legendary"], ["MYTH", "Mythical"]];
-  const MECH = [["swipe", "Swipe Pack"], ["spin", "Spin Wheel"], ["tap", "Tap Rush"], ["hold", "Hold Charge"]];
+  const MECH = [["swipe", "Swipe Pack"], ["spin", "Spin Wheel"], ["tap", "Tap Rush"], ["hold", "Hold Charge"], ["mix", "Campuran (semua mekanik)"]];
   const DROP = { C: 50, U: 25, R: 12, SR: 7, UR: 3.5, LGND: 2, MYTH: 0.5 };
   let S = { tab: "cards", sets: [], cards: [], packs: [], q: "", fset: "", frar: "" };
   const dlg = $("#dlg");
@@ -69,19 +69,49 @@
   }
   const fld = (l, h, id) => `<div class="field"><label${id ? ` for="${id}"` : ""}>${l}</label>${h}</div>`;
   const sw = (id, on, label) => `<div class="opt"><div><b>${label}</b></div><label class="sw"><input type="checkbox" id="${id}"${on ? " checked" : ""}><i></i></label></div>`;
-  function pick(prev, getFile) { const f = $("#fi"); f.onchange = () => { const x = f.files[0]; if (x) { getFile(x); prev.style.backgroundImage = `url('${URL.createObjectURL(x)}')`; prev.textContent = ""; } }; }
+  // Pilih gambar -> auto crop/rapikan (PNG transparan aman) -> pratinjau. onReady(prepared, file) dipanggil setelah siap.
+  function pick(prev, getFile, onReady) {
+    const f = $("#fi");
+    f.onchange = async () => {
+      const x = f.files[0]; if (!x) return;
+      prev.textContent = "Memproses"; prev.style.backgroundImage = "";
+      try {
+        const pr = await KV.prepareCardImage(x);
+        getFile(pr); prev.style.backgroundImage = `url('${URL.createObjectURL(pr.blob)}')`; prev.textContent = "";
+        onReady && onReady(pr, x);
+      } catch (e) { prev.textContent = "Gagal"; KV.toast(KV.err(e)); }
+      f.value = "";
+    };
+  }
+  const RNAME = Object.fromEntries(RAR);
 
   function cardForm(c) {
     let file = null; const isNew = !c;
     const nextNo = (sid) => Math.max(0, ...S.cards.filter((x) => (x.set_id || "") === (sid || "")).map((x) => x.number)) + 1;
     open(isNew ? "Tambah kartu" : "Edit kartu",
-      `<div class="av-row"><div class="prev" id="pv" style="${c && c.image_url ? `background-image:url('${esc(c.image_url)}')` : ""}">${c && c.image_url ? "" : "Gambar"}</div><div><label class="btn blue sm" for="fi">Pilih gambar</label><input id="fi" type="file" accept="image/*" hidden><div><small class="muted">Rasio 3:4 disarankan. Dikompres otomatis.</small></div></div></div>` +
+      `<div class="av-row"><div class="prev" id="pv" style="${c && c.image_url ? `background-image:url('${esc(c.image_url)}')` : ""}">${c && c.image_url ? "" : "Gambar"}</div><div><label class="btn blue sm" for="fi">Pilih gambar</label><input id="fi" type="file" accept="image/*" hidden><div><small class="muted">PNG transparan boleh. Dipotong pas 3:4 dan dikompres otomatis. Nama, nomor, rarity, dan deskripsi dibaca dari gambar.</small></div><button type="button" class="btn mint sm" id="ocr" hidden style="margin-top:.4rem">Baca ulang teks</button></div></div>` +
       fld("Nama", `<input id="fn" required maxlength="80" value="${esc(c && c.name)}">`, "fn") +
       `<div class="row2">` + fld("Nomor", `<input id="fno" type="number" min="1" required value="${c ? c.number : nextNo(S.fset && S.fset !== "none" ? S.fset : "")}">`, "fno") + fld("Rarity", `<select id="fr2">${opt(RAR, c ? c.rarity : "C")}</select>`, "fr2") + `</div>` +
       fld("Set", `<select id="fst">${setOpts(c ? c.set_id : S.fset && S.fset !== "none" ? S.fset : "", "Tanpa set")}</select>`, "fst") +
       fld("Deskripsi", `<textarea id="fd" maxlength="300">${esc(c && c.description)}</textarea>`, "fd") + sw("fa", c ? c.is_active : true, "Aktif"),
       {
-        onOpen: () => pick($("#pv"), (f) => (file = f)),
+        onOpen: () => {
+          const touched = {}; ["fn", "fno", "fr2", "fd"].forEach((id) => $("#" + id).addEventListener("input", () => (touched[id] = 1)));
+          const fill = async (force) => {
+            if (!file) return;
+            KV.toast("Membaca teks gambar...");
+            try {
+              const m = await KV.readCardMeta(file.ocr, RAR), set = (id, v) => { if (v != null && v !== "" && (force || !touched[id])) $("#" + id).value = v; }, got = [];
+              if (m.name) { set("fn", m.name); got.push("nama"); }
+              if (m.number) { set("fno", m.number); got.push("nomor"); }
+              if (m.rarity && RNAME[m.rarity]) { set("fr2", m.rarity); got.push("rarity"); }
+              if (m.type) { set("fd", KV.descFromType(m.type)); got.push("deskripsi"); }
+              KV.toast(got.length ? "Terisi dari gambar: " + got.join(", ") + ". Cek lagi sebelum simpan." : "Teks tidak terbaca. Isi manual.");
+            } catch (e) { KV.toast(KV.err(e)); }
+          };
+          $("#ocr").onclick = () => fill(true);
+          pick($("#pv"), (f) => (file = f), () => { $("#ocr").hidden = false; fill(false); });
+        },
         save: async () => {
           let url = c ? c.image_url : null;
           if (file) { const n = await KV.uploadCardImage(file); if (url) KV.removeCardImage(url); url = n; }
@@ -96,19 +126,23 @@
   async function bulk(files) {
     if (!files.length) return;
     const sid = S.fset && S.fset !== "none" ? S.fset : null;
-    let no = Math.max(0, ...S.cards.filter((x) => (x.set_id || "") === (sid || "")).map((x) => x.number)), ok = 0;
+    const used = new Set(S.cards.filter((x) => (x.set_id || "") === (sid || "")).map((x) => x.number));
+    let no = Math.max(0, ...used), ok = 0, read = 0;
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     for (const [i, f] of files.entries()) {
-      KV.toast(`Mengunggah ${i + 1}/${files.length}`);
+      KV.toast(`Memproses ${i + 1}/${files.length}`);
       try {
-        const url = await KV.uploadCardImage(f);
-        const name = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 80) || "Kartu";
-        const r = await sb.from("cards").insert({ name, number: ++no, rarity: "C", set_id: sid, image_url: url, is_active: false });
+        const pr = await KV.prepareCardImage(f);
+        let m = {}; try { m = await KV.readCardMeta(pr.ocr, RAR); read++; } catch (e) {}
+        const url = await KV.uploadCardBlob(pr.blob);
+        const fname = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 80) || "Kartu";
+        let num = m.number && !used.has(m.number) ? m.number : ++no; used.add(num); no = Math.max(no, num);
+        const r = await sb.from("cards").insert({ name: m.name || fname, number: num, rarity: RNAME[m.rarity] ? m.rarity : "C", set_id: sid, description: m.type ? KV.descFromType(m.type) : null, image_url: url, is_active: false });
         if (r.error) throw r.error; ok++;
-      } catch (e) { KV.toast(`${f.name}: ${KV.err(e)}`); }
+      } catch (e) { KV.toast(`${f.name}: ${KV.err(e)}`); await new Promise((r) => setTimeout(r, 1200)); }
     }
     KV.audit("card.bulk", ok + " kartu");
-    KV.toast(`${ok} kartu ditambahkan sebagai nonaktif. Atur rarity lalu aktifkan.`);
+    KV.toast(`${ok} kartu ditambahkan sebagai nonaktif (${read} terbaca otomatis). Cek data lalu aktifkan.`);
     load();
   }
 

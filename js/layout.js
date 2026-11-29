@@ -1,6 +1,6 @@
 // Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v0.6", EMAIL = "juliandoniel777@gmail.com";
+  const VERSION = "v0.7", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx", "clock"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -16,7 +16,7 @@
 
   const ico = (n, c = "") => `<span class="ico i-${n} ${c}"></span>`;
   const tile = `<span class="logo-tile"><img src="assets/logo.png" alt=""></span>`;
-  const cur = nav.find((x) => x[0] === page) || (page === "login.html" ? ["", "user", "Akun", "Masuk atau daftar"] : page === "admin.html" ? ["", "settings", "Admin", "Khusus admin"] : nav[0]);
+  const cur = nav.find((x) => x[0] === page) || (page === "login.html" ? ["", "user", "Akun", "Masuk atau daftar"] : page === "admin.html" ? ["", "admin", "Admin", "Khusus admin"] : nav[0]);
   const social = [
     ["tiktok", "TikTok", "@kazualther", "https://www.tiktok.com/@kazualther", "var(--pink)"],
     ["discord", "Discord", "Gabung server", "https://discord.gg/WdCn2dzGGP", "var(--violet)"],
@@ -43,10 +43,10 @@
       app.innerHTML =
         `<nav class="sidebar" aria-label="Menu utama"><a class="brand" href="index.html">${tile}<span>KazuVerse</span></a>` +
         nav.map(([h, i, l]) => `<a class="nav-link${page === h ? " active" : ""}" href="${h}" title="${l}">${ico(i)}<span>${l}</span></a>`).join("") +
-        `<a class="nav-link hidden" id="nav-admin" href="admin.html" title="Admin">${ico("settings")}<span>Admin</span></a></nav>`;
+        `<a class="nav-link hidden" id="nav-admin" href="admin.html" title="Admin">${ico("admin")}<span>Admin</span></a></nav>`;
       main.insertAdjacentHTML("afterbegin",
         `<div class="tb-wrap"><header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span><div class="tb-t"><b>${cur[2]}</b><small>${cur[3]}</small></div></div>` +
-        `<div class="tb-r"><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="clk-ico"></span></button><a class="ibtn blue" id="tb-acc" href="login.html" aria-label="Akun">${ico("user")}</a>` +
+        `<div class="tb-r"><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="ico i-clock"></span></button><a class="ibtn blue" id="tb-acc" href="login.html" aria-label="Akun">${ico("user")}</a>` +
         `<button class="ibtn" id="tb-menu" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><span class="dots"><i></i><i></i><i></i></span></button>` +
         `<div class="menu" id="menu" hidden></div></div></header><div class="clock" id="clock" hidden></div></div>`);
       main.insertAdjacentHTML("beforeend", footer());
@@ -54,12 +54,18 @@
       app.appendChild(main);
       document.body.insertAdjacentHTML("beforeend",
         `<nav class="bottombar" aria-label="Menu">` +
-        [nav[0], nav[1], nav[2], nav[3], nav[4]].map(([h, i, l]) => `<a class="${page === h ? "active" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") + `</nav>`);
+        nav.map(([h, i, l]) => `<a class="${page === h ? "active" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") + `</nav>`);
+      KVLayout.centerBottom();
       KVLayout.mounted = true; window.KVClock && KVClock.init();
       $("#to-top").onclick = () => window.scrollTo({ top: 0, behavior: root.getAttribute("data-motion") === "reduced" ? "auto" : "smooth" });
       $("#tb-menu").onclick = (e) => { e.stopPropagation(); toggle(); };
       document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) toggle(false); });
       document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
+    },
+    // Geser kapsul bawah (mobile) agar menu aktif terlihat di tengah. Tanpa scrollIntoView supaya halaman tidak ikut bergeser.
+    centerBottom() {
+      const bar = $(".bottombar"), a = bar && bar.querySelector("a.active");
+      if (a) bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
     },
     async refreshAuth() {
       if (!window.KV || !window.sb) return renderMenu();
@@ -76,7 +82,12 @@
         const init = ((p && p.nickname) || me.user.email || "?").trim().charAt(0).toUpperCase();
         acc.innerHTML = p && p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : `<b>${init}</b>`;
       }
-      if (p && p.role === "admin") $("#nav-admin").classList.remove("hidden");
+      // Admin hanya untuk akun pemilik (role admin + email cocok). Pengecekan asli ada di RLS.
+      if (KV.isOwner(me.user, p)) {
+        $("#nav-admin").classList.remove("hidden");
+        const bb = $(".bottombar");
+        if (bb && !bb.querySelector("[data-admin]")) { bb.insertAdjacentHTML("beforeend", `<a data-admin class="${page === "admin.html" ? "active" : ""}" href="admin.html">${ico("admin")}Admin</a>`); KVLayout.centerBottom(); }
+      }
       renderMenu();
       document.dispatchEvent(new CustomEvent("kv-auth", { detail: me }));
     },
@@ -94,6 +105,7 @@
       (u ? `<div class="mi-user">${avatarHtml(p)}<div><b>${(p && p.nickname) || u.email.split("@")[0]}</b><small>${u.email}</small></div></div>` : "") +
       `<h4>Tampilan menu</h4>` + sideBtn("full", "Sidebar penuh") + sideBtn("rail", "Sidebar ikon") + sideBtn("hidden", "Sembunyikan sidebar") +
       `<h4>Navigasi</h4>` + nav.map(([h, i, l]) => `<a class="mi${page === h ? " on" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") +
+      (window.KV && KV.isOwner(u, p) ? `<a class="mi${page === "admin.html" ? " on" : ""}" href="admin.html">${ico("admin")}Admin</a>` : "") +
       (page === "index.html" && ls.getItem("kv-news") === "hidden" ? `<h4>Beranda</h4><button class="mi" data-news>Tampilkan Kabar</button>` : "") +
       `<h4>Akun</h4>` + (u
         ? `<a class="mi" href="settings.html">${ico("user")}Profil</a><button class="mi" data-out>${ico("out")}Keluar</button>`
