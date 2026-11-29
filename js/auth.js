@@ -74,6 +74,7 @@ KV.exportData = async () => {
 KV.err = (e) => {
   const m = (e && e.message) || String(e || "");
   if (/schema cache|relation .*profiles|does not exist/i.test(m)) return "Database profil belum disiapkan. Jalankan SQL v0.4 di Supabase.";
+  if (/permission denied/i.test(m)) return "Izin database kurang. Jalankan SQL v0.5 di Supabase.";
   if (/bucket not found/i.test(m)) return "Bucket foto belum dibuat. Jalankan SQL v0.4 di Supabase.";
   if (/row-level security|violates/i.test(m)) return "Akses ditolak. Cek kebijakan (RLS) di Supabase.";
   return m || "Terjadi kesalahan.";

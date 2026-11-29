@@ -1,11 +1,11 @@
 // Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v0.4", EMAIL = "juliandoniel777@gmail.com";
-  ["art", "sfx"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
+  const VERSION = "v0.5", EMAIL = "juliandoniel777@gmail.com";
+  ["art", "sfx", "clock"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
-    ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
+    ["community.html", "compass", "Community", "Kanal komunitas"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
   ];
   const page = location.pathname.split("/").pop() || "index.html";
   const root = document.documentElement, ls = localStorage;
@@ -45,16 +45,17 @@
         nav.map(([h, i, l]) => `<a class="nav-link${page === h ? " active" : ""}" href="${h}" title="${l}">${ico(i)}<span>${l}</span></a>`).join("") +
         `<a class="nav-link hidden" id="nav-admin" href="admin.html" title="Admin">${ico("settings")}<span>Admin</span></a></nav>`;
       main.insertAdjacentHTML("afterbegin",
-        `<header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span><div class="tb-t"><b>${cur[2]}</b><small>${cur[3]}</small></div></div>` +
-        `<div class="tb-r"><a class="ibtn blue" id="tb-acc" href="login.html" aria-label="Akun">${ico("user")}</a>` +
+        `<div class="tb-wrap"><header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span><div class="tb-t"><b>${cur[2]}</b><small>${cur[3]}</small></div></div>` +
+        `<div class="tb-r"><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="clk-ico"></span></button><a class="ibtn blue" id="tb-acc" href="login.html" aria-label="Akun">${ico("user")}</a>` +
         `<button class="ibtn" id="tb-menu" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><span class="dots"><i></i><i></i><i></i></span></button>` +
-        `<div class="menu" id="menu" hidden></div></div></header>`);
+        `<div class="menu" id="menu" hidden></div></div></header><div class="clock" id="clock" hidden></div></div>`);
       main.insertAdjacentHTML("beforeend", footer());
       main.parentNode.insertBefore(app, main);
       app.appendChild(main);
       document.body.insertAdjacentHTML("beforeend",
         `<nav class="bottombar" aria-label="Menu">` +
         [nav[0], nav[1], nav[2], nav[3], nav[4]].map(([h, i, l]) => `<a class="${page === h ? "active" : ""}" href="${h}">${ico(i)}${l}</a>`).join("") + `</nav>`);
+      KVLayout.mounted = true; window.KVClock && KVClock.init();
       $("#to-top").onclick = () => window.scrollTo({ top: 0, behavior: root.getAttribute("data-motion") === "reduced" ? "auto" : "smooth" });
       $("#tb-menu").onclick = (e) => { e.stopPropagation(); toggle(); };
       document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) toggle(false); });
@@ -70,7 +71,11 @@
       const p = me.profile;
       if (p && p.theme && p.theme !== ls.getItem("kv-theme")) { set("kv-theme", p.theme); root.setAttribute("data-theme", p.theme); }
       const acc = $("#tb-acc");
-      if (me.user) { acc.href = "settings.html"; acc.innerHTML = p && p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : ico("user"); }
+      if (me.user) {
+        acc.href = "settings.html"; acc.classList.add("acc"); acc.setAttribute("aria-label", "Profil");
+        const init = ((p && p.nickname) || me.user.email || "?").trim().charAt(0).toUpperCase();
+        acc.innerHTML = p && p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : `<b>${init}</b>`;
+      }
       if (p && p.role === "admin") $("#nav-admin").classList.remove("hidden");
       renderMenu();
       document.dispatchEvent(new CustomEvent("kv-auth", { detail: me }));
