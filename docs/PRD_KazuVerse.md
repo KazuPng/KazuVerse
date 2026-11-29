@@ -1,10 +1,10 @@
 # PRD KazuVerse v1.0
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 1 · Tanggal: 27 November 2026
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v0.6
 
 ## 1. Ringkasan
 
-KazuVerse adalah website funpage milik Kazu.Png\_: etalase karya desain, kumpulan mini-tools, dan game koleksi kartu (gaya TCG Pokemon) yang terhubung dengan proyek Instagram. Pengunjung bisa membuat akun, membuka pack kartu dengan animasi spin/draw, mengisi book koleksi pribadi ala Pokedex, dan memakai tools desain dengan kuota harian. Gaya visual: Playful Neubrutalism, terang dan ceria.
+KazuVerse adalah website funpage milik Kazu.Png\_: etalase karya desain, kumpulan mini-tools, dan game koleksi kartu (gaya TCG Pokemon) yang terhubung dengan proyek Instagram. Pengunjung bisa membuat akun, membuka pack kartu dengan animasi spin/draw, mengisi book koleksi pribadi ala Pokedex, dan memakai tools desain dengan kuota harian. Gaya visual: Neubrutalism yang dipadukan toony 2.5D, dengan latar grid, noise, dan splash cat.
 
 ## 2. Tujuan dan Non-Tujuan
 
@@ -38,7 +38,7 @@ Penting: status admin disimpan di database (kolom role di tabel profil), dicek d
 - Library lewat CDN (tag script): supabase-js untuk koneksi backend; animasi dengan CSS 3D transform dan GSAP; confetti/partikel dengan canvas-confetti (opsional).
 - Backend: Supabase (Auth, Postgres, Storage, Row Level Security, Edge Functions/RPC bila perlu).
 - Repo: github.com/KazuPng/KazuVerse (publik), branch main.
-- Hosting: Vercel, project kazutools (kazutools.vercel.app), terhubung ke repo. Framework Preset: Other, tanpa build command. Auto-deploy setiap push ke main.
+- Hosting: Vercel, project kazu-verse (kazu-verse.vercel.app), terhubung ke repo. Framework Preset: Other, tanpa build command. Auto-deploy setiap push ke main.
 - GitHub Pages dimatikan agar tidak bentrok dengan Vercel.
 - Upgrade ke framework (misal Next.js) hanya jika web sudah besar dan dikerjakan dari laptop.
 - Domain custom: opsional, bisa ditambah nanti di Vercel.
@@ -49,48 +49,59 @@ Penting: status admin disimpan di database (kolom role di tabel profil), dicek d
 
 ```text
 KazuVerse/
-├─ index.html        Home
-├─ login.html
-├─ gallery.html
-├─ games.html        draw + book
-├─ tools.html
-├─ about.html        + changelog
-├─ settings.html     profile + theme
-├─ admin.html
+├─ index.html        Home (hero, info sesi, menu, kabar)
+├─ login.html        masuk / daftar
+├─ gallery.html      (placeholder)
+├─ games.html        draw + book (placeholder)
+├─ tools.html        (placeholder)
+├─ community.html    kanal sosial
+├─ about.html        + changelog + roadmap
+├─ settings.html     profil, tampilan, akun
+├─ admin.html        (placeholder)
 ├─ css/
-│  └─ style.css      neubrutalism + tema
+│  └─ style.css      neubrutalism + toony + tema
 ├─ js/
 │  ├─ supabase.js    koneksi Supabase
-│  ├─ auth.js        login, logout, role
-│  ├─ draw.js
-│  ├─ book.js
-│  └─ tools.js
-├─ assets/           gambar, suara, font
-├─ docs/             PRD
+│  ├─ auth.js        login, profil, avatar, password, ekspor
+│  ├─ layout.js      sidebar, topbar, menu titik tiga, footer, tema
+│  ├─ art.js         latar splash cat
+│  ├─ sfx.js         efek suara UI
+│  ├─ clock.js       jam kertas retro
+│  ├─ draw.js        (kosong)
+│  ├─ book.js        (kosong)
+│  └─ tools.js       (kosong)
+├─ assets/           logo, favicon, icons/, sfx/, hero video, noise
+├─ docs/             PRD, SQL Supabase (v0.4 sampai v0.6)
 └─ README.md
 ```
 
 **Cara kerja dari tablet Android**
 
 - Edit kode: github.dev (tekan titik di halaman repo), Add file → Upload files, atau app Spck Editor / Acode.
-- Preview: push ke main, Vercel deploy otomatis, buka kazutools.vercel.app.
+- Preview: push ke main, Vercel deploy otomatis, buka kazu-verse.vercel.app.
 - Supabase dan Vercel diatur lewat dashboard web (Chrome, Desktop site).
 - Navbar dipakai di banyak halaman: dimuat lewat satu file JS agar tidak copy-paste.
 
-## 5. Panduan Desain (Playful Neubrutalism)
+## 5. Panduan Desain (Neubrutalism x Toony 2.5D)
 
-- Warna terang: latar krem/putih, aksen kuning, pink, biru, hijau mint. Satu warna aksen utama per halaman.
-- Border tebal hitam (3-4px), sudut sedikit membulat, bayangan keras offset (tanpa blur), misal 4px 4px 0 hitam.
-- Tombol memantul saat hover/tekan (geser ke bawah-kanan, bayangan mengecil).
-- Tipografi: judul tebal dan playful (misal Lilita One atau Bungee), isi mudah dibaca (misal Poppins/DM Sans).
-- Stiker, ikon blocky, dan maskot kecil Kazu untuk empty state dan loading.
-- Mobile-first. Navigasi: sidebar di desktop, bottom bar di mobile.
-- Tema: Default (neubrutalism terang), Light (lebih tenang), Dark. Semua memakai design token agar konsisten.
-- Hormati prefers-reduced-motion dan sediakan toggle suara/animasi.
+- Dasar: border tebal hitam (2,5-3px), sudut membulat, bayangan keras offset tanpa blur, tombol "ditekan" (turun saat diklik). Nuansa toony 2.5D lewat highlight atas dan tepi bawah tebal pada tombol, kartu, dan ikon.
+- Warna: latar krem, aksen kuning, pink, biru, mint, lime, ungu. Satu warna aksen per kartu/bagian.
+- Latar: grid tipis, tekstur noise ringan, dan splash cat statis. Tanpa blur/glass dan tanpa animasi latar agar ringan.
+- Tipografi: Bricolage Grotesque (judul), DM Sans (isi), Space Mono (label).
+- Ikon: Flaticon (diberikan pemilik) dipakai sebagai mask sehingga warnanya ikut tema. Tanpa emoji.
+- Hero: video live wallpaper dengan teks di atas gradient gelap. Versi mobile memakai video lebih kecil, berhenti saat tidak terlihat atau mode hemat data.
+- Navigasi: sidebar desktop dengan tiga mode (penuh, ikon, sembunyi) yang diatur dari menu titik tiga. Topbar menempel saat scroll. Mobile: bottom bar 5 item yang menempel, item lain lewat menu titik tiga. Footer halaman berada di dasar halaman.
+- Jam kertas retro (flip clock) menggantung di bawah topbar, bisa dinyalakan/dimatikan, mengikuti waktu perangkat.
+- Efek suara UI (pop, tap, bubble) dengan pengaturan hidup/mati dan volume.
+- Tema: Default, Light, Dark, memakai design token, tersimpan di perangkat dan akun.
+- Aksesibilitas: hormati prefers-reduced-motion, toggle animasi dan suara, area sentuh diperluas pada tombol kecil.
+- Mobile-first: font dasar 14px di layar kecil, kartu 2 kolom.
 
 ## 6. Struktur Menu dan Fitur
 
 ### 6.1 Home
+
+*Status v0.5: sebagian. Ada hero video, info sesi (negara, device, browser, status, akun, baterai), menu kategori, dan Kabar (bisa diperkecil/disembunyikan). Belum: pengumuman dari admin (Kabar masih statis), kartu sorotan pack/kartu, progres koleksi.*
 
 - Hero perkenalan Kazu.Png\_ dan pintasan ke Games, Tools, Gallery.
 - Kartu sorotan: pack terbaru, kartu rarity tertinggi yang baru ditambahkan, update versi terakhir.
@@ -99,10 +110,14 @@ KazuVerse/
 
 ### 6.2 Gallery (Showcase Kazu.Png\_)
 
+*Status v0.5: belum. Halaman placeholder.*
+
 - Grid karya desain dengan kategori/tag, tampilan detail, dan tautan ke Instagram.
 - Dikelola admin (upload ke Supabase Storage). Ini inti tujuan awal situs sebagai portofolio.
 
 ### 6.3 Games
+
+*Status v0.5: belum. Kartu Draw Pack dan Book hanya placeholder.*
 
 **A. Draw / Spin Pack**
 
@@ -123,13 +138,17 @@ KazuVerse/
 
 ### 6.4 Tools
 
-- Remove BG: hapus latar gambar. Opsi implementasi: di browser (model WebAssembly, gratis, tanpa biaya server) atau API pihak ketiga (berbayar). Rekomendasi awal: di browser.
+*Status v0.5: belum. Kartu Remove BG dan Pose Prompt hanya placeholder.*
+
+- Remove BG: hapus latar gambar. Opsi implementasi: di browser (model WebAssembly, gratis, tanpa biaya server) atau API pihak ketiga (berbayar). Keputusan: gratis di browser.
 - Pose Prompt Generator: menghasilkan prompt pose untuk referensi gambar. Rekomendasi awal: berbasis template/kombinasi opsi (gratis, cepat); AI bisa ditambah nanti bila siap menanggung biaya.
 - Tool lain bisa ditambah admin lewat daftar tools di database (nama, ikon, status, level akses).
-- Kuota: Free 3x per hari per tool. VIP batas lebih tinggi (angka final ditentukan admin, misal 30x). Reset harian pukul 00:00 WIB (Asia/Jakarta). Indikator sisa kuota tampil di setiap tool.
+- Kuota: Free 3x per hari per tool. VIP batas lebih tinggi 10x per hari per tool (keputusan pemilik). Reset harian pukul 00:00 WIB (Asia/Jakarta). Indikator sisa kuota tampil di setiap tool.
 - Kuota dicek dan dicatat di server (tabel penggunaan tools), bukan di browser.
 
 ### 6.5 Akun VIP dan Kazu Pack
+
+*Status v0.5: belum. Kolom tier dan vip\_until sudah ada di tabel profiles, alur pengajuan belum.*
 
 - User membeli Kazu Pack lewat jalur yang ditentukan admin (misal DM Instagram).
 - Di web, user menekan Ajukan VIP, mengisi catatan/bukti, status menjadi Pending.
@@ -138,11 +157,15 @@ KazuVerse/
 
 ### 6.6 About
 
+*Status v0.5: sebagian. About, roadmap, dan changelog (pemilih versi) sudah ada, tetapi isinya masih ditulis di about.html, belum dari database/panel admin. Versi tampil di footer dan Home. Belum: FAQ dan tautan Instagram di About.*
+
 - Tentang Kazu: cerita singkat, skill, tautan Instagram dan kontak.
 - Tentang Website: tujuan KazuTools, cara kerja, FAQ, kredit.
 - Submenu Changelog / Update Info: daftar versi (v1.0, v1.1, ...) dengan tanggal, ringkasan, dan daftar perubahan (Baru, Diperbaiki, Diubah). Versi dan isinya ditulis admin lewat panel admin. Versi terbaru ditampilkan di footer dan Home.
 
 ### 6.7 Settings
+
+*Status v0.5: sebagian. Selesai: foto profil, nickname, pronoun, bio, email baca saja, logout, tema (tersimpan di akun), animasi, sidebar, efek suara dan volume, ganti password, ekspor data. Hapus akun lewat email permintaan. Belum: bahasa, privacy, notifikasi, hapus akun otomatis.*
 
 - Profile: foto profil (upload ke Storage), nickname, bio, pronoun, email (baca saja), logout.
 - Theme: Default, Light, Dark. Disimpan di akun dan di perangkat.
@@ -153,6 +176,8 @@ KazuVerse/
 
 ### 6.8 Admin Panel (hanya admin)
 
+*Status v0.6: sebagian. Selesai: tab Kartu (tambah/edit/hapus/nonaktifkan, unggah gambar terkompres, upload banyak sekaligus, filter set/rarity, pencarian), Set, dan Pack (mekanik, kartu per pack, peluang drop 100%), serta audit log. Belum: User, VIP, Gallery, Changelog, Pengumuman, Statistik, Reset kuota.*
+
 - Kartu: tambah/edit/hapus/nonaktifkan kartu (gambar, nama, rarity, seri, nomor, deskripsi, status aktif).
 - Pack: atur jenis pack, isi, peluang drop, harga/syarat, jadwal event.
 - User: cari user, lihat/ubah profil, role, status VIP, reset kuota, banned/suspend, beri kartu atau tiket draw manual, lihat book mereka.
@@ -162,12 +187,19 @@ KazuVerse/
 - Statistik dasar: jumlah user, draw per hari, tools paling dipakai.
 - Audit log: catatan aksi admin.
 
+### 6.9 Community dan Jam (tambahan di luar PRD awal)
+
+- Community: halaman sendiri berisi TikTok, Discord, Instagram, YouTube, dan X. Status v0.5: selesai.
+- Jam kertas retro di bawah topbar. Status v0.5: selesai.
+
 ## 7. Sistem Kartu
 
-- Rarity (usulan, bisa diubah): Common, Uncommon, Rare, Epic, Legendary, Secret. Setiap rarity punya warna, frame, dan efek reveal sendiri.
+- Rarity final: Common {C}, Uncommon {U}, Rare {R}, Super Rare {SR}, Ultra Rare {UR}, Legendary {LGND}, Mythical {MYTH}. Setiap rarity punya warna di panel admin; frame dan efek reveal dikerjakan di v0.7. Drop table awal (persen, bisa diubah per pack): C 50, U 25, R 12, SR 7, UR 3.5, LGND 2, MYTH 0.5.
+- Kartu duplikat tetap menjadi kartunya sendiri dan bertumpuk (jumlah x2, x3, dst). Di Book ditampilkan sebagai "3x Card".
 - Seri/Set: kartu dikelompokkan, progres dihitung per set.
 - Variasi: kartu bisa punya varian foil/alternate art (opsional v1.x).
-- Sumber kesempatan draw: draw harian gratis, tiket dari event/admin, bonus VIP.
+- Sumber kesempatan draw: 2 draw gratis per hari (isi ulang tiap 12 jam), hadiah daily login 7 hari, tiket dari event/admin, bonus VIP.
+- Daily login 7 hari: hari 1 sampai 6 mendapat 1 draw, hari ke-7 mendapat 2 draw, lalu siklus mengulang. Tampilan berupa papan kalender bergaya toony dengan stempel per hari dan hari ke-7 sebagai hadiah besar. Aturan streak putus (misal reset ke hari 1 jika absen sehari) perlu dikonfirmasi.
 - Pity system (opsional): setelah N draw tanpa rarity tinggi, peluang naik.
 
 ## 8. Model Data (Supabase / Postgres)
@@ -175,7 +207,8 @@ KazuVerse/
 | Tabel | Isi utama |
 | --- | --- |
 | profiles | id (= auth user), nickname, bio, pronoun, avatar\_url, role (user/admin), tier (free/vip), vip\_until, theme, created\_at |
-| cards | id, number, name, rarity, set\_id, image\_url, description, is\_active |
+| cards | id, number, name, rarity (C/U/R/SR/UR/LGND/MYTH), set\_id, image\_url, description, is\_active |
+| user\_draw\_state (baru) | user\_id, free\_draws, last\_refill\_at, login\_streak, last\_login\_claim |
 | sets | id, name, cover\_url, is\_active |
 | packs | id, name, mechanic, cost\_type, drop\_table (jsonb), is\_active |
 | user\_cards | user\_id, card\_id, quantity, first\_obtained\_at |
@@ -187,6 +220,8 @@ KazuVerse/
 | announcements | id, text, active\_from, active\_to |
 | gallery\_items | id, title, image\_url, tags, link, sort\_order |
 | audit\_log | id, admin\_id, action, target, created\_at |
+
+*Status v0.6: tabel profiles, sets, cards, packs, audit\_log dan bucket avatars + cards sudah dibuat (RLS: semua orang membaca data aktif, hanya admin menulis). Lihat docs/supabase\_v0.4.sql sampai v0.6.sql. Sisanya (user\_cards, draw\_history, user\_draw\_state, tools, tool\_usage, vip\_requests, changelog, announcements, gallery\_items) belum. Catatan lama: baru tabel profiles (RLS, trigger pelindung role/tier, trigger profil otomatis) dan bucket avatars yang dibuat, lewat docs/supabase\_v0.4.sql dan docs/supabase\_v0.5.sql. Tabel lain belum.*
 
 **Aturan keamanan (RLS)**
 
@@ -233,34 +268,65 @@ KazuVerse/
 
 ## 11. Roadmap Versi
 
-| Versi | Isi |
-| --- | --- |
-| v0.1 Fondasi | Struktur folder HTML/CSS/JS, deploy Vercel, koneksi Supabase, style neubrutalism, layout + navigasi |
-| v0.2 Akun | Auth, profil, Settings (Profile, Theme), role admin |
-| v0.3 Kartu | Admin panel kartu/set, database kartu, upload gambar |
-| v0.4 Draw | Pack pertama + animasi reveal, logika drop di server, draw harian |
-| v0.5 Book | Binder per akun, siluet, inspect 3D, sort/filter |
-| v0.6 Tools | Remove BG, Pose Prompt Generator, kuota Free/VIP, alur VIP |
-| v0.7 Konten | Home, Gallery, About, Changelog |
-| v1.0 Rilis | Polesan, uji, SEO, mobile QA, pengumuman di Instagram |
+| Versi | Isi | Status |
+| --- | --- | --- |
+| v0.1 Fondasi | Struktur HTML/CSS/JS, deploy Vercel, koneksi Supabase, style, layout dan navigasi | Selesai |
+| v0.2 Tampilan | Hero video, ikon Flaticon, logo/favicon, font baru, SFX, About dan footer | Selesai |
+| v0.3 Akun dan redesain | Login/daftar, profil dan Settings, menu titik tiga, info sesi, gaya toony, changelog pemilih versi | Selesai |
+| v0.4 Perbaikan dan Community | Perbaikan profil dan SQL, Kabar tirai, header bagian dengan kapsul, ikon Draw Pack dan Book | Selesai |
+| v0.5 Jam dan Community | Jam kertas retro, halaman Community, foto profil di topbar, perbaikan izin database | Selesai |
+| v0.6 Kartu dan Admin | Panel admin (kartu, set, pack), upload gambar, RLS tabel baru, login Google | Selesai (saat ini) |
+| v0.7 Draw | Pack pertama, animasi reveal, logika drop di server, 2 draw gratis/hari, daily login 7 hari, kartu duplikat bertumpuk | Berikutnya |
+| v0.8 Book | Binder per akun, siluet, inspect 3D, sort/filter | Belum |
+| v0.9 Tools dan VIP | Remove BG, Pose Prompt, kuota Free/VIP, alur VIP | Belum |
+| v1.0 Rilis | Gallery, changelog/pengumuman dari admin, SEO, mobile QA, pengumuman di Instagram | Belum |
+
+*Catatan: penomoran direvisi dari Draft 1 mengikuti urutan rilis sebenarnya.*
 
 ## 12. Checklist Setup Awal
 
 1. GitHub (KazuVerse): buat struktur folder bagian 4. index.html lama jadi Home, PRD pindah ke docs/. Matikan GitHub Pages (Settings → Pages).
-2. Vercel (project kazutools): Settings → Git, connect KazuPng/KazuVerse branch main. Framework Preset Other, build command dan output directory dikosongkan. Tidak perlu environment variable. Deploy.
-3. Supabase: Authentication → URL Configuration, Site URL https://kazutools.vercel.app, Redirect URLs tambah https://kazutools.vercel.app/\*\* dan http://localhost:3000/\*\*. Aktifkan provider Email.
+2. Vercel (project kazu-verse): Settings → Git, connect KazuPng/KazuVerse branch main. Framework Preset Other, build command dan output directory dikosongkan. Tidak perlu environment variable. Deploy.
+3. Supabase: Authentication → URL Configuration, Site URL https://kazu-verse.vercel.app, Redirect URLs tambah https://kazu-verse.vercel.app/\*\* dan http://localhost:3000/\*\*. Aktifkan provider Email.
 4. Supabase: buat tabel profiles (bagian 8), RLS ON, bucket Storage avatars dan cards.
 5. Daftar akun juliandoniel777@gmail.com lewat web, lalu ubah role menjadi admin lewat SQL editor Supabase.
-6. Isi js/supabase.js dengan Project URL dan publishable key, push, tes login di kazutools.vercel.app.
+6. Isi js/supabase.js dengan Project URL dan publishable key, push, tes login di kazu-verse.vercel.app.
 
-## 13. Pertanyaan Terbuka
+*Status v0.5: langkah 1 sampai 6 sudah berjalan (deploy Vercel, Supabase terhubung, akun admin aktif). Tabel profiles dan bucket avatars dibuat lewat docs/supabase\_v0.4.sql dan docs/supabase\_v0.5.sql. Bucket kartu/galeri belum.*
 
-1. Mata uang/tiket draw: draw gratis berapa kali per hari, apakah ada koin dari duplikat?
-2. Batas harian VIP untuk tools: berapa kali?
-3. Berapa jenis pack dan trik di v1.0, dan seperti apa breakdown animasi dari video referensi?
-4. Daftar rarity final dan jumlah kartu awal (misal 30-50 kartu untuk peluncuran)?
-5. Remove BG: di browser (gratis) atau API berbayar? Pose Prompt: template atau AI?
-6. Apakah kartu dibuat dari karya Kazu sendiri (ilustrasi asli) sehingga tidak ada isu hak cipta?
-7. Login Google dibutuhkan di v1.0?
-8. Bahasa: hanya Indonesia atau dua bahasa?
-9. Pakai domain custom?
+## 13. Keputusan Pemilik (dijawab 29 November 2026)
+
+1. Draw: 2 draw gratis per hari, isi ulang tiap 12 jam. Daily login 7 hari: hari 1 sampai 6 mendapat 1 draw, hari ke-7 mendapat 2 draw. Tidak ada koin dari duplikat; duplikat bertumpuk sebagai kartu yang sama (x2, x3, dst, tampil di Book).
+2. Batas harian tools VIP: 10x per hari per tool (Free tetap 3x).
+3. Rarity: Common {C}, Uncommon {U}, Rare {R}, Super Rare {SR}, Ultra Rare {UR}, Legendary {LGND}, Mythical {MYTH}. Jumlah dan jenis mekanik pack (swipe, spin, tap, hold) diatur dari panel admin; breakdown animasi dari video referensi dikerjakan di v0.7.
+4. Jumlah kartu awal: pemilik mengunggah sendiri lewat panel admin.
+5. Remove BG: gratis, berjalan di browser. Pose Prompt: memakai AI gratis (penyedia dan batas pemakaian ditentukan di v0.9, kunci API disimpan di server, bukan di browser).
+6. Semua kartu adalah desain asli pemilik, tidak ada isu hak cipta.
+7. Login Google: dipakai, ditambahkan di v0.6 (perlu konfigurasi provider Google di Supabase).
+8. Bahasa: Indonesia dulu.
+9. Domain: memakai domain bawaan Vercel (kazu-verse.vercel.app).
+
+*Perlu dikonfirmasi: (a) "12 jam riset" ditafsirkan sebagai isi ulang tiap 12 jam sehingga total 2 draw per hari, (b) aturan streak daily login jika absen.*
+
+## 14. Status Implementasi dan Sisa Pekerjaan (per v0.6)
+
+**Sudah selesai**
+
+- Fondasi: struktur, deploy Vercel, koneksi Supabase, layout, navigasi, tema Default/Light/Dark.
+- Akun: daftar, masuk (email dan Google), lupa password (kirim email), profil lengkap dengan foto, ganti password, ekspor data, role admin di database.
+- Admin v0.6: kartu, set, pack, unggah gambar, upload banyak, audit log, tabel baru dengan RLS.
+- Tampilan: hero video, info sesi, ikon Flaticon, SFX, jam kertas retro, halaman Community, footer, About, changelog.
+
+**Belum selesai (urut prioritas)**
+
+1. Konfirmasi dua catatan di bagian 13 (isi ulang 12 jam, aturan streak).
+2. Tabel data sisa: user\_cards, user\_draw\_state, draw\_history, tools, tool\_usage, vip\_requests, changelog, announcements, gallery\_items, beserta RLS dan bucket galeri.
+3. Admin sisa: user, VIP, gallery, changelog, pengumuman, statistik, tampilan audit log.
+4. Games: Draw Pack (animasi dari video referensi, drop di server lewat RPC) dan Book (binder, inspect 3D, sort/filter, privasi).
+5. Tools: Remove BG, Pose Prompt, kuota harian di server, alur VIP.
+6. Gallery: unggah dan tampil karya, tag, tautan Instagram.
+7. Home dinamis: pengumuman admin, kartu sorotan, progres koleksi. Changelog dari database.
+8. Akun lanjutan: halaman set password setelah tautan reset, hapus akun otomatis (butuh Edge Function), onboarding, privacy, bahasa, notifikasi.
+9. Fitur saran prioritas tinggi: daily reward dan streak, share kartu, halaman 404 dan loading bergaya maskot, mode maintenance.
+10. Teknis dan rilis: rate limiting, SEO dan Open Graph, optimasi gambar, backup, monitoring, halaman Terms dan Privacy, mobile QA, PWA (opsional).
+11. Rapikan: file js/draw.js, book.js, tools.js masih kosong, FAQ dan tautan Instagram di About.
