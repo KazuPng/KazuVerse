@@ -36,7 +36,7 @@
 <div class="card"><h3>Kazu.Png_</h3><p class="muted">Perancang dan pengembang KazuVerse. Seluruh tampilan, aset, dan fitur dibuat sendiri dengan fokus pada visual berkarakter dan pengalaman yang ringan dipakai.</p></div>
 
 <div class="sec-h" id="roadmap"><h2>Roadmap</h2></div>
-<div class="card"><ol class="ul" style="margin:0;padding-left:1.3rem"><li><b>Panel admin &amp; database kartu</b>: pengelolaan konten dan unggah gambar</li><li><b>Draw Pack</b>: pack pertama dengan animasi buka kartu</li><li><b>Book</b>: album koleksi pribadi per akun</li><li><b>Tools</b>: Remove BG dan Pose Prompt</li></ol></div>
+<div class="card"><ol class="ul" style="margin:0;padding-left:1.3rem"><li><b>Book</b>: album koleksi pribadi per akun</li><li><b>Tools</b>: Remove BG dan Pose Prompt</li></ol></div>
 
 <div class="sec-h" id="changelog"><h2>Changelog</h2></div>
 <div class="vsel"><button class="btn" id="vbtn" aria-haspopup="listbox" aria-expanded="false"><span id="vlab"></span><span class="ico i-arrow r90"></span></button>
@@ -47,6 +47,10 @@
 <div class="card row" style="justify-content:space-between"><div><h3 style="margin:0">Kolaborasi, komisi, atau masukan</h3><p class="muted" style="margin:.2rem 0 0">Hubungi kami lewat email.</p></div><a class="btn lime" href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com <span class="ico i-arrow arr"></span></a></div>
 <script>
 const V=[
+{v:"v0.7",d:"29 Nov 2026",n:"Draw & Admin",
+ Baru:["Draw Pack: pack pertama dengan 4 mekanik (Swipe, Spin, Tap Rush, Hold Charge) dan pilihan Campuran","Animasi reveal kartu satu per satu, glow dan foil untuk rarity tinggi, confetti","Peluang drop ditentukan di server, bukan di browser","Draw harian: 2 draw gratis, isi ulang 1 draw tiap 12 jam","Login harian 7 hari: hari 1-6 dapat 1 draw, hari ke-7 dapat 2 draw","Upload kartu otomatis dipotong pas 3:4, PNG transparan didukung","Nama, nomor, rarity, dan deskripsi kartu terisi otomatis dari teks di gambar desain","Tombol Google dengan logo dan warna hologram"],
+ Diubah:["Admin hanya bisa dibuka akun pemilik (role admin dan email cocok)","Ikon Admin dan ikon Jam diganti","Kapsul menu bawah di mobile bisa digeser, semua menu terjangkau"],
+ Perbaikan:["Upload PNG berlatar kosong tidak lagi gagal dengan galat \"The source image could not be decoded\"","Pesan galat Google dan mekanik pack lebih jelas"]},
 {v:"v0.6",d:"29 Nov 2026",n:"Kartu & Admin",
  Baru:["Panel admin: kelola kartu, set, dan pack","Unggah gambar kartu (otomatis dikompres) dan unggah banyak sekaligus","Rarity C, U, R, SR, UR, LGND, MYTH dengan warna masing-masing","Pengaturan peluang drop per pack","Masuk dengan Google"],
  Diubah:["Aturan akses data kartu: semua orang membaca yang aktif, hanya admin yang menulis","Aksi admin tercatat di audit log"],

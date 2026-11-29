@@ -9,3 +9,4 @@ Funpage Kazu.Png_: gallery, tools, game kartu koleksi. PRD: `docs/PRD_KazuVerse.
 
 ## Status
 v0.1 Fondasi: struktur, layout, tema, auth dasar.
+v0.7 Draw: jalankan `docs/supabase_v0.7.sql` di Supabase SQL Editor sekali. Admin hanya akun pemilik.
