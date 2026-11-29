@@ -26,6 +26,8 @@
   <div class="field"><label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password"><small id="hint" class="hidden">Minimal 8 karakter.</small></div>
   <div class="row" style="justify-content:space-between;margin-bottom:1rem"><label class="row" style="gap:.4rem;font-size:.88rem"><input type="checkbox" id="show"> Tampilkan password</label><a href="#" id="btn-reset" style="font-size:.88rem">Lupa password?</a></div>
   <button class="btn lime" id="go" style="width:100%">Masuk</button>
+  <div class="or">atau</div>
+  <button class="btn ghost" id="gg" style="width:100%"><span class="gl">G</span>Lanjut dengan Google</button>
 </div>
 </main>
 <script>
@@ -45,7 +47,7 @@ async function submit(){const em=$("email").value.trim(),pw=$("pass").value;
  busy(true);const{error}=mode==="up"?await KV.signUp(em,pw):await KV.signIn(em,pw);busy(false);
  if(error)return KV.toast(error.message);
  mode==="up"?KV.toast("Cek email untuk konfirmasi."):(location.href="index.html")}
-$("go").onclick=submit;$("pass").onkeydown=(e)=>e.key==="Enter"&&submit();
+$("go").onclick=submit;$("gg").onclick=async()=>{const{error}=await KV.signInGoogle();if(error)KV.toast(KV.err(error))};$("pass").onkeydown=(e)=>e.key==="Enter"&&submit();
 $("btn-reset").onclick=async(e)=>{e.preventDefault();if(!$("email").value)return KV.toast("Isi email dulu.");
  const{error}=await KV.resetPassword($("email").value.trim());KV.toast(error?error.message:"Email reset dikirim.")};
 </script>
