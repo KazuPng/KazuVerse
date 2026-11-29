@@ -32,11 +32,8 @@
   <div class="card"><h3>Terbuka</h3><p class="muted">Masukan dan kolaborasi selalu disambut, dan perkembangannya dicatat di changelog.</p></div>
 </div>
 
-<div class="sec-h"><h2>Pembuat &amp; teknologi</h2></div>
-<div class="split">
-  <div class="card"><h3>Kazu.Png_</h3><p class="muted">Perancang dan pengembang KazuVerse. Seluruh tampilan, aset, dan fitur dibuat sendiri dengan fokus pada visual berkarakter dan pengalaman yang ringan dipakai.</p></div>
-  <div class="card"><h3>Teknologi</h3><ul class="ul"><li>HTML, CSS, dan JavaScript tanpa framework</li><li>Supabase untuk akun dan data</li><li>Vercel untuk hosting</li></ul></div>
-</div>
+<div class="sec-h"><h2>Pembuat</h2></div>
+<div class="card"><h3>Kazu.Png_</h3><p class="muted">Perancang dan pengembang KazuVerse. Seluruh tampilan, aset, dan fitur dibuat sendiri dengan fokus pada visual berkarakter dan pengalaman yang ringan dipakai.</p></div>
 
 <div class="sec-h" id="roadmap"><h2>Roadmap</h2></div>
 <div class="card"><ol class="ul" style="margin:0;padding-left:1.3rem"><li><b>Panel admin &amp; database kartu</b>: pengelolaan konten dan unggah gambar</li><li><b>Draw Pack</b>: pack pertama dengan animasi buka kartu</li><li><b>Book</b>: album koleksi pribadi per akun</li><li><b>Tools</b>: Remove BG dan Pose Prompt</li></ol></div>
@@ -50,10 +47,14 @@
 <div class="card row" style="justify-content:space-between"><div><h3 style="margin:0">Kolaborasi, komisi, atau masukan</h3><p class="muted" style="margin:.2rem 0 0">Hubungi kami lewat email.</p></div><a class="btn lime" href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com <span class="ico i-arrow arr"></span></a></div>
 <script>
 const V=[
+{v:"v0.5",d:"29 Nov 2026",n:"Jam & Community",
+ Baru:["Jam kertas retro yang menggantung di bawah topbar, mengikuti waktu perangkat","Tombol jam di topbar dengan animasi jatuh dan tertarik kembali","Halaman Community sebagai submenu di atas About"],
+ Diubah:["Tombol profil di topbar kini menampilkan foto profil","Navigasi bawah di mobile kembali menempel saat digulir","Bagian Community dipindah dari Home ke halaman sendiri","Info teknologi dihapus dari About"],
+ Perbaikan:["Simpan profil kini berjalan normal","Area sentuh tombol topbar diperluas"]},
 {v:"v0.4",d:"28 Nov 2026",n:"Perbaikan & Community",
  Baru:["Bagian Community: TikTok, Discord, Instagram, YouTube, dan X","Kabar bisa diperkecil seperti tirai atau disembunyikan","Judul bagian menampilkan submenu dan jumlah isi","Ikon baru untuk Draw Pack dan Book"],
  Diubah:["Topbar tetap menempel saat halaman digulir","Menu navigasi bawah di mobile hanya berada di dasar halaman","Bagian Yang tersedia dihapus dari About"],
- Perbaikan:["Tombol Ke atas kini berfungsi","Penyimpanan profil dan unggah foto (tabel profiles dan bucket avatars disiapkan lewat SQL)","Pesan galat akun lebih jelas"]},
+ Perbaikan:["Tombol Ke atas kini berfungsi","Penyimpanan profil dan unggah foto","Pesan galat akun lebih jelas"]},
 {v:"v0.3",d:"28 Nov 2026",n:"Akun & tampilan baru",
  Baru:["Akun: daftar, masuk, dan profil (foto, nickname, pronoun, bio)","Pengaturan akun: ganti password dan ekspor data","Menu titik tiga: sidebar penuh, ikon, atau disembunyikan","Info sesi: Negara, Device, Browser, Status, Akun, Baterai dengan ikon","Changelog dengan pemilih versi"],
  Diubah:["Gaya visual: neobrutalism dengan nuansa toony 2.5D","Ukuran UI mobile diperkecil, kartu dua kolom","Hero hanya teks di atas gradient gelap","Footer dan About disusun ulang secara profesional","Ikon panah memakai Flaticon dengan animasi saat ditekan","Elemen kapsul dan dekorasi yang tidak berguna dihapus"],
@@ -62,7 +63,7 @@ const V=[
  Baru:["Hero video, ikon Flaticon, logo sebagai favicon","Efek suara UI dengan pengaturan di Settings","Halaman About dan footer kontak"],
  Diubah:["Font: Bricolage Grotesque, DM Sans, Space Mono","Gaya glassmorphism (dicabut di v0.3)"],Perbaikan:[]},
 {v:"v0.1",d:"Rilis awal",n:"Fondasi",
- Baru:["Struktur halaman, navigasi, dan tema Default, Light, Dark","Koneksi Supabase dan halaman login"],Diubah:[],Perbaikan:[]}];
+ Baru:["Struktur halaman, navigasi, dan tema Default, Light, Dark","Halaman login dan sistem akun dasar"],Diubah:[],Perbaikan:[]}];
 const $=(i)=>document.getElementById(i);let cur=0;
 function show(i){cur=i;const x=V[i];$("vlab").textContent=x.v+" · "+x.n;
  $("vbody").innerHTML=`<span class="eyebrow">${x.d}</span><h2 style="margin:.1rem 0 0">${x.v} · ${x.n}</h2>`+["Baru","Diubah","Perbaikan"].filter(k=>x[k].length).map(k=>`<h3>${k}</h3><ul class="ul">${x[k].map(t=>`<li>${t}</li>`).join("")}</ul>`).join("");

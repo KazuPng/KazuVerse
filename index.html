@@ -44,13 +44,11 @@
   <button class="ibtn" id="k-fold" aria-expanded="true" aria-label="Perkecil kabar" title="Perkecil"><span class="ico i-arrow r90"></span></button>
   <button class="ibtn" id="k-hide" aria-label="Sembunyikan kabar" title="Sembunyikan"><span class="xx"></span></button></div>
 <div class="curtain" id="k-cur"><div><div class="news">
-  <a class="card" href="about.html#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v0.4</span>: perbaikan profil, Community, dan navigasi</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
+  <a class="card" href="about.html#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v0.4</span>: jam gantung, Community, dan perbaikan profil</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
   <a class="card" href="settings.html" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
 </div></div></div>
 </div>
 
-<div class="sec-h" id="community"><h2>Community</h2><span class="cap">5 kanal</span></div>
-<div class="comm" id="comm"></div>
 </main>
 
 
@@ -81,7 +79,6 @@ if(!navigator.getBattery){$("mx-bp").textContent="n/a"}
 document.addEventListener("kv-auth",(e)=>{const{user,profile}=e.detail;
  if(!user)return;$("mx-ac").textContent=(profile&&profile.nickname)||user.email.split("@")[0];
  $("news-t").textContent="Halo, "+$("mx-ac").textContent+"! Koleksimu segera hadir.";$("news-a").innerHTML='Buka profil <span class="ico i-arrow arr"></span>'});
-$("comm").innerHTML=KV_SOCIAL.map(([i,n,h,u,c])=>`<a class="cm" href="${u}" target="_blank" rel="noopener"><span class="mx-i" style="--c:${c}"><span class="ico i-${i}"></span></span><div><b>${n}</b><small>${h}</small></div></a>`).join("");
 const kab=$("kabar"),kc=$("k-cur"),ls=localStorage;
 const kset=(v)=>{ls.setItem("kv-news",v)};
 if(ls.getItem("kv-news")==="hidden")kab.remove();
