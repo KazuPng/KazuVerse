@@ -12,6 +12,7 @@ KV.getProfile = async () => {
 
 KV.signUp = (email, password) => sb.auth.signUp({ email, password });
 KV.signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
+KV.signInGoogle = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/index.html" } });
 KV.signOut = async () => { await sb.auth.signOut(); location.href = "login.html"; };
 KV.resetPassword = (email) =>
   sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/settings.html" });
@@ -40,6 +41,9 @@ KV.ensureProfile = async () => {
   if (!user) return null;
   let p = await KV.getProfile();
   if (!p) { const r = await sb.from("profiles").upsert({ id: user.id }).select().maybeSingle(); p = r.data; }
+  // Login Google: isi nickname awal dari nama akun Google (sekali saja)
+  const gn = user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name);
+  if (p && !p.nickname && gn) { const r = await sb.from("profiles").update({ nickname: gn.slice(0, 30) }).eq("id", user.id).select().maybeSingle(); if (r.data) p = r.data; }
   return p;
 };
 // Hanya kolom yang boleh diubah user. role/tier tidak pernah dikirim dari sini.
@@ -75,7 +79,29 @@ KV.err = (e) => {
   const m = (e && e.message) || String(e || "");
   if (/schema cache|relation .*profiles|does not exist/i.test(m)) return "Database profil belum disiapkan. Jalankan SQL v0.4 di Supabase.";
   if (/permission denied/i.test(m)) return "Izin database kurang. Jalankan SQL v0.5 di Supabase.";
+  if (/duplicate key|cards_set_number_uq/i.test(m)) return "Nomor kartu sudah dipakai di set ini.";
   if (/bucket not found/i.test(m)) return "Bucket foto belum dibuat. Jalankan SQL v0.4 di Supabase.";
   if (/row-level security|violates/i.test(m)) return "Akses ditolak. Cek kebijakan (RLS) di Supabase.";
   return m || "Terjadi kesalahan.";
+};
+
+// ---- v0.6: admin ----
+KV.audit = async (action, target) => { try { await sb.from("audit_log").insert({ action, target: String(target || "").slice(0, 120) }); } catch (e) {} };
+// Kompres gambar kartu di browser (maks 1000px, WebP bila didukung) lalu unggah ke bucket "cards".
+KV.uploadCardImage = async (file) => {
+  if (!file.type.startsWith("image/") || file.size > 15e6) throw new Error("Pilih gambar maksimal 15 MB.");
+  const bmp = await createImageBitmap(file), r = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * r), height: Math.round(bmp.height * r) });
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise((res) => c.toBlob(res, "image/webp", 0.88));
+  const ext = blob.type === "image/webp" ? "webp" : "png";
+  const out = blob.type === "image/webp" ? blob : await new Promise((res) => c.toBlob(res, "image/png"));
+  const path = crypto.randomUUID() + "." + ext;
+  const { error } = await sb.storage.from("cards").upload(path, out, { contentType: out.type, cacheControl: "31536000" });
+  if (error) throw error;
+  return sb.storage.from("cards").getPublicUrl(path).data.publicUrl;
+};
+KV.removeCardImage = async (url) => {
+  const m = url && url.match(/\/cards\/([^/?]+)$/);
+  if (m) { try { await sb.storage.from("cards").remove([m[1]]); } catch (e) {} }
 };

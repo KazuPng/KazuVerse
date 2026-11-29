@@ -1,6 +1,6 @@
 // Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v0.5", EMAIL = "juliandoniel777@gmail.com";
+  const VERSION = "v0.6", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx", "clock"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
