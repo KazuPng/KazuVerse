@@ -1,6 +1,6 @@
 # PRD KazuVerse v1.0
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v0.8
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v0.9
 
 ## 1. Ringkasan
 
@@ -344,3 +344,10 @@ KazuVerse/
 - Book/Binder per akun (book.html), siluet kartu yang belum dimiliki, inspect 3D, sort dan filter.
 - Buka pack: carousel 3D, bungkus pack dengan desain unggahan admin, mekanik Swipe, Spin Reel, Tap Rush, Hold Charge, Campuran.
 - URL bersih lewat vercel.json: tanpa .html, beranda di /home. Header keamanan (CSP, X-Frame-Options, dll) diatur di berkas yang sama. Tambahkan https://DOMAIN/home ke Supabase Authentication > URL Configuration > Redirect URLs.
+
+## 17. Catatan v0.9
+
+- Gacha: pilih pack, Draw 1x atau Draw max (maks 10 pack), pack bounce, ruang glossy metalik, ring pack 3D (putar + inspect), sobek lewat garis glow, bungkus jatuh, kartu keluar (ketuk / geser atas = berikutnya, geser kiri-kanan = lihat belakang). Latar berganti warna per rarity.
+- Kartu ditampilkan pas 1050x1610 tanpa bingkai. Mekanik per pack (swipe/spin/tap/hold) tidak lagi dipakai; semua pack memakai alur yang sama.
+- Admin: draw tak terbatas dan tambah token. SQL: docs/supabase_v0.9.sql (open_packs, admin_grant_draws).
+- Beranda di / (rewrite /home ke index.html menyebabkan 404 di Vercel dengan cleanUrls).
