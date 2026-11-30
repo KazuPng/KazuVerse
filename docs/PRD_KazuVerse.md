@@ -1,6 +1,6 @@
-# PRD KazuVerse v1.0
+# PRD KazuVerse
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v0.9
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v1.0
 
 ## 1. Ringkasan
 
@@ -15,7 +15,7 @@ KazuVerse adalah website funpage milik Kazu.Png\_: etalase karya desain, kumpula
 - Memberi admin (Kazu) kontrol penuh atas kartu, user, VIP, dan versi/changelog tanpa coding ulang.
 - Berjalan murni di stack gratis/murah: GitHub, Vercel, Supabase.
 
-**Non-Tujuan (v1.0)**
+**Non-Tujuan (rilis awal, versi menyusul)**
 
 - Tidak ada pembayaran online otomatis. VIP dikonfirmasi manual oleh admin.
 - Tidak ada trading/marketplace kartu antar user (masuk daftar ide v1.x).
@@ -232,7 +232,7 @@ KazuVerse/
 
 ## 9. Saran Tambahan (agar lebih enak dipakai)
 
-**Prioritas tinggi (disarankan masuk v1.0)**
+**Prioritas tinggi (disarankan masuk rilis awal, versi menyusul)**
 
 - Login Google selain email/password, plus reset password.
 - Onboarding singkat untuk user baru (pilih nickname, dapat pack perkenalan gratis).
@@ -276,10 +276,12 @@ KazuVerse/
 | v0.4 Perbaikan dan Community | Perbaikan profil dan SQL, Kabar tirai, header bagian dengan kapsul, ikon Draw Pack dan Book | Selesai |
 | v0.5 Jam dan Community | Jam kertas retro, halaman Community, foto profil di topbar, perbaikan izin database | Selesai |
 | v0.6 Kartu dan Admin | Panel admin (kartu, set, pack), upload gambar, RLS tabel baru, login Google | Selesai |
-| v0.7 Draw | Pack pertama, animasi reveal, logika drop di server, 2 draw gratis/hari, daily login 7 hari, kartu duplikat bertumpuk, auto crop + baca gambar kartu, mekanik Campuran, admin khusus pemilik | Selesai (saat ini). Jalankan docs/supabase_v0.7.sql |
-| v0.8 Book | Binder per akun, siluet, inspect 3D, sort/filter | Belum |
-| v0.9 Tools dan VIP | Remove BG, Pose Prompt, kuota Free/VIP, alur VIP | Belum |
-| v1.0 Rilis | Gallery, changelog/pengumuman dari admin, SEO, mobile QA, pengumuman di Instagram | Belum |
+| v0.7 Draw | Pack pertama, animasi reveal, logika drop di server, 2 draw gratis/hari, daily login 7 hari, kartu duplikat bertumpuk, auto crop + baca gambar kartu, mekanik Campuran, admin khusus pemilik | Selesai. Jalankan docs/supabase_v0.7.sql |
+| v0.8 Book | Binder per akun, siluet, inspect 3D, sort/filter | Selesai |
+| v0.9 Gacha Baru | Pack melingkar 3D, sobekan glow, kartu keluar, Draw max, token admin | Selesai |
+| v1.0 Draw Pack dan Binder | Draw Pack lebih ringan dan mulus, gloss bergerak, panel dan kapsul, kartu isi penuh (cover), binder 6 kartu per halaman, inspect dari binder, desain belakang kartu per set | Selesai (saat ini). Jalankan docs/supabase_v1.0.sql |
+| v? Tools dan VIP | Remove BG, Pose Prompt, kuota Free/VIP, alur VIP | Belum (nomor versi menyusul) |
+| v? Rilis | Gallery, changelog/pengumuman dari admin, SEO, mobile QA, pengumuman di Instagram | Belum (nomor versi menyusul) |
 
 *Catatan: penomoran direvisi dari Draft 1 mengikuti urutan rilis sebenarnya.*
 
@@ -300,7 +302,7 @@ KazuVerse/
 2. Batas harian tools VIP: 10x per hari per tool (Free tetap 3x).
 3. Rarity: Common {C}, Uncommon {U}, Rare {R}, Super Rare {SR}, Ultra Rare {UR}, Legendary {LGND}, Mythical {MYTH}. Jumlah dan jenis mekanik pack (swipe, spin, tap, hold) diatur dari panel admin; breakdown animasi dari video referensi dikerjakan di v0.7.
 4. Jumlah kartu awal: pemilik mengunggah sendiri lewat panel admin.
-5. Remove BG: gratis, berjalan di browser. Pose Prompt: memakai AI gratis (penyedia dan batas pemakaian ditentukan di v0.9, kunci API disimpan di server, bukan di browser).
+5. Remove BG: gratis, berjalan di browser. Pose Prompt: memakai AI gratis (penyedia dan batas pemakaian ditentukan saat Tools dikerjakan, kunci API disimpan di server, bukan di browser).
 6. Semua kartu adalah desain asli pemilik, tidak ada isu hak cipta.
 7. Login Google: dipakai, ditambahkan di v0.6 (perlu konfigurasi provider Google di Supabase).
 8. Bahasa: Indonesia dulu.
@@ -351,3 +353,11 @@ KazuVerse/
 - Kartu ditampilkan pas 1050x1610 tanpa bingkai. Mekanik per pack (swipe/spin/tap/hold) tidak lagi dipakai; semua pack memakai alur yang sama.
 - Admin: draw tak terbatas dan tambah token. SQL: docs/supabase_v0.9.sql (open_packs, admin_grant_draws).
 - Beranda di / (rewrite /home ke index.html menyebabkan 404 di Vercel dengan cleanUrls).
+
+## 18. Catatan v1.0
+
+- Gambar kartu dan desain belakang tampil isi penuh (CSS cover), tidak gepeng. Upload baru (prepareCardImage) dipotong di tengah ke rasio 1050x1610, tanpa ruang kosong.
+- Draw Pack: dibuat ringan (tanpa blend dan animasi latar penuh layar, glow lewat lapisan opacity), gloss pack dan kartu bergerak mengikuti putaran, animasi masuk ring mengembang, bug bentuk hitam di tengah ring diperbaiki (class .ring bentrok dengan ring token, kini .gring), tampilan awal berpanel, teks dan info dalam kapsul, kartu tepat di tengah.
+- Binder: maksimal 6 kartu per halaman. Inspect tetap di atas binder (kartu dicabut dari kantong dan kembali saat ditutup).
+- Set: kolom sets.back_url untuk desain belakang kartu, diatur di admin (Edit set). SQL: docs/supabase_v1.0.sql. Dipakai saat reveal Draw dan inspect Book. Tanpa desain = belakang logam bawaan.
+- Nomor versi Tools dan VIP serta Rilis di roadmap ditunda (v?).
