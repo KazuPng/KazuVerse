@@ -1,6 +1,6 @@
 # PRD KazuVerse v1.0
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v0.6
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v0.8
 
 ## 1. Ringkasan
 
@@ -275,8 +275,8 @@ KazuVerse/
 | v0.3 Akun dan redesain | Login/daftar, profil dan Settings, menu titik tiga, info sesi, gaya toony, changelog pemilih versi | Selesai |
 | v0.4 Perbaikan dan Community | Perbaikan profil dan SQL, Kabar tirai, header bagian dengan kapsul, ikon Draw Pack dan Book | Selesai |
 | v0.5 Jam dan Community | Jam kertas retro, halaman Community, foto profil di topbar, perbaikan izin database | Selesai |
-| v0.6 Kartu dan Admin | Panel admin (kartu, set, pack), upload gambar, RLS tabel baru, login Google | Selesai (saat ini) |
-| v0.7 Draw | Pack pertama, animasi reveal, logika drop di server, 2 draw gratis/hari, daily login 7 hari, kartu duplikat bertumpuk | Berikutnya |
+| v0.6 Kartu dan Admin | Panel admin (kartu, set, pack), upload gambar, RLS tabel baru, login Google | Selesai |
+| v0.7 Draw | Pack pertama, animasi reveal, logika drop di server, 2 draw gratis/hari, daily login 7 hari, kartu duplikat bertumpuk, auto crop + baca gambar kartu, mekanik Campuran, admin khusus pemilik | Selesai (saat ini). Jalankan docs/supabase_v0.7.sql |
 | v0.8 Book | Binder per akun, siluet, inspect 3D, sort/filter | Belum |
 | v0.9 Tools dan VIP | Remove BG, Pose Prompt, kuota Free/VIP, alur VIP | Belum |
 | v1.0 Rilis | Gallery, changelog/pengumuman dari admin, SEO, mobile QA, pengumuman di Instagram | Belum |
@@ -330,3 +330,17 @@ KazuVerse/
 9. Fitur saran prioritas tinggi: daily reward dan streak, share kartu, halaman 404 dan loading bergaya maskot, mode maintenance.
 10. Teknis dan rilis: rate limiting, SEO dan Open Graph, optimasi gambar, backup, monitoring, halaman Terms dan Privacy, mobile QA, PWA (opsional).
 11. Rapikan: file js/draw.js, book.js, tools.js masih kosong, FAQ dan tautan Instagram di About.
+
+## 15. Catatan v0.7
+
+- SQL: docs/supabase_v0.7.sql (is_admin hanya email pemilik, mekanik mix, tabel user_draw_state/user_cards/draw_history, RPC get_draw_state, claim_daily_login, open_pack).
+- Asumsi yang dipakai (konfirmasi bila perlu): isi ulang 1 draw tiap 12 jam maksimal 2; streak login putus bila absen sehari penuh (kembali hari 1, hari WIB); 1 buka pack = 1 draw berapa pun jumlah kartunya.
+- Auto baca gambar kartu memakai OCR di browser (Tesseract.js via CDN): nama dari kiri atas, nomor "001/005", rarity, dan teks kanan atas menjadi deskripsi "Card Type: ...". Hasil selalu bisa diedit sebelum simpan.
+
+## 16. Catatan v0.8
+
+- SQL: docs/supabase_v0.8.sql (kolom packs.wrapper_url). Jalankan setelah supabase_v0.7.sql.
+- Tombol token di topbar (js/tokens.js) menjadi satu-satunya sumber tampilan sisa draw dan login harian (RPC get_draw_state).
+- Book/Binder per akun (book.html), siluet kartu yang belum dimiliki, inspect 3D, sort dan filter.
+- Buka pack: carousel 3D, bungkus pack dengan desain unggahan admin, mekanik Swipe, Spin Reel, Tap Rush, Hold Charge, Campuran.
+- URL bersih lewat vercel.json: tanpa .html, beranda di /home. Header keamanan (CSP, X-Frame-Options, dll) diatur di berkas yang sama. Tambahkan https://DOMAIN/home ke Supabase Authentication > URL Configuration > Redirect URLs.
