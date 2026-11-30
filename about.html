@@ -25,28 +25,16 @@
   <p class="lead">KazuVerse adalah ruang digital milik Kazu.Png_. Di sini karya desain dipamerkan, mini-tools untuk alur kerja kreatif dibagikan, dan game kartu koleksi dikembangkan bersama komunitasnya.</p>
 </section>
 
-<div class="sec-h"><h2>Nilai kami</h2></div>
-<div class="grid">
-  <div class="card"><h3>Dikurasi</h3><p class="muted">Setiap karya dipilih dan ditampilkan dengan perhatian pada detail.</p></div>
-  <div class="card"><h3>Ringan &amp; gratis</h3><p class="muted">Berjalan langsung di browser tanpa instalasi, nyaman di ponsel maupun desktop.</p></div>
-  <div class="card"><h3>Terbuka</h3><p class="muted">Masukan dan kolaborasi selalu disambut, dan perkembangannya dicatat di changelog.</p></div>
-</div>
+<div class="sec-h"><h2>Pelajari lebih lanjut</h2><span class="cap">Pilih topik</span></div>
+<div class="topics" id="topics" role="tablist" aria-label="Topik About"></div>
+<div class="tirai" id="tirai" aria-live="polite"><div><div class="pane" id="pane" role="tabpanel"></div></div></div>
 
-<div class="sec-h"><h2>Pembuat</h2></div>
-<div class="card"><h3>Kazu.Png_</h3><p class="muted">Perancang dan pengembang KazuVerse. Seluruh tampilan, aset, dan fitur dibuat sendiri dengan fokus pada visual berkarakter dan pengalaman yang ringan dipakai.</p></div>
-
-<div class="sec-h" id="roadmap"><h2>Roadmap</h2></div>
-<div class="card"><ol class="ul" style="margin:0;padding-left:1.3rem"><li><b>Book</b>: album koleksi pribadi per akun</li><li><b>Tools</b>: Remove BG dan Pose Prompt</li></ol></div>
-
-<div class="sec-h" id="changelog"><h2>Changelog</h2></div>
-<div class="vsel"><button class="btn" id="vbtn" aria-haspopup="listbox" aria-expanded="false"><span id="vlab"></span><span class="ico i-arrow r90"></span></button>
-  <div class="vlist" id="vlist" role="listbox" hidden></div></div>
-<div class="card cl" id="vbody"></div>
-
-<div class="sec-h"><h2>Kontak</h2></div>
-<div class="card row" style="justify-content:space-between"><div><h3 style="margin:0">Kolaborasi, komisi, atau masukan</h3><p class="muted" style="margin:.2rem 0 0">Hubungi kami lewat email.</p></div><a class="btn lime" href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com <span class="ico i-arrow arr"></span></a></div>
 <script>
 const V=[
+{v:"v0.8",d:"29 Nov 2026",n:"Binder & Token",
+ Baru:["Book: binder per akun dengan halaman, siluet kartu yang belum dimiliki, inspect 3D, serta sort dan filter","Tombol token di samping jam: sisa draw dan login harian dalam satu panel, angkanya selalu sinkron","Login harian bergaya toony 2.5D, hari ke-7 berefek pixel holo","Buka pack 3D: carousel pilih pack, bungkus berefek logam dan glossy, Spin Reel baru, suara buka pack","Desain bungkus pack bisa diupload di panel admin","Halaman Syarat Layanan dan Kebijakan Privasi"],
+ Diubah:["Nama, nomor, rarity, dan tipe kartu dibaca langsung dari label slab di gambar kartu","Panel admin dikelompokkan per set dalam kapsul tirai (Kartu, Set, Pack)","About disusun ulang menjadi submenu kapsul dengan animasi tirai","Ajakan kolaborasi hanya tampil di halaman yang sering dilihat","Menu titik tiga lebih pendek dan bisa digulir","Status Segera disesuaikan dengan fitur yang sudah tersedia","URL bersih tanpa .html (beranda kini di /home) dan header keamanan tambahan"],
+ Perbaikan:["Pembacaan metadata kartu lebih akurat dengan area label dan binarisasi gambar"]},
 {v:"v0.7",d:"29 Nov 2026",n:"Draw & Admin",
  Baru:["Draw Pack: pack pertama dengan 4 mekanik (Swipe, Spin, Tap Rush, Hold Charge) dan pilihan Campuran","Animasi reveal kartu satu per satu, glow dan foil untuk rarity tinggi, confetti","Peluang drop ditentukan di server, bukan di browser","Draw harian: 2 draw gratis, isi ulang 1 draw tiap 12 jam","Login harian 7 hari: hari 1-6 dapat 1 draw, hari ke-7 dapat 2 draw","Upload kartu otomatis dipotong pas 3:4, PNG transparan didukung","Nama, nomor, rarity, dan deskripsi kartu terisi otomatis dari teks di gambar desain","Tombol Google dengan logo dan warna hologram"],
  Diubah:["Admin hanya bisa dibuka akun pemilik (role admin dan email cocok)","Ikon Admin dan ikon Jam diganti","Kapsul menu bawah di mobile bisa digeser, semua menu terjangkau"],
@@ -72,13 +60,37 @@ const V=[
  Diubah:["Font: Bricolage Grotesque, DM Sans, Space Mono","Gaya glassmorphism (dicabut di v0.3)"],Perbaikan:[]},
 {v:"v0.1",d:"Rilis awal",n:"Fondasi",
  Baru:["Struktur halaman, navigasi, dan tema Default, Light, Dark","Halaman login dan sistem akun dasar"],Diubah:[],Perbaikan:[]}];
-const $=(i)=>document.getElementById(i);let cur=0;
-function show(i){cur=i;const x=V[i];$("vlab").textContent=x.v+" · "+x.n;
- $("vbody").innerHTML=`<span class="eyebrow">${x.d}</span><h2 style="margin:.1rem 0 0">${x.v} · ${x.n}</h2>`+["Baru","Diubah","Perbaikan"].filter(k=>x[k].length).map(k=>`<h3>${k}</h3><ul class="ul">${x[k].map(t=>`<li>${t}</li>`).join("")}</ul>`).join("");
- $("vlist").innerHTML=V.map((y,j)=>`<button class="mi${j===i?" on":""}" role="option" data-i="${j}"><span><b>${y.v} · ${y.n}</b><small>${y.d}</small></span></button>`).join("")}
-$("vbtn").onclick=(e)=>{e.stopPropagation();const o=$("vlist").hidden;$("vlist").hidden=!o;$("vbtn").setAttribute("aria-expanded",o)};
-$("vlist").onclick=(e)=>{const b=e.target.closest("[data-i]");if(b){show(+b.dataset.i);$("vlist").hidden=true}};
-document.addEventListener("click",()=>$("vlist").hidden=true);show(0);
+const $=(i)=>document.getElementById(i);
+const T=[
+ ["nilai","Nilai kami","var(--pink)","cards",()=>`<h2>Nilai kami</h2><div class="grid" style="margin-top:.8rem"><div class="card"><h3>Dikurasi</h3><p class="muted">Setiap karya dipilih dan ditampilkan dengan perhatian pada detail.</p></div><div class="card"><h3>Ringan &amp; gratis</h3><p class="muted">Berjalan langsung di browser tanpa instalasi, nyaman di ponsel maupun desktop.</p></div><div class="card"><h3>Terbuka</h3><p class="muted">Masukan dan kolaborasi selalu disambut, dan perkembangannya dicatat di changelog.</p></div></div>`],
+ ["pembuat","Pembuat","var(--accent)","user",()=>`<h2>Kazu.Png_</h2><p>Perancang dan pengembang KazuVerse. Seluruh tampilan, aset, dan fitur dibuat sendiri dengan fokus pada visual berkarakter dan pengalaman yang ringan dipakai.</p>`],
+ ["roadmap","Roadmap","var(--blue)","compass",()=>`<h2>Roadmap</h2><ol class="ul" style="padding-left:1.3rem"><li><b>Gallery</b>: etalase karya desain</li><li><b>Tools</b>: Remove BG dan Pose Prompt</li><li><b>Game kartu</b>: set dan pack baru secara berkala</li></ol>`],
+ ["changelog","Changelog","var(--lime)","book",()=>`<h2>Changelog</h2><div class="vsel"><button class="btn" id="vbtn" aria-haspopup="listbox" aria-expanded="false"><span id="vlab"></span><span class="ico i-arrow r90"></span></button><div class="vlist" id="vlist" role="listbox" hidden></div></div><div class="cl" id="vbody"></div>`,()=>initCl()],
+ ["kontak","Kontak","var(--mint)","phone",()=>`<h2>Kolaborasi, komisi, atau masukan</h2><p class="muted">Hubungi kami lewat email. Setiap pesan dibaca.</p><a class="btn lime" href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com <span class="ico i-arrow arr"></span></a>`],
+ ["legal","Legal","var(--violet)","about",()=>`<h2>Dokumen legal</h2><p class="muted">Aturan penggunaan dan cara kami mengelola datamu.</p><div class="row" style="gap:.7rem;flex-wrap:wrap"><a class="btn" href="terms">Syarat Layanan <span class="ico i-arrow arr"></span></a><a class="btn" href="privacy">Kebijakan Privasi <span class="ico i-arrow arr"></span></a></div>`]];
+$("topics").innerHTML=T.map(([k,l,c,i])=>`<button role="tab" data-k="${k}" aria-selected="false" style="--c:${c}"><span class="ico i-${i}"></span>${l}</button>`).join("");
+let curK="",busy=false;
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+async function openT(k,fromHash){
+ if(busy)return;busy=true;const tir=$("tirai"),pane=$("pane");
+ const same=k===curK;
+ document.querySelectorAll("#topics button").forEach(b=>{const on=!same&&b.dataset.k===k;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+ if(tir.classList.contains("open")){tir.classList.remove("open");await sleep(same?560:520)}
+ if(same){curK="";busy=false;if(!fromHash)history.replaceState(null,"",location.pathname);return}
+ const t=T.find(x=>x[0]===k);pane.innerHTML=t[4]();t[5]&&t[5]();curK=k;
+ void tir.offsetWidth;tir.classList.add("open");
+ if(!fromHash)history.replaceState(null,"","#"+k);
+ busy=false}
+$("topics").onclick=(e)=>{const b=e.target.closest("button");if(b)openT(b.dataset.k)};
+function initCl(){let cur=0;
+ const show=(i)=>{cur=i;const x=V[i];$("vlab").textContent=x.v+" · "+x.n;
+  $("vbody").innerHTML=`<span class="eyebrow">${x.d}</span><h2 style="margin:.1rem 0 0">${x.v} · ${x.n}</h2>`+["Baru","Diubah","Perbaikan"].filter(k=>x[k].length).map(k=>`<h3>${k}</h3><ul class="ul">${x[k].map(t=>`<li>${t}</li>`).join("")}</ul>`).join("");
+  $("vlist").innerHTML=V.map((y,j)=>`<button class="mi${j===i?" on":""}" role="option" data-i="${j}"><span><b>${y.v} · ${y.n}</b><small>${y.d}</small></span></button>`).join("")};
+ $("vbtn").onclick=(e)=>{e.stopPropagation();const o=$("vlist").hidden;$("vlist").hidden=!o;$("vbtn").setAttribute("aria-expanded",o)};
+ $("vlist").onclick=(e)=>{const b=e.target.closest("[data-i]");if(b){show(+b.dataset.i);$("vlist").hidden=true}};
+ document.addEventListener("click",()=>{const l=$("vlist");if(l)l.hidden=true});show(0)}
+const fromHash=()=>{const k=location.hash.slice(1);if(T.some(x=>x[0]===k)&&k!==curK)openT(k,true)};
+addEventListener("hashchange",fromHash);fromHash();
 </script>
 </main>
 

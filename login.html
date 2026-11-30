@@ -28,12 +28,13 @@
   <button class="btn lime" id="go" style="width:100%">Masuk</button>
   <div class="or">atau</div>
   <button class="btn holo" id="gg" style="width:100%"><img class="gimg" src="assets/icons/google.png" alt="">Lanjut dengan Google</button>
+<p class="muted" style="font-size:.8rem;text-align:center;margin:.8rem 0 0">Dengan melanjutkan, kamu menyetujui <a href="terms">Syarat Layanan</a> dan <a href="privacy">Kebijakan Privasi</a>.</p>
 </div>
 </main>
 <script>
 const $=(id)=>document.getElementById(id);let mode="in";
 const busy=(b)=>{$("go").disabled=b};
-(async()=>{try{if(window.KV&&sb&&await KV.getUser())location.replace("settings.html")}catch(e){}})();
+(async()=>{try{if(window.KV&&sb&&await KV.getUser())location.replace("settings")}catch(e){}})();
 $("mode").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;
  $("mode").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
  const up=mode==="up";$("ttl").textContent=up?"Buat akun baru":"Selamat datang kembali";
@@ -46,7 +47,7 @@ async function submit(){const em=$("email").value.trim(),pw=$("pass").value;
  if(mode==="up"&&pw.length<8)return KV.toast("Password minimal 8 karakter.");
  busy(true);const{error}=mode==="up"?await KV.signUp(em,pw):await KV.signIn(em,pw);busy(false);
  if(error)return KV.toast(error.message);
- mode==="up"?KV.toast("Cek email untuk konfirmasi."):(location.href="index.html")}
+ mode==="up"?KV.toast("Cek email untuk konfirmasi."):(location.href="home")}
 $("go").onclick=submit;$("gg").onclick=async()=>{const{error}=await KV.signInGoogle();if(error)KV.toast(KV.err(error))};$("pass").onkeydown=(e)=>e.key==="Enter"&&submit();
 $("btn-reset").onclick=async(e)=>{e.preventDefault();if(!$("email").value)return KV.toast("Isi email dulu.");
  const{error}=await KV.resetPassword($("email").value.trim());KV.toast(error?error.message:"Email reset dikirim.")};

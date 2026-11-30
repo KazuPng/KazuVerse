@@ -44,8 +44,8 @@
   <button class="ibtn" id="k-fold" aria-expanded="true" aria-label="Perkecil kabar" title="Perkecil"><span class="ico i-arrow r90"></span></button>
   <button class="ibtn" id="k-hide" aria-label="Sembunyikan kabar" title="Sembunyikan"><span class="xx"></span></button></div>
 <div class="curtain" id="k-cur"><div><div class="news">
-  <a class="card" href="about.html#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v0.4</span>: jam gantung, Community, dan perbaikan profil</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
-  <a class="card" href="settings.html" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
+  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v0.8</span>: Binder, token Draw, dan buka pack 3D</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
+  <a class="card" href="settings" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
 </div></div></div>
 </div>
 
@@ -53,13 +53,14 @@
 
 
 <script>
-const D=[["gallery","pink","gallery","Gallery","Etalase karya desain Kazu.","gallery.html"],
- ["games","accent","cards","Draw Pack","Buka pack, kumpulkan kartu.","games.html"],
- ["games","violet","book","Book","Album koleksi kartumu.","games.html"],
- ["tools","blue","tools","Remove BG","Hapus background gambar.","tools.html"],
- ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools.html"]];
+// status: true = sudah bisa dipakai, false = segera
+const D=[["gallery","pink","gallery","Gallery","Etalase karya desain Kazu.","gallery",false],
+ ["games","accent","cards","Draw Pack","Buka pack, kumpulkan kartu.","games#draw",true],
+ ["games","violet","book","Book","Binder koleksi kartumu.","book",true],
+ ["tools","blue","tools","Remove BG","Hapus background gambar.","tools",false],
+ ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools",false]];
 const box=document.getElementById("cards"),$=(i)=>document.getElementById(i);
-box.innerHTML=D.map(([c,col,ic,t,d,h])=>`<a class="fcard" data-c="${c}" style="--c:var(--${col})" href="${h}"><span class="fc-ico"><span class="ico i-${ic}"></span></span><h3>${t}</h3><p>${d}</p><div class="fc-foot"><span>Segera</span><span class="go"><span class="ico i-arrow"></span></span></div></a>`).join("");
+box.innerHTML=D.map(([c,col,ic,t,d,h,ok])=>`<a class="fcard" data-c="${c}" style="--c:var(--${col})" href="${h}"><span class="fc-ico"><span class="ico i-${ic}"></span></span><h3>${t}</h3><p>${d}</p><div class="fc-foot"><span>${ok?"Main":"Segera"}</span><span class="go"><span class="ico i-arrow"></span></span></div></a>`).join("");
 $("tabs").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;
  $("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
  let n=0;box.querySelectorAll(".fcard").forEach(x=>{x.hidden=b.dataset.c!=="all"&&x.dataset.c!==b.dataset.c;if(!x.hidden)n++});
@@ -78,7 +79,7 @@ navigator.getBattery?.().then(b=>{const u=()=>{const p=Math.round(b.level*100);$
 if(!navigator.getBattery){$("mx-bp").textContent="n/a"}
 document.addEventListener("kv-auth",(e)=>{const{user,profile}=e.detail;
  if(!user)return;$("mx-ac").textContent=(profile&&profile.nickname)||user.email.split("@")[0];
- $("news-t").textContent="Halo, "+$("mx-ac").textContent+"! Koleksimu segera hadir.";$("news-a").innerHTML='Buka profil <span class="ico i-arrow arr"></span>'});
+ $("news-t").textContent="Halo, "+$("mx-ac").textContent+"! Lihat koleksimu di Binder.";$("news-a").innerHTML='Buka Binder <span class="ico i-arrow arr"></span>';$("news-acc").href="book"});
 const kab=$("kabar"),kc=$("k-cur"),ls=localStorage;
 const kset=(v)=>{ls.setItem("kv-news",v)};
 if(ls.getItem("kv-news")==="hidden")kab.remove();
