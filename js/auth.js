@@ -12,7 +12,7 @@ KV.getProfile = async () => {
 
 KV.signUp = (email, password) => sb.auth.signUp({ email, password });
 KV.signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
-KV.signInGoogle = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/home", queryParams: { prompt: "select_account" } } });
+KV.signInGoogle = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/", queryParams: { prompt: "select_account" } } });
 KV.signOut = async () => { await sb.auth.signOut(); location.href = "login"; };
 KV.resetPassword = (email) =>
   sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/settings" });
@@ -29,7 +29,7 @@ KV.isOwner = (user, profile) => !!(user && profile && profile.role === "admin" &
 KV.requireAdmin = async () => {
   const user = await KV.getUser();
   const p = user ? await KV.getProfile() : null;
-  if (!KV.isOwner(user, p)) { location.replace("home"); return null; }
+  if (!KV.isOwner(user, p)) { location.replace("/"); return null; }
   return p;
 };
 
@@ -160,12 +160,12 @@ KV.prepareCardImage = async (file) => {
     crop = { x: cx, y: cy, w: ex - cx, h: ey - cy }; trimmed = true;
   }
   const ocr = kvCanvas(crop.w, crop.h); ocr.getContext("2d").drawImage(base, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
-  // rasio 3:4: hampir pas -> rapatkan; selisih besar -> tambah ruang transparan (tanpa distorsi)
-  const R = 3 / 4, r = crop.w / crop.h;
+  // rasio kartu 1050x1610: hampir pas -> rapatkan; selisih besar -> tambah ruang transparan (tanpa distorsi)
+  const R = 1050 / 1610, r = crop.w / crop.h;
   let ow, oh, dw, dh, dx, dy;
-  if (Math.abs(r - R) / R < 0.03) { oh = Math.min(1000, crop.h); ow = oh * R; dw = ow; dh = oh; dx = dy = 0; }
-  else if (r > R) { ow = Math.min(crop.w, 750); oh = ow / R; dw = ow; dh = ow / r; dx = 0; dy = (oh - dh) / 2; }
-  else { oh = Math.min(crop.h, 1000); ow = oh * R; dh = oh; dw = oh * r; dy = 0; dx = (ow - dw) / 2; }
+  if (Math.abs(r - R) / R < 0.03) { oh = Math.min(1610, crop.h); ow = oh * R; dw = ow; dh = oh; dx = dy = 0; }
+  else if (r > R) { ow = Math.min(crop.w, 1050); oh = ow / R; dw = ow; dh = ow / r; dx = 0; dy = (oh - dh) / 2; }
+  else { oh = Math.min(crop.h, 1610); ow = oh * R; dh = oh; dw = oh * r; dy = 0; dx = (ow - dw) / 2; }
   const out = kvCanvas(ow, oh); out.getContext("2d").drawImage(ocr, 0, 0, ocr.width, ocr.height, dx, dy, dw, dh);
   let blob = await kvToBlob(out, "image/webp", 0.9);
   if (!blob || blob.type !== "image/webp") blob = await kvToBlob(out, "image/png");

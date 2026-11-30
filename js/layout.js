@@ -1,16 +1,16 @@
 // Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v0.8", EMAIL = "juliandoniel777@gmail.com";
+  const VERSION = "v0.9", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx", "clock", "tokens"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
     ["community.html", "compass", "Community", "Kanal komunitas"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
   ];
-  // URL bersih: /home (beranda), /games, /about, dst. tanpa .html. Di dalam kode, halaman tetap dikenal lewat nama berkas.
+  // URL bersih: / (beranda; /home dialihkan ke /), /games, /about, dst. tanpa .html. Di dalam kode, halaman tetap dikenal lewat nama berkas.
   const rawPage = (location.pathname.split("/").pop() || "home").replace(/\.html$/, "");
   const page = (rawPage === "home" || rawPage === "index" ? "index" : rawPage) + ".html";
-  const cu = (h) => h.replace(/^index\.html/, "home").replace(/\.html/, "");
+  const cu = (h) => h.replace(/^index\.html/, "/").replace(/\.html/, "");
   const navPage = page === "book.html" ? "games.html" : page; // Book ikut menyorot Games
   const SHOW_CTA = ["index.html", "gallery.html", "games.html", "tools.html", "community.html", "about.html", "book.html"].includes(page);
   const root = document.documentElement, ls = localStorage;
@@ -47,7 +47,7 @@
       const app = document.createElement("div");
       app.className = "app";
       app.innerHTML =
-        `<nav class="sidebar" aria-label="Menu utama"><a class="brand" href="home">${tile}<span>KazuVerse</span></a>` +
+        `<nav class="sidebar" aria-label="Menu utama"><a class="brand" href="/">${tile}<span>KazuVerse</span></a>` +
         nav.map(([h, i, l]) => `<a class="nav-link${navPage === h ? " active" : ""}" href="${cu(h)}" title="${l}">${ico(i)}<span>${l}</span></a>`).join("") +
         `<a class="nav-link hidden" id="nav-admin" href="admin" title="Admin">${ico("admin")}<span>Admin</span></a></nav>`;
       main.insertAdjacentHTML("afterbegin",
