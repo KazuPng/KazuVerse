@@ -87,6 +87,7 @@ KV.err = (e) => {
   if (/provider is not enabled|unsupported provider/i.test(m)) return "Login Google belum aktif di Supabase (Authentication → Providers → Google).";
   if (/could not find the function|function .* does not exist/i.test(m)) return "Fungsi draw belum ada. Jalankan docs/supabase_v0.7.sql di Supabase.";
   if (/packs_mechanic|mechanic.*(check|constraint)|invalid input value for enum/i.test(m)) return "Mekanik Campuran butuh SQL v0.7. Jalankan docs/supabase_v0.7.sql di Supabase.";
+  if (/back_url/i.test(m)) return "Kolom desain belakang kartu belum ada. Jalankan docs/supabase_v1.0.sql di Supabase.";
   if (/wrapper_url/i.test(m)) return "Kolom desain pack belum ada. Jalankan docs/supabase_v0.8.sql di Supabase.";
   if (/bucket not found/i.test(m)) return "Bucket foto belum dibuat. Jalankan SQL v0.4 di Supabase.";
   if (/row-level security|violates/i.test(m)) return "Akses ditolak. Cek kebijakan (RLS) di Supabase.";
@@ -160,13 +161,12 @@ KV.prepareCardImage = async (file) => {
     crop = { x: cx, y: cy, w: ex - cx, h: ey - cy }; trimmed = true;
   }
   const ocr = kvCanvas(crop.w, crop.h); ocr.getContext("2d").drawImage(base, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
-  // rasio kartu 1050x1610: hampir pas -> rapatkan; selisih besar -> tambah ruang transparan (tanpa distorsi)
+  // rasio kartu 1050x1610: isi penuh (cover) di tengah, kelebihan dipotong, tanpa distorsi dan tanpa ruang kosong
   const R = 1050 / 1610, r = crop.w / crop.h;
-  let ow, oh, dw, dh, dx, dy;
-  if (Math.abs(r - R) / R < 0.03) { oh = Math.min(1610, crop.h); ow = oh * R; dw = ow; dh = oh; dx = dy = 0; }
-  else if (r > R) { ow = Math.min(crop.w, 1050); oh = ow / R; dw = ow; dh = ow / r; dx = 0; dy = (oh - dh) / 2; }
-  else { oh = Math.min(crop.h, 1610); ow = oh * R; dh = oh; dw = oh * r; dy = 0; dx = (ow - dw) / 2; }
-  const out = kvCanvas(ow, oh); out.getContext("2d").drawImage(ocr, 0, 0, ocr.width, ocr.height, dx, dy, dw, dh);
+  let sx0 = 0, sy0 = 0, sw = ocr.width, sh = ocr.height;
+  if (Math.abs(r - R) / R >= 0.03) { if (r > R) { sw = ocr.height * R; sx0 = (ocr.width - sw) / 2; } else { sh = ocr.width / R; sy0 = (ocr.height - sh) / 2; } }
+  const oh = Math.min(1610, Math.round(sh)), ow = Math.round(oh * R);
+  const out = kvCanvas(ow, oh); out.getContext("2d").drawImage(ocr, sx0, sy0, sw, sh, 0, 0, ow, oh);
   let blob = await kvToBlob(out, "image/webp", 0.9);
   if (!blob || blob.type !== "image/webp") blob = await kvToBlob(out, "image/png");
   return { blob, ocr, w: out.width, h: out.height, trimmed };

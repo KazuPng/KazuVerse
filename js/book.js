@@ -1,4 +1,4 @@
-// book.js v0.8 — Binder per akun: halaman slot, siluet kartu yang belum dimiliki, inspect 3D, sort/filter.
+// book.js v1.0 (6 kartu per halaman, kartu dicabut dari binder untuk inspect, kapsul, desain belakang per set) — v0.8: Binder per akun: halaman slot, siluet kartu yang belum dimiliki, inspect 3D, sort/filter.
 (function () {
   const root = document.getElementById("book");
   if (!root) return;
@@ -12,7 +12,7 @@
   async function load() {
     const [c, s, u] = await Promise.all([
       sb.from("cards").select("id,name,number,rarity,set_id,image_url,description").eq("is_active", true).order("number"),
-      sb.from("sets").select("id,name,sort_order").eq("is_active", true).order("sort_order"),
+      sb.from("sets").select("*").eq("is_active", true).order("sort_order"),
       sb.from("user_cards").select("card_id,quantity,first_obtained_at"),
     ]);
     const err = c.error || s.error || u.error;
@@ -68,52 +68,74 @@
   }
   function renderPage(dir) {
     compute();
-    const w = innerWidth; S.per = w < 520 ? 6 : w < 900 ? 8 : 9; const pages = Math.max(1, Math.ceil(list.length / S.per)); S.page = Math.min(S.page, pages - 1);
+    S.per = 6; const pages = Math.max(1, Math.ceil(list.length / S.per)); S.page = Math.min(S.page, pages - 1);
     const items = list.slice(S.page * S.per, S.page * S.per + S.per), pg = $("#pg");
     pg.innerHTML = `<div class="binder"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="bk-page${dir ? " flip" + (dir > 0 ? "n" : "p") : ""}" id="bkp">` +
       (items.length ? `<div class="bk-grid">${items.map(slot).join("")}</div>` : `<div class="empty" style="padding:2rem">Tidak ada kartu yang cocok.</div>`) + `</div></div>` +
       `<div class="bk-nav"><button class="ibtn" id="bp" aria-label="Halaman sebelumnya"${S.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button><span class="cap">Halaman ${S.page + 1} / ${pages} · ${list.length} kartu</span><button class="ibtn" id="bn" aria-label="Halaman berikutnya"${S.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button></div>`;
     const go = (d) => { const np = S.page + d; if (np < 0 || np >= pages) return; S.page = np; sfx("cardslide", 1.1, 0.7); renderPage(d); };
     $("#bp").onclick = () => go(-1); $("#bn").onclick = () => go(1);
-    pg.querySelectorAll(".bs").forEach((b) => (b.onclick = () => inspect(list.findIndex((c) => c.id === b.dataset.id))));
+    pg.querySelectorAll(".bs").forEach((b) => (b.onclick = () => inspect(list.findIndex((c) => c.id === b.dataset.id), b)));
     let sx = 0, sy = 0; const pgEl = $("#bkp");
     pgEl.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
     pgEl.addEventListener("pointerup", (e) => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1); });
   }
-  addEventListener("resize", () => { if (list.length) { const old = S.per; const w = innerWidth, np = w < 520 ? 6 : w < 900 ? 8 : 9; if (np !== old) renderPage(); } });
-
-  // ---------- inspect 3D ----------
-  function inspect(idx) {
+  // ---------- inspect: kartu dicabut dari kantong binder, latar tetap binder ----------
+  function inspect(idx, src) {
     if (idx < 0) return;
-    const ov = document.createElement("div"); ov.className = "ov ins"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); document.body.appendChild(ov); document.body.style.overflow = "hidden";
-    let i = idx, ry = -18, rx = 8, vy = 0, drag = false, lx = 0, ly = 0, raf, auto = true, last = performance.now();
-    const close = () => { cancelAnimationFrame(raf); ov.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", key); };
+    const ov = document.createElement("div"); ov.className = "ov ins" + (src ? " first" : ""); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); document.body.appendChild(ov); document.body.style.overflow = "hidden";
+    let i = idx, ry = -18, rx = 8, vy = 0, drag = false, lx = 0, ly = 0, raf, auto = true, closing = false, last = performance.now();
+    const slotOf = (c) => root.querySelector(`.bs[data-id="${c.id}"]`);
+    const mark = () => { root.querySelectorAll(".bs.out").forEach((e) => e.classList.remove("out")); const el = slotOf(list[i]); if (el) el.classList.add("out"); };
+    const fin = () => { cancelAnimationFrame(raf); ov.remove(); document.body.style.overflow = ""; document.removeEventListener("keydown", key); root.querySelectorAll(".bs.out").forEach((e) => e.classList.remove("out")); };
+    const close = () => {
+      if (closing) return; closing = true; auto = false; drag = false;
+      const st = $("#is", ov), im = slotOf(list[i]) && slotOf(list[i]).querySelector(".bs-im");
+      if (st && im && !reduced()) {
+        const a = st.getBoundingClientRect(), b = im.getBoundingClientRect();
+        st.style.transition = "transform .4s cubic-bezier(.5,0,.8,.4)"; st.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px,${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})`;
+        ov.style.transition = "opacity .4s"; ov.style.opacity = 0; ov.querySelectorAll(".ins-info,.ins-a,.ov-x").forEach((e) => (e.style.opacity = 0));
+        setTimeout(fin, 420);
+      } else fin();
+    };
     const key = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") nav(1); if (e.key === "ArrowLeft") nav(-1); };
     document.addEventListener("keydown", key);
-    function draw() {
-      const c = list[i], o = S.own.get(c.id), set = setOf(c.set_id), n = String(c.number).padStart(3, "0");
+    ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+    function draw(dir) {
+      const c = list[i], o = S.own.get(c.id), set = setOf(c.set_id), n = String(c.number).padStart(3, "0"), bk = set && set.back_url;
+      mark();
       ov.innerHTML = `<button class="ibtn ov-x" aria-label="Tutup"><span class="xx"></span></button>` +
         `<div class="ins-wrap"><button class="ibtn ins-a l" aria-label="Sebelumnya"><span class="ico i-arrow r180"></span></button>` +
-        `<div class="ins-stage" id="is"><div class="ins-card" id="ic"><div class="icf front ${o ? "" : "sil"}" style="background-image:url('${esc(c.image_url)}')"><i class="ic-gloss"></i></div><div class="icf back"><img src="assets/logo.png" alt=""><i class="ic-gloss"></i></div></div></div>` +
+        `<div class="ins-stage${dir ? " ins-swap" : ""}" id="is" style="--sw:${dir > 0 ? 40 : -40}px"><div class="ins-card" id="ic"><div class="icf front ${o ? "" : "sil"}" style="background-image:url('${esc(c.image_url)}')"><i class="ic-gloss"></i></div>` +
+        `<div class="icf back${bk ? " hb" : ""}"${bk ? ` style="--back:url('${esc(bk)}')"` : ""}>${bk ? "" : `<img src="assets/logo.png" alt="">`}<i class="ic-gloss"></i></div></div><i class="ins-shadow"></i></div>` +
         `<button class="ibtn ins-a r" aria-label="Berikutnya"><span class="ico i-arrow"></span></button></div>` +
-        `<div class="ins-info"><h3>${o ? esc(c.name) : "Belum dimiliki"} <span class="rar r-${c.rarity}">${c.rarity}</span></h3>` +
-        `<p class="muted">#${n} · ${esc(set ? set.name : "Tanpa set")} · ${RN[c.rarity]}${o ? ` · Dimiliki x${o.quantity}` : ""}</p>` +
-        (o ? `<p>${esc(c.description || "Belum ada deskripsi.")}</p><small class="muted">Pertama didapat ${new Date(o.first_obtained_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</small>` : `<p class="muted">Buka pack untuk mendapatkan kartu ini.</p>`) +
-        `<small class="muted">Seret untuk memutar. Ketuk dua kali untuk mengembalikan.</small></div>`;
+        `<div class="ins-info"><div class="pill-row"><h3 class="pill big ell">${o ? esc(c.name) : "Belum dimiliki"}</h3><span class="pill mono r-${c.rarity}">${c.rarity}</span></div>` +
+        `<div class="pill-row"><span class="pill mono">#${n}</span><span class="pill blue">${esc(set ? set.name : "Tanpa set")}</span><span class="pill ghost">${RN[c.rarity]}</span>${o ? `<span class="pill lime mono">Dimiliki x${o.quantity}</span>` : ""}</div>` +
+        (o ? `<p class="ins-desc">${esc(c.description || "Belum ada deskripsi.")}</p><div class="pill-row"><span class="pill ghost">Pertama didapat ${new Date(o.first_obtained_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span></div>` : `<p class="ins-desc">Buka pack untuk mendapatkan kartu ini.</p>`) +
+        `<span class="pill ghost mono">Seret untuk memutar · ketuk 2x untuk reset</span></div>`;
       $(".ov-x", ov).onclick = close; $(".ins-a.l", ov).onclick = () => nav(-1); $(".ins-a.r", ov).onclick = () => nav(1);
       const st = $("#is", ov), ic = $("#ic", ov);
-      st.addEventListener("pointerdown", (e) => { drag = true; auto = false; lx = e.clientX; ly = e.clientY; st.setPointerCapture(e.pointerId); });
+      st.addEventListener("pointerdown", (e) => { if (closing) return; drag = true; auto = false; lx = e.clientX; ly = e.clientY; st.setPointerCapture(e.pointerId); });
       st.addEventListener("pointermove", (e) => { if (!drag) return; vy = (e.clientX - lx) * 0.6; ry += vy; rx = Math.max(-35, Math.min(35, rx - (e.clientY - ly) * 0.4)); lx = e.clientX; ly = e.clientY; });
       const up = () => { drag = false; }; st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
       st.addEventListener("dblclick", () => { ry = Math.round(ry / 360) * 360 - 18; rx = 8; vy = 0; auto = true; });
-      const frame = (n) => { const dt = Math.min(0.05, (n - last) / 1000); last = n;
-        if (!drag) { if (auto && !reduced()) ry += Math.sin(n / 1400) * 0.25; else { ry += vy; vy *= 0.94; if (Math.abs(vy) < 0.05) vy = 0; } }
-        const a = ((ry % 360) + 360) % 360;
-        ic.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; ic.style.setProperty("--gx", 50 + Math.sin((ry * Math.PI) / 180) * 50 + "%"); ic.style.setProperty("--gy", 50 + rx + "%");
+      const frame = (t) => { last = t;
+        if (closing) { ry += (Math.round(ry / 360) * 360 - ry) * 0.25; rx *= 0.8; }
+        else if (!drag) { if (auto && !reduced()) ry += Math.sin(t / 1400) * 0.25; else { ry += vy; vy *= 0.94; if (Math.abs(vy) < 0.05) vy = 0; } }
+        ic.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; ic.style.setProperty("--g", Math.sin((ry * Math.PI) / 180) * 100 + rx * 1.5);
         raf = requestAnimationFrame(frame); };
       cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+      // kartu keluar dari kantong binder (FLIP dari posisi slot)
+      const im = src && slotOf(c) && slotOf(c).querySelector(".bs-im");
+      if (src && im && !reduced()) {
+        src = null;
+        const a = st.getBoundingClientRect(), b = im.getBoundingClientRect();
+        st.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px,${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(${b.width / a.width})`;
+        void st.offsetWidth; st.style.transition = "transform .55s cubic-bezier(.2,1.15,.3,1)"; st.style.transform = "";
+        setTimeout(() => { st.style.transition = ""; ov.classList.remove("first"); }, 900);
+      }
     }
-    function nav(d) { const n = i + d; if (n < 0 || n >= list.length) return; i = n; ry = -18; rx = 8; vy = 0; auto = true; sfx("cardslide", 1.2, 0.6); draw(); }
+    function nav(d) { if (closing) return; const n = i + d; if (n < 0 || n >= list.length) return; i = n; ry = -18; rx = 8; vy = 0; auto = true; sfx("cardslide", 1.2, 0.6); draw(d); }
     draw();
   }
 

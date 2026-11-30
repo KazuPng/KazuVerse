@@ -191,16 +191,27 @@
   }
 
   function setForm(s) {
-    let file = null; const isNew = !s;
+    let file = null, bfile = null, clearBack = false; const isNew = !s;
     open(isNew ? "Tambah set" : "Edit set",
       `<div class="av-row"><div class="prev" id="pv" style="${s && s.cover_url ? `background-image:url('${esc(s.cover_url)}')` : ""}">${s && s.cover_url ? "" : "Cover"}</div><div><label class="btn blue sm" for="fi">Pilih cover</label><input id="fi" type="file" accept="image/*" hidden></div></div>` +
+      `<div class="av-row"><div class="prev" id="pb" style="${s && s.back_url ? `background-image:url('${esc(s.back_url)}')` : ""}">${s && s.back_url ? "" : "Belakang"}</div><div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-start"><label class="btn pink sm" for="fb">Desain belakang kartu</label><input id="fb" type="file" accept="image/*" hidden><button class="btn ghost sm" type="button" id="rb">Pakai bawaan</button><small class="muted">Semua kartu di set ini memakai desain belakang ini.</small></div></div>` +
       fld("Nama set", `<input id="sn" required maxlength="60" value="${esc(s && s.name)}">`, "sn") + fld("Urutan", `<input id="so" type="number" value="${s ? s.sort_order : S.sets.length}">`, "so") + sw("sa", s ? s.is_active : true, "Aktif"),
       {
-        onOpen: () => pick($("#pv"), (f) => (file = f)),
+        onOpen: () => {
+          pick($("#pv"), (f) => (file = f));
+          const pb = $("#pb");
+          $("#fb").onchange = async (e) => { const x = e.target.files[0]; if (!x) return; pb.textContent = "Memproses"; pb.style.backgroundImage = ""; try { bfile = await KV.prepareCardImage(x); clearBack = false; pb.style.backgroundImage = `url('${URL.createObjectURL(bfile.blob)}')`; pb.textContent = ""; } catch (er) { bfile = null; pb.textContent = "Belakang"; KV.toast(KV.err(er)); } };
+          $("#rb").onclick = () => { bfile = null; clearBack = true; pb.style.backgroundImage = ""; pb.textContent = "Belakang"; };
+        },
         save: async () => {
           let url = s ? s.cover_url : null;
           if (file) { const n = await KV.uploadCardImage(file); if (url) KV.removeCardImage(url); url = n; }
           const row = { name: $("#sn").value.trim(), sort_order: +$("#so").value || 0, is_active: $("#sa").checked, cover_url: url };
+          // desain belakang kartu (kolom sets.back_url, jalankan docs/supabase_v1.0.sql); tidak disentuh bila tidak diubah
+          let burl = s ? s.back_url || null : null;
+          if (bfile) { const n = await KV.uploadCardImage(bfile); if (burl) KV.removeCardImage(burl); burl = n; }
+          else if (clearBack && burl) { KV.removeCardImage(burl); burl = null; }
+          if (bfile || clearBack || (s && s.back_url)) row.back_url = burl;
           const r = isNew ? await sb.from("sets").insert(row) : await sb.from("sets").update(row).eq("id", s.id);
           if (r.error) throw r.error; KV.audit(isNew ? "set.create" : "set.update", row.name);
         },

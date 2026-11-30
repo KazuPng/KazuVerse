@@ -1,4 +1,4 @@
-// draw.js v0.9 — Gacha ala video referensi:
+// draw.js v1.0 (lebih ringan, panel + kapsul, gloss bergerak, desain belakang kartu per set) — v0.9: Gacha ala video referensi:
 // pilih pack -> Draw 1x / Draw max -> pack bounce -> ruang glossy metalik -> pack melingkar 3D (putar, inspect depan/belakang)
 // -> pilih pack -> garis sobekan warna-warni -> bungkus jatuh -> kartu keluar (ketuk / geser atas = berikutnya, geser kiri-kanan = lihat belakang).
 // Peluang drop tetap ditentukan di SERVER (RPC open_packs / open_pack). Sisa draw & login harian ada di tombol token (tokens.js).
@@ -14,13 +14,13 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 60) : ms));
   const total = () => (window.KVDraw ? KVDraw.total : 0);
   const label = () => (window.KVDraw ? KVDraw.label : "0");
-  let S = { packs: [], sets: [], cur: 0, busy: false, last: 1 }, started = false;
+  let S = { packs: [], sets: [], cur: 0, busy: false, last: 1, cardSet: new Map(), cardSetN: new Map() }, started = false;
 
   // ---------- data ----------
   async function load() {
-    const [pk, se] = await Promise.all([sb.from("packs").select("*").eq("is_active", true).order("created_at"), sb.from("sets").select("id,name").eq("is_active", true)]);
+    const [pk, se, cs] = await Promise.all([sb.from("packs").select("*").eq("is_active", true).order("created_at"), sb.from("sets").select("*").eq("is_active", true), sb.from("cards").select("id,number,set_id")]);
     if (pk.error) { root.innerHTML = `<div class="card empty">${esc(KV.err(pk.error))}</div>`; return; }
-    S.packs = pk.data || []; S.sets = se.data || []; S.cur = Math.min(S.cur, Math.max(0, S.packs.length - 1));
+    S.packs = pk.data || []; S.sets = se.data || []; (cs.data || []).forEach((c) => { S.cardSet.set(c.id, c.set_id); S.cardSetN.set(c.number, c.set_id); }); S.cur = Math.min(S.cur, Math.max(0, S.packs.length - 1));
     // rasio asli desain bungkus supaya bentuk pack tidak penyok
     await Promise.all(S.packs.map((p) => new Promise((ok) => { if (!p.wrapper_url) return ok(); const im = new Image(); im.onload = () => { p._ar = im.naturalWidth / im.naturalHeight; ok(); }; im.onerror = ok; im.src = p.wrapper_url; })));
     window.KVDraw && !KVDraw.state && KVDraw.refresh();
@@ -28,6 +28,8 @@
   }
   const setName = (id) => (S.sets.find((s) => s.id === id) || {}).name || "Semua set";
   const ar = (p) => p._ar || 3 / 4.4;
+  // desain belakang kartu mengikuti set (kolom sets.back_url); kosong = belakang logam bawaan
+  const backOf = (c) => { const sid = S.cardSet.has(c.id) ? S.cardSet.get(c.id) : S.cardSetN.get(c.number); const st = S.sets.find((x) => x.id === sid); return (st && st.back_url) || ""; };
 
   // ---------- bungkus pack 3D (dipakai carousel pilih pack + pack yang disobek) ----------
   const zig = (y, amp, n) => Array.from({ length: n + 1 }, (_, i) => [(i / n) * 100, y + (i % 2 ? amp : -amp)]);
@@ -48,16 +50,16 @@
   // ---------- langkah 1: pilih pack + tombol Draw ----------
   function render() {
     if (!S.packs.length) { root.innerHTML = `<div class="card empty">Belum ada pack aktif.</div>`; return; }
-    root.innerHTML =
+    root.innerHTML = `<div class="dr-panel">` +
       `<div class="dr-bar"><span class="cap">${S.packs.length} pack</span><button class="btn ghost sm" id="dr-tk"><span class="ico i-token"></span><span id="dr-n">Draw: ${label()}</span></button></div>` +
       `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}</div>`).join("")}<div class="pfloor"></div></div>` +
       `<div class="pnav"><button class="ibtn" id="pv" aria-label="Pack sebelumnya"><span class="ico i-arrow r180"></span></button><div class="pinfo" id="pinfo"></div><button class="ibtn" id="nx" aria-label="Pack berikutnya"><span class="ico i-arrow"></span></button></div>` +
-      `<div class="row dr-go" style="justify-content:center"><button class="btn lime" id="d1"></button><button class="btn blue" id="dn"></button></div>`;
+      `<div class="row dr-go" style="justify-content:center"><button class="btn lime" id="d1"></button><button class="btn blue" id="dn"></button></div></div>`;
     const car = $("#car"), items = [...car.querySelectorAll(".pi")];
     const place = () => {
       items.forEach((it, i) => { const o = i - S.cur, a = Math.abs(o); it.style.setProperty("--o", o); it.style.setProperty("--a", Math.min(a, 3)); it.classList.toggle("c", o === 0); it.hidden = a > 2; });
       const p = S.packs[S.cur];
-      $("#pinfo").innerHTML = `<h3>${esc(p.name)}</h3><small class="muted">${p.cards_per_pack} kartu · ${esc(p.set_id ? setName(p.set_id) : "Semua set")}</small>`;
+      $("#pinfo").innerHTML = `<h3 class="pill big ell">${esc(p.name)}</h3><div class="pill-row"><span class="pill blue mono">${p.cards_per_pack} kartu</span><span class="pill pink mono">${esc(p.set_id ? setName(p.set_id) : "Semua set")}</span></div>`;
       upd();
     };
     const go = (d) => { const n = Math.max(0, Math.min(S.packs.length - 1, S.cur + d)); if (n !== S.cur) { S.cur = n; sfx("cardslide", 1.4, 0.5, 0.05); place(); } };
@@ -120,7 +122,7 @@
       const close = (r) => { ov.remove(); document.body.style.overflow = ""; done(r); };
       const flash = () => { const f = q(".gx-flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); };
       q(".gx-x").onclick = () => { if (!skipped) { skipped = true; skipNow(); summary(); } else close("close"); };
-      lists.flat().forEach((c) => { if (c.image_url) new Image().src = c.image_url; });
+      lists.flat().forEach((c) => { if (c.image_url) new Image().src = c.image_url; const b = backOf(c); if (b) new Image().src = b; });
       const vw = () => innerWidth, vh = () => innerHeight;
       const many = lists.length > 1;
 
@@ -130,11 +132,13 @@
         let pw = Math.min(vw() * 0.36, vh() * 0.44 * a, 260), R = pw * 1.85, ang = 0, flipped = false, resolve; const picked = new Promise((r) => (resolve = r));
         const art = p.wrapper_url ? `style="background-image:url('${esc(p.wrapper_url)}')"` : "";
         const gk = (i) => `<div class="gk" data-i="${i}" style="--i:${i}"><div class="gk-i"><div class="gk-f${p.wrapper_url ? "" : " fb"}" ${art}>${p.wrapper_url ? "" : `<img src="assets/logo.png" alt=""><b>${esc(p.name)}</b>`}<i class="gloss"></i></div><div class="gk-b"><img src="assets/logo.png" alt=""><i class="gloss"></i></div></div></div>`;
-        main.innerHTML = `<div class="gx-scene" style="--pw:${pw}px;--ph:${pw / a}px;--R:${R}px"><div class="ring enter" id="ring" style="--ang:0">${Array.from({ length: N }, (_, i) => gk(i)).join("")}</div><div class="gx-floor"></div></div>`;
+        main.innerHTML = `<div class="gx-scene" style="--pw:${pw}px;--ph:${pw / a}px;--R:${R}px"><div class="gring enter" id="ring" style="--ang:0">${Array.from({ length: N }, (_, i) => gk(i)).join("")}</div><div class="gx-floor"></div></div>`;
         bar.innerHTML = `<button class="ibtn" id="gl" aria-label="Putar kiri"><span class="ico i-arrow r180"></span></button><button class="btn lime" id="gp">Pilih pack ini</button><button class="btn" id="gf">Putar pack</button><button class="ibtn" id="gr" aria-label="Putar kanan"><span class="ico i-arrow"></span></button>`;
         hint(many ? `Putar & pilih satu pack. Kamu membuka ${lists.length} pack sekaligus.` : "Putar lingkaran untuk memilih pack yang menurutmu bagus."); sfx("packfly", 1, 0.9);
-        const ring = q("#ring"), scene = q(".gx-scene"); setTimeout(() => ring.classList.remove("enter"), reduced() ? 0 : 1250);
-        const setAng = (v, anim) => { ang = v; ring.classList.toggle("drag", !anim); ring.style.setProperty("--ang", ang); };
+        const ring = q("#ring"), scene = q(".gx-scene"); setTimeout(() => ring.classList.remove("enter"), reduced() ? 0 : 1400);
+        const gks = [...ring.querySelectorAll(".gk")];
+        const setAng = (v, anim) => { ang = v; ring.classList.toggle("drag", !anim); ring.style.setProperty("--ang", ang); gks.forEach((g, i) => g.style.setProperty("--rel", ((((ang + i * STEP) % 360) + 540) % 360) - 180)); };
+        setAng(0, true);
         const front = () => (((-Math.round(ang / STEP)) % N) + N) % N;
         const unflip = () => { flipped = false; ring.querySelectorAll(".gk-i").forEach((e) => e.style.setProperty("--fy", "0deg")); };
         const snap = (v) => { setAng(Math.round(v / STEP) * STEP, true); sfx("cardslide", 1.3, 0.5, 0.05); if (flipped) unflip(); };
@@ -170,7 +174,7 @@
           pk.insertAdjacentHTML("beforeend", `<div class="tl"><b class="tl-line"><u></u></b><i class="tl-h"></i>${manual ? "<em>Geser untuk sobek</em>" : ""}</div>`);
           const tl = pk.querySelector(".tl"), fill = tl.querySelector("u"), hd = tl.querySelector(".tl-h");
           let down = false, pr = 0, done = false;
-          const set = (v) => { pr = Math.max(0, Math.min(1, v)); pk.style.setProperty("--pr", pr); fill.style.width = pr * 100 + "%"; hd.style.left = 8 + pr * 84 + "%"; top.style.transform = `translate(${pr * 6}%,${-pr * 14}%) rotate(${pr * 16}deg)`; };
+          const set = (v) => { pr = Math.max(0, Math.min(1, v)); pk.style.setProperty("--pr", pr); h.style.setProperty("--pr", pr); fill.style.width = pr * 100 + "%"; hd.style.left = 8 + pr * 84 + "%"; top.style.transform = `translate(${pr * 6}%,${-pr * 14}%) rotate(${pr * 16}deg)`; };
           const fin = () => { if (done) return; done = true; down = false; tl.remove(); top.style.transition = "transform .55s ease-in,opacity .55s"; top.style.transform = "translate(70%,-190%) rotate(55deg)"; top.style.opacity = 0; res(); };
           if (!manual) { hint(many ? "Membuka pack otomatis..." : ""); const t0 = performance.now(), dur = reduced() ? 80 : 900; (function f(n) { const t = Math.min(1, (n - t0) / dur); set(t); if (t < 1) requestAnimationFrame(f); else fin(); })(t0); return; }
           hint("Geser garis warna-warni ke kanan untuk menyobek pack."); tilt(pk, inn);
@@ -195,20 +199,21 @@
       function reveal(cards, k, h) {
         return new Promise(async (res) => {
           const n = cards.length;
-          const cd = (c, i) => `<div class="cd" data-r="${esc(c.rarity)}" style="--img:url('${esc(c.image_url || "")}')"><div class="cd-in"><div class="cd-f${c.image_url ? "" : " fb"}">${c.image_url ? "" : `<b>${esc(c.name)}</b>`}<i class="cd-sh"></i></div><div class="cd-b"><img src="assets/logo.png" alt=""><i class="cd-sh"></i></div></div></div>`;
+          const cd = (c, i) => `<div class="cd" data-r="${esc(c.rarity)}" style="--img:url('${esc(c.image_url || "")}')"><div class="cd-in"><div class="cd-f${c.image_url ? "" : " fb"}">${c.image_url ? "" : `<b>${esc(c.name)}</b>`}<i class="cd-sh"></i></div><div class="cd-b${backOf(c) ? " hb" : ""}"${backOf(c) ? ` style="--back:url('${esc(backOf(c))}')"` : ""}>${backOf(c) ? "" : `<img src="assets/logo.png" alt="">`}<i class="cd-sh"></i></div></div></div>`;
           const deck = document.createElement("div"); deck.className = "gx-deck emerge"; setTimeout(() => deck.classList.remove("emerge"), 1200);
           deck.innerHTML = cards.map(cd).join(""); main.appendChild(deck);
           const info = document.createElement("div"); info.className = "gx-info"; main.appendChild(info);
           ov.classList.add("rv"); sfx("cardraw", 1, 0.9);
           const els = [...deck.querySelectorAll(".cd")]; let i = 0, ry = 0, lock = true;
           const ryOf = (e) => e.querySelector(".cd-in");
-          const setRy = (e, v, anim) => { const el = ryOf(e); el.classList.toggle("dg", !anim); el.style.setProperty("--ry", v + "deg"); };
+          const setRy = (e, v, anim) => { const el = ryOf(e); el.classList.toggle("dg", !anim); el.style.setProperty("--ry", v + "deg"); el.style.setProperty("--g", Math.sin((v * Math.PI) / 180) * 100); };
           const pos = () => els.forEach((e, j) => { e.dataset.s = j < i ? "gone" : j === i ? "cur" : j === i + 1 ? "nxt" : "wait"; if (j > i) setRy(e, 180, false); });
           const show = () => {
             const c = cards[i]; ry = 0; ov.dataset.r = c.rarity; setRy(els[i], 0, true); sfx("cardreveal", 1, 1);
             if (c.is_new) setTimeout(() => sfx("newcard", 1, 1), 350);
             if (HI.includes(c.rarity)) confetti(c.rarity === "MYTH" || c.rarity === "LGND" ? 120 : 60);
-            info.innerHTML = `<b>#${String(c.number).padStart(3, "0")} ${esc(c.name)}</b><span class="rar r-${esc(c.rarity)}">${esc(c.rarity)}</span><span class="rc-tag${c.is_new ? "" : " dup"}">${c.is_new ? "BARU" : "x" + c.quantity}</span><small>Kartu ${i + 1}/${n}${many ? " · Pack " + (k + 1) + "/" + lists.length : ""}</small>`;
+            info.style.animation = "none"; void info.offsetWidth; info.style.animation = "";
+            info.innerHTML = `<div class="pill-row"><b class="pill ell">#${String(c.number).padStart(3, "0")} ${esc(c.name)}</b><span class="pill mono r-${esc(c.rarity)}">${esc(c.rarity)}</span>${c.is_new ? `<span class="pill lime mono">BARU</span>` : `<span class="pill vio mono">x${c.quantity}</span>`}</div><small class="pill ghost mono">Kartu ${i + 1}/${n}${many ? " · Pack " + (k + 1) + "/" + lists.length : ""}</small>`;
             hint("Ketuk / geser ke atas: kartu berikutnya. Geser kiri-kanan: lihat belakang.");
           };
           pos(); setRy(els[0], 180, false);
@@ -238,8 +243,8 @@
       // hasil akhir
       function summary() {
         skipped = true; ov.classList.remove("rv"); ov.dataset.r = ""; const all = lists.flat(), left = total();
-        main.innerHTML = `<div class="gx-sum"><h3>Hasil draw</h3><p>${all.length} kartu dari ${lists.length} pack · Sisa draw: ${label()}</p><div class="sgrid">` +
-          all.map((c) => `<figure class="sm"><div class="sm-i" style="--img:url('${esc(c.image_url || "")}')">${c.image_url ? "" : `<b>${esc(c.name)}</b>`}</div><figcaption><span class="rar r-${esc(c.rarity)}">${esc(c.rarity)}</span><span class="rc-tag${c.is_new ? "" : " dup"}">${c.is_new ? "BARU" : "x" + c.quantity}</span></figcaption></figure>`).join("") + `</div></div>`;
+        main.innerHTML = `<div class="gx-sum"><div class="pill-row"><h3 class="pill lime big">Hasil draw</h3></div><div class="pill-row"><span class="pill">${all.length} kartu</span><span class="pill blue">${lists.length} pack</span><span class="pill yel">Sisa draw: ${label()}</span></div><div class="sgrid">` +
+          all.map((c, n) => `<figure class="sm" style="--k:${Math.min(n, 12)}"><div class="sm-i" style="--img:url('${esc(c.image_url || "")}')">${c.image_url ? "" : `<b>${esc(c.name)}</b>`}</div><figcaption><span class="pill mono r-${esc(c.rarity)}">${esc(c.rarity)}</span>${c.is_new ? `<span class="pill lime mono">BARU</span>` : `<span class="pill vio mono">x${c.quantity}</span>`}</figcaption></figure>`).join("") + `</div></div>`;
         bar.innerHTML = `<button class="btn lime" id="again"${left ? "" : " disabled"}>Buka lagi</button><a class="btn blue" href="book">Lihat Binder</a><button class="btn ghost" id="shut">Tutup</button>`; hint("");
         q("#again").onclick = () => close("again"); q("#shut").onclick = () => close("close");
       }
