@@ -1,148 +1,169 @@
-// draw.js v0.7 — Draw Pack: status draw, daily login 7 hari, 4 mekanik + campuran, reveal kartu.
-// Peluang drop dan stok kartu ditentukan di SERVER (RPC open_pack). Mekanik di sini hanya animasi/interaksi.
+// draw.js v0.8 — Pilih pack (carousel 3D), buka pack (Swipe / Spin / Tap Rush / Hold Charge / Campuran), reveal kartu.
+// Peluang drop ditentukan di SERVER (RPC open_pack). Sisa draw & login harian ada di tombol token (tokens.js).
 (function () {
   const root = document.getElementById("draw");
   if (!root) return;
   const $ = (s, r = root) => r.querySelector(s);
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const MECH = { swipe: "Swipe Pack", spin: "Spin Wheel", tap: "Tap Rush", hold: "Hold Charge", mix: "Campuran" };
-  const HI = ["SR", "UR", "LGND", "MYTH"], COLORS = ["var(--accent)", "var(--pink)", "var(--blue)", "var(--mint)", "var(--violet)", "var(--lime)"];
+  const MECH = { swipe: "Swipe Pack", spin: "Spin Reel", tap: "Tap Rush", hold: "Hold Charge", mix: "Campuran" };
+  const HOW = { swipe: "Geser garis sobekan ke kanan", spin: "Tekan OPEN untuk memutar", tap: "Ketuk pack berulang kali", hold: "Tahan pack sampai penuh" };
+  const HI = ["SR", "UR", "LGND", "MYTH"];
   const reduced = () => localStorage.getItem("kv-motion") === "reduced" || matchMedia("(prefers-reduced-motion:reduce)").matches;
-  const sfx = (n, r, v) => window.KVSfx && KVSfx.play(n, r || 1, v || 1);
+  const sfx = (n, r, v, j) => (window.KVSfx ? KVSfx.play(n, r || 1, v || 1, j == null ? 0 : j) : null);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  let S = { user: null, st: null, packs: [], sets: [], busy: false, tick: null }, started = false;
+  const total = () => (window.KVDraw ? KVDraw.total : 0);
+  let S = { packs: [], sets: [], cur: 0, busy: false }, started = false;
 
   // ---------- data ----------
   async function load() {
-    const [st, pk, se] = await Promise.all([
-      sb.rpc("get_draw_state"),
-      sb.from("packs").select("*").eq("is_active", true).order("created_at"),
-      sb.from("sets").select("id,name").eq("is_active", true),
-    ]);
-    if (st.error) { root.innerHTML = `<div class="card empty">${esc(KV.err(st.error))}</div>`; return false; }
-    S.st = st.data; S.packs = pk.data || []; S.sets = se.data || [];
-    render(); return true;
+    const [pk, se] = await Promise.all([sb.from("packs").select("*").eq("is_active", true).order("created_at"), sb.from("sets").select("id,name").eq("is_active", true)]);
+    if (pk.error) { root.innerHTML = `<div class="card empty">${esc(KV.err(pk.error))}</div>`; return; }
+    S.packs = pk.data || []; S.sets = se.data || []; S.cur = Math.min(S.cur, Math.max(0, S.packs.length - 1));
+    // rasio asli desain bungkus supaya bentuk pack tidak penyok
+    await Promise.all(S.packs.map((p) => new Promise((ok) => { if (!p.wrapper_url) return ok(); const im = new Image(); im.onload = () => { p._ar = im.naturalWidth / im.naturalHeight; ok(); }; im.onerror = ok; im.src = p.wrapper_url; })));
+    window.KVDraw && !KVDraw.state && KVDraw.refresh();
+    render();
   }
-  const draws = () => (S.st ? S.st.free_draws + S.st.bonus_draws : 0);
   const setName = (id) => (S.sets.find((s) => s.id === id) || {}).name || "Semua set";
 
-  // ---------- tampilan utama ----------
+  // ---------- bungkus pack 3D (logam, glossy, glow) ----------
+  const zig = (y, amp, n) => Array.from({ length: n + 1 }, (_, i) => [(i / n) * 100, y + (i % 2 ? amp : -amp)]);
+  const TEAR = 17;
+  const clipTop = () => `polygon(0 0,100% 0,${zig(TEAR, 1.1, 16).reverse().map(([x, y]) => `${x}% ${y}%`).join(",")})`;
+  const clipMain = () => `polygon(${zig(TEAR, 1.1, 16).map(([x, y]) => `${x}% ${y}%`).join(",")},100% 100%,0 100%)`;
+  function packHTML(p, split, extra) {
+    const art = p.wrapper_url ? `style="background-image:url('${esc(p.wrapper_url)}')"` : "";
+    const layer = (cls, clip) => `<div class="pl ${cls}" ${clip ? `style="clip-path:${clip}"` : ""}><div class="pl-art${p.wrapper_url ? "" : " fb"}" ${art}>${p.wrapper_url ? "" : `<img src="assets/logo.png" alt=""><b>${esc(p.name)}</b>`}</div><i class="crimp t"></i><i class="crimp b"></i><i class="gloss"></i></div>`;
+    return `<div class="p3d${extra ? " " + extra : ""}" style="--ar:${p._ar || 3 / 4.4}"><div class="p3d-in">${split ? layer("main", clipMain()) + layer("top", clipTop()) : layer("whole")}</div></div>`;
+  }
+  // kemiringan mengikuti jari/kursor + kilap bergerak
+  function tilt(host, tgt) {
+    const mv = (e) => { const tg = typeof tgt === "function" ? tgt() : tgt; if (!tg) return; const r = host.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; tg.classList.remove("idle"); tg.style.setProperty("--ry", x * 24 + "deg"); tg.style.setProperty("--rx", -y * 18 + "deg"); tg.style.setProperty("--gx", (x + 0.5) * 100 + "%"); };
+    host.addEventListener("pointermove", mv); host.addEventListener("pointerleave", () => { const tg = typeof tgt === "function" ? tgt() : tgt; if (!tg) return; tg.style.setProperty("--ry", "0deg"); tg.style.setProperty("--rx", "0deg"); tg.classList.add("idle"); });
+  }
+
+  // ---------- halaman pilih pack ----------
   function render() {
-    const st = S.st, left = draws();
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const d = i + 1, done = d <= st.stamped, now = st.can_claim && d === st.next_day;
-      return `<div class="dr-day${done ? " done" : ""}${now ? " now" : ""}${d === 7 ? " big" : ""}"><small>Hari</small>${d}<small>+${d === 7 ? 2 : 1} draw</small></div>`;
-    }).join("");
-    const pips = Array.from({ length: 2 }, (_, i) => `<i class="${i < st.free_draws ? "on" : ""}"></i>`).join("") + Array.from({ length: Math.min(st.bonus_draws, 8) }, () => `<i class="bn"></i>`).join("");
+    if (!S.packs.length) { root.innerHTML = `<div class="card empty">Belum ada pack aktif.</div>`; return; }
+    const left = total();
     root.innerHTML =
-      `<div class="dr-top"><div class="card dr-stat"><span class="eyebrow">Draw tersisa</span>` +
-      `<div class="dr-big">${left}<small>${st.free_draws} gratis · ${st.bonus_draws} bonus</small></div><div class="dr-pips">${pips}</div>` +
-      `<small class="muted" id="dr-cd">${st.next_refill_at ? "" : "Draw gratis penuh."}</small></div>` +
-      `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:.6rem"><b>Login harian 7 hari</b>` +
-      `<button class="btn lime sm" id="claim"${st.can_claim ? "" : " disabled"}>${st.can_claim ? "Klaim hari ini" : "Sudah diklaim"}</button></div><div class="dr-week">${days}</div></div></div>` +
-      `<div class="sec-h"><h2>Pilih pack</h2><span class="cap">${S.packs.length}</span></div>` +
-      (S.packs.length ? `<div class="dr-packs">${S.packs.map((p, i) =>
-        `<div class="card dr-pack"><div class="dr-art" style="--c:${COLORS[i % COLORS.length]}">${esc(p.name)}</div><h3>${esc(p.name)}</h3>` +
-        `<span class="cap">${esc(MECH[p.mechanic] || p.mechanic)}</span><small class="muted">${p.cards_per_pack} kartu · ${esc(p.set_id ? setName(p.set_id) : "Semua set")}</small>` +
-        `<button class="btn" data-open="${p.id}"${left ? "" : " disabled"}>Buka · 1 draw</button></div>`).join("")}</div>` : `<div class="card empty">Belum ada pack aktif.</div>`);
-    if ($("#claim")) $("#claim").onclick = claim;
-    root.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openPack(S.packs.find((p) => p.id === b.dataset.open))));
-    clearInterval(S.tick);
-    if (st.next_refill_at) {
-      const t = new Date(st.next_refill_at).getTime(), el = $("#dr-cd"), pad = (n) => String(n).padStart(2, "0");
-      const upd = () => {
-        const ms = t - Date.now();
-        if (ms <= 0) { clearInterval(S.tick); load(); return; }
-        const s = Math.floor(ms / 1000); el.textContent = `Isi ulang 1 draw dalam ${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-      };
-      upd(); S.tick = setInterval(upd, 1000);
-    }
+      `<div class="dr-bar"><span class="cap">${S.packs.length} pack</span><button class="btn ghost sm" id="dr-tk"><span class="ico i-token"></span><span id="dr-n">Draw: ${left}</span></button></div>` +
+      `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}</div>`).join("")}<div class="pfloor"></div></div>` +
+      `<div class="pnav"><button class="ibtn" id="pv" aria-label="Pack sebelumnya"><span class="ico i-arrow r180"></span></button><div class="pinfo" id="pinfo"></div><button class="ibtn" id="nx" aria-label="Pack berikutnya"><span class="ico i-arrow"></span></button></div>` +
+      `<div class="row" style="justify-content:center"><button class="btn lime" id="go"></button></div>`;
+    const car = $("#car"), items = [...car.querySelectorAll(".pi")];
+    const place = () => {
+      items.forEach((it, i) => { const o = i - S.cur, a = Math.abs(o); it.style.setProperty("--o", o); it.style.setProperty("--a", Math.min(a, 3)); it.classList.toggle("c", o === 0); it.hidden = a > 2; });
+      const p = S.packs[S.cur], n = total();
+      $("#pinfo").innerHTML = `<h3>${esc(p.name)}</h3><span class="cap">${esc(MECH[p.mechanic] || p.mechanic)}</span><small class="muted">${p.cards_per_pack} kartu · ${esc(p.set_id ? setName(p.set_id) : "Semua set")}</small>`;
+      const b = $("#go"); b.disabled = n < 1; b.textContent = n < 1 ? "Draw habis" : "Buka · 1 draw";
+    };
+    const go = (d) => { const n = Math.max(0, Math.min(S.packs.length - 1, S.cur + d)); if (n !== S.cur) { S.cur = n; sfx("cardslide", 1.4, 0.5, 0.05); place(); } };
+    $("#pv").onclick = () => go(-1); $("#nx").onclick = () => go(1); $("#go").onclick = () => openPack(S.packs[S.cur]);
+    $("#dr-tk").onclick = () => $("#tk-btn") && $("#tk-btn").click();
+    let sx = 0, dx = 0, down = false;
+    car.addEventListener("pointerdown", (e) => { down = true; sx = e.clientX; dx = 0; });
+    car.addEventListener("pointermove", (e) => { if (down) dx = e.clientX - sx; });
+    const end = (e) => { if (!down) return; down = false; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); else if (e.target.closest(".pi.c")) openPack(S.packs[S.cur]); else { const it = e.target.closest(".pi"); if (it) go(+it.dataset.i - S.cur); } };
+    car.addEventListener("pointerup", end); car.addEventListener("pointercancel", () => (down = false));
+    car.setAttribute("tabindex", "0"); car.onkeydown = (e) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); if (e.key === "Enter") openPack(S.packs[S.cur]); };
+    place(); tilt(car, () => car.querySelector(".pi.c .p3d-in"));
   }
+  document.addEventListener("kv-draw", () => { const n = $("#dr-n"); if (n) n.textContent = "Draw: " + total(); const b = $("#go"); if (b && !S.busy) { b.disabled = total() < 1; b.textContent = total() < 1 ? "Draw habis" : "Buka · 1 draw"; } });
 
-  async function claim() {
-    const b = $("#claim"); b.disabled = true;
-    const { data, error } = await sb.rpc("claim_daily_login");
-    if (error) { KV.toast(KV.err(error)); return load(); }
-    KV.toast(`Hari ${data.day}: +${data.reward} draw`); confetti(40); await load();
-  }
-
-  // ---------- overlay ----------
+  // ---------- overlay buka pack ----------
   function overlay(title) {
     const ov = document.createElement("div");
     ov.className = "ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    ov.innerHTML = `<button class="ibtn ov-x" aria-label="Lewati"><span class="xx"></span></button><h3>${esc(title)}</h3><p class="ov-sub"></p><div class="ov-stage"></div>`;
+    ov.innerHTML = `<div class="ov-bg"></div><button class="ibtn ov-x" aria-label="Lewati"><span class="xx"></span></button><h3>${esc(title)}</h3><p class="ov-sub"></p><div class="ov-stage"></div><div class="ov-flash"></div>`;
     document.body.appendChild(ov); document.body.style.overflow = "hidden";
-    return { ov, stage: $(".ov-stage", ov), sub: (t) => ($(".ov-sub", ov).textContent = t), skip: $(".ov-x", ov), close() { ov.remove(); document.body.style.overflow = ""; } };
+    return { ov, stage: $(".ov-stage", ov), sub: (t) => ($(".ov-sub", ov).textContent = t), skip: $(".ov-x", ov), flash() { const f = $(".ov-flash", ov); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }, close() { ov.remove(); document.body.style.overflow = ""; } };
   }
 
   async function openPack(p) {
-    if (!p || S.busy) return; S.busy = true;
-    let again = false;
+    if (!p || S.busy) return;
+    if (total() < 1) { KV.toast("Draw habis. Klaim hadiah harian atau tunggu isi ulang."); return; }
+    S.busy = true; let again = false;
     try {
       const { data, error } = await sb.rpc("open_pack", { p_pack_id: p.id });
       if (error) { KV.toast(KV.err(error)); return; }
+      KVDraw.apply(data.free_draws, data.bonus_draws); // angka server langsung dipakai semua tampilan
       const mech = p.mechanic === "mix" ? ["swipe", "spin", "tap", "hold"][Math.floor(Math.random() * 4)] : p.mechanic;
       const O = overlay(p.name);
+      O.stage.innerHTML = packHTML(p, mech !== "spin", "fly"); sfx("packfly", 1, 0.9); O.sub("");
+      await wait(reduced() ? 100 : 1100);
       await playMech(O, mech, p);
       again = (await reveal(O, data.cards, p, data)) === "again";
       O.close();
-    } finally { S.busy = false; await load(); }
+    } finally { S.busy = false; }
     if (again) openPack(p);
   }
 
   // ---------- mekanik ----------
-  function packEl(name) { return `<div class="pk" id="pk"><div class="pk-top" id="pkt"></div><div class="pk-body">${esc(name)}</div></div>`; }
-  // Tiap mekanik mengembalikan fungsi batal. fin() dipanggil saat berhasil.
   const MECHS = {
     swipe(O, p, fin) {
-      O.sub("Geser tombol hijau ke kanan untuk merobek pack");
-      O.stage.innerHTML = packEl(p.name) + `<div class="trk" id="trk"><span>Geser untuk merobek</span><i id="hd"></i></div>`;
-      const trk = $("#trk", O.stage), hd = $("#hd", O.stage), top = $("#pkt", O.stage);
-      let down = false, pr = 0;
-      const max = () => trk.clientWidth - hd.clientWidth - 6;
-      const set = (v) => { pr = Math.max(0, Math.min(1, v)); hd.style.transform = `translateX(${pr * max()}px)`; top.style.transform = `rotate(${-pr * 22}deg) translateY(${-pr * 8}px)`; };
-      const up = () => { if (!down) return; down = false; hd.style.transition = top.style.transition = "transform .2s"; if (pr < 0.93) set(0); };
-      const mv = (e) => { if (!down) return; const r = trk.getBoundingClientRect(); set((e.clientX - r.left - hd.clientWidth / 2) / max()); if (pr > 0.93) { up(); sfx("pop", 1.2); fin(); } };
-      hd.addEventListener("pointerdown", (e) => { down = true; hd.style.transition = top.style.transition = "none"; hd.setPointerCapture(e.pointerId); sfx("tap"); });
-      hd.addEventListener("pointermove", mv); hd.addEventListener("pointerup", up); hd.addEventListener("pointercancel", up);
+      O.sub(HOW.swipe);
+      const pk = $(".p3d", O.stage), inn = $(".p3d-in", O.stage), top = $(".pl.top", O.stage);
+      pk.classList.remove("fly"); pk.insertAdjacentHTML("beforeend", `<div class="tearzone" id="tz"><span></span><i></i></div>`);
+      tilt(pk, inn);
+      const tz = $("#tz", pk); let down = false, pr = 0;
+      const set = (v) => { pr = Math.max(0, Math.min(1, v)); pk.style.setProperty("--pr", pr); tz.querySelector("i").style.left = pr * 100 + "%"; top.style.transform = `translate(${pr * 6}%,${-pr * 14}%) rotate(${pr * 16}deg)`; };
+      const mv = (e) => { if (!down) return; const r = tz.getBoundingClientRect(); set((e.clientX - r.left) / r.width); if (pr > 0.96) { down = false; top.style.transition = "transform .5s ease-in,opacity .5s"; top.style.transform = "translate(60%,-160%) rotate(50deg)"; top.style.opacity = 0; fin(); } };
+      tz.addEventListener("pointerdown", (e) => { down = true; tz.setPointerCapture(e.pointerId); sfx("hand", 1, 0.8); mv(e); });
+      tz.addEventListener("pointermove", mv);
+      const up = () => { if (!down) return; down = false; top.style.transition = "transform .25s"; if (pr < 0.96) set(0); setTimeout(() => (top.style.transition = ""), 260); };
+      tz.addEventListener("pointerup", up); tz.addEventListener("pointercancel", up);
     },
     spin(O, p, fin) {
-      O.sub("Ketuk atau sentil roda untuk memutar");
-      O.stage.innerHTML = `<div style="position:relative"><div class="whl-p"></div><div class="whl" id="w"></div></div><button class="btn lime" id="go">Putar</button>`;
-      const w = $("#w", O.stage), go = $("#go", O.stage); let spun = false, sx = 0, sy = 0;
-      const spin = () => {
-        if (spun) return; spun = true; go.disabled = true; sfx("bubble", 0.8);
-        const turn = 1800 + Math.random() * 360; w.style.transition = reduced() ? "transform .3s" : "transform 3.4s cubic-bezier(.08,.7,.12,1)"; w.style.transform = `rotate(${turn}deg)`;
-        let k = 0; const iv = setInterval(() => sfx("tap", Math.max(0.6, 1.6 - k++ * 0.04), 0.5), 140); setTimeout(() => clearInterval(iv), 3200);
-        setTimeout(() => { sfx("pop", 1); fin(); }, reduced() ? 400 : 3600);
+      O.sub(HOW.spin);
+      const N = 16, WIN = 12, items = Array.from({ length: N }, () => `<div class="rl-i">${packHTML(p, false)}</div>`).join("");
+      O.stage.innerHTML = `<div class="reel"><div class="rl-view"><div class="rl-mark"></div><div class="rl-track" id="rt">${items}</div></div></div><button class="openbtn" id="op">OPEN</button>`;
+      const tr = $("#rt", O.stage), view = $(".rl-view", O.stage), btn = $("#op", O.stage); let spun = false;
+      btn.onclick = () => {
+        if (spun) return; spun = true; btn.disabled = true; sfx("hand", 1, 0.8);
+        const it = tr.children[0], step = it.offsetWidth + parseFloat(getComputedStyle(tr).columnGap || 0), target = WIN * step - (view.clientWidth - it.offsetWidth) / 2, dur = reduced() ? 400 : 3400, t0 = performance.now();
+        let lastIdx = -1, prev = 0; sfx("cardslide", 1, 0.9);
+        const ease = (t) => 1 - Math.pow(1 - t, 4);
+        (function f(n) {
+          const t = Math.min(1, (n - t0) / dur), x = target * ease(t), v = Math.abs(x - prev); prev = x;
+          tr.style.transform = `translateX(${-x}px)`; tr.style.filter = `blur(${Math.min(7, v * 0.35).toFixed(1)}px)`;
+          const idx = Math.round(x / step); if (idx !== lastIdx) { lastIdx = idx; if (t < 0.97) sfx("tap", 1.2 + t * 0.4, 0.4, 0.05); }
+          if (t < 1) requestAnimationFrame(f); else { tr.style.filter = ""; tr.children[WIN].classList.add("win"); setTimeout(fin, 500); }
+        })(t0);
       };
-      go.onclick = spin; w.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
-      w.addEventListener("pointerup", (e) => { const d = Math.hypot(e.clientX - sx, e.clientY - sy); if (d > 10 || d < 4) spin(); });
     },
     tap(O, p, fin) {
-      O.sub("Ketuk secepat mungkin sampai bar penuh");
-      O.stage.innerHTML = packEl(p.name) + `<div class="bar2"><i id="b"></i></div><button class="bigbtn" id="t">TAP!</button>`;
-      const b = $("#b", O.stage), t = $("#t", O.stage), pk = $("#pk", O.stage); let v = 0, last = performance.now(), raf, done = false;
-      t.addEventListener("pointerdown", (e) => { e.preventDefault(); if (done) return; v = Math.min(100, v + 8); sfx("tap", 1 + v / 120, 0.8); pk.style.transform = `scale(${1 + Math.random() * 0.05}) rotate(${(Math.random() - 0.5) * 6}deg)`; });
-      const loop = (n) => { const dt = (n - last) / 1000; last = n; v = Math.max(0, v - 16 * dt); b.style.width = v + "%"; if (v >= 100 && !done) { done = true; sfx("pop", 1.2); fin(); return; } raf = requestAnimationFrame(loop); };
-      raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
+      O.sub(HOW.tap);
+      const pk = $(".p3d", O.stage), inn = $(".p3d-in", O.stage); pk.classList.remove("fly"); tilt(pk, inn);
+      let n = 0; const NEED = 14, hit = (e) => { e.preventDefault(); if (n >= NEED) return; n++; const k = n / NEED; pk.style.setProperty("--pr", k); sfx(n === 1 ? "hand" : "tap", 1 + k * 0.6, 0.7, 0.04);
+        pk.style.transform = `translate(${(Math.random() - 0.5) * 12 * (0.4 + k)}px,${(Math.random() - 0.5) * 8 * k}px) rotate(${(Math.random() - 0.5) * 5 * (0.4 + k)}deg) scale(${1 + k * 0.08})`; setTimeout(() => (pk.style.transform = ""), 80);
+        O.sub(`${n}/${NEED}`); if (n >= NEED) fin(); };
+      pk.addEventListener("pointerdown", hit);
     },
     hold(O, p, fin) {
-      O.sub("Tahan tombol sampai cincin penuh, jangan dilepas");
-      O.stage.innerHTML = packEl(p.name) + `<div class="ring" id="r"><button class="bigbtn" id="h">TAHAN</button></div>`;
-      const r = $("#r", O.stage), h = $("#h", O.stage), pk = $("#pk", O.stage); let v = 0, on = false, last = performance.now(), raf, done = false;
-      const dn = (e) => { e.preventDefault(); on = true; h.classList.add("dn"); sfx("bubble", 0.9); }, up = () => { on = false; h.classList.remove("dn"); };
-      h.addEventListener("pointerdown", dn); ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => h.addEventListener(ev, up)); h.oncontextmenu = (e) => e.preventDefault();
-      const loop = (n) => { const dt = (n - last) / 1000; last = n; v = on ? Math.min(1, v + dt / 1.6) : Math.max(0, v - dt / 0.6); r.style.setProperty("--p", v * 360 + "deg"); pk.style.transform = on ? `translate(${(Math.random() - 0.5) * v * 6}px,${(Math.random() - 0.5) * v * 6}px)` : ""; if (v >= 1 && !done) { done = true; sfx("pop", 1.3); fin(); return; } raf = requestAnimationFrame(loop); };
-      raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
+      O.sub(HOW.hold);
+      const pk = $(".p3d", O.stage), inn = $(".p3d-in", O.stage); pk.classList.remove("fly"); tilt(pk, inn);
+      let v = 0, on = false, last = performance.now(), raf, done = false;
+      const dn = (e) => { e.preventDefault(); on = true; sfx("hand", 1, 0.8); }, up = () => (on = false);
+      pk.addEventListener("pointerdown", dn); ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => pk.addEventListener(ev, up)); pk.oncontextmenu = (e) => e.preventDefault();
+      const loop = (n) => { const dt = (n - last) / 1000; last = n; v = on ? Math.min(1, v + dt / 1.6) : Math.max(0, v - dt / 0.7);
+        pk.style.setProperty("--pr", v); pk.style.transform = on ? `translate(${(Math.random() - 0.5) * v * 10}px,${(Math.random() - 0.5) * v * 8}px) scale(${1 + v * 0.1})` : "";
+        if (v >= 1 && !done) { done = true; pk.style.transform = ""; fin(); return; } raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
     },
   };
+  // Setelah mekanik selesai: kilatan + sleeve melayang (suara packopen) lalu kartu keluar.
   function playMech(O, mech, p) {
     return new Promise((res) => {
-      let cancel = () => {}, ended = false;
-      const end = async () => { if (ended) return; ended = true; cancel(); if (!reduced()) { O.stage.classList.add("burst"); await wait(430); } res(); };
+      let ended = false;
+      const end = async () => {
+        if (ended) return; ended = true;
+        sfx("packopen", 1, 1);
+        if (!reduced()) { O.ov.classList.add("opening"); await wait(500); O.flash(); await wait(650); O.ov.classList.remove("opening"); }
+        res();
+      };
       O.skip.onclick = end;
-      cancel = MECHS[mech](O, p, end) || cancel;
+      MECHS[mech](O, p, end);
     });
   }
 
@@ -153,22 +174,24 @@
   function reveal(O, cards, p, info) {
     return new Promise((res) => {
       const n = cards.length, left = info.free_draws + info.bonus_draws; let i = 0, flipped = false;
-      O.ov.querySelector("h3").textContent = "Buka kartu";
-      O.stage.className = "ov-stage";
-      O.stage.innerHTML = `<div class="rv-stack">` + cards.map((c, k) =>
-        `<div class="rc" data-r="${esc(c.rarity)}" style="z-index:${n - k}"><div class="rc-in"><div class="rc-b"><img src="assets/logo.png" alt=""></div>` +
+      O.ov.querySelector("h3").textContent = "Buka kartu"; O.stage.className = "ov-stage";
+      O.stage.innerHTML = `<div class="rv-stack deal">` + cards.map((c, k) =>
+        `<div class="rc" data-r="${esc(c.rarity)}" style="z-index:${n - k};--k:${k}"><div class="rc-in"><div class="rc-b"><img src="assets/logo.png" alt=""><i class="gloss"></i></div>` +
         `<div class="rc-f" ${face(c)}>${c.image_url ? "" : `<b style="margin:auto">${esc(c.name)}</b>`}<span class="rc-foil"></span>${tag(c)}` +
         `<div class="rc-t"><b>#${String(c.number).padStart(3, "0")} ${esc(c.name)}</b><span class="rar r-${esc(c.rarity)}">${esc(c.rarity)}</span></div></div></div></div>`).join("") + `</div>`;
-      const els = [...O.stage.querySelectorAll(".rc")];
+      sfx("cardraw", 1, 0.9);
+      const stack = $(".rv-stack", O.stage), els = [...O.stage.querySelectorAll(".rc")];
+      stack.addEventListener("pointermove", (e) => { const r = stack.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; stack.style.setProperty("--ry", x * 22 + "deg"); stack.style.setProperty("--rx", -y * 16 + "deg"); });
+      stack.addEventListener("pointerleave", () => { stack.style.setProperty("--ry", "0deg"); stack.style.setProperty("--rx", "0deg"); });
       const hint = () => O.sub(flipped ? (i < n - 1 ? "Ketuk untuk kartu berikutnya" : "Ketuk untuk melihat semua") : `Ketuk untuk membuka kartu ${i + 1}/${n}`);
-      hint();
+      setTimeout(() => stack.classList.remove("deal"), 900); hint();
       const step = () => {
         if (!flipped) {
-          const c = cards[i]; els[i].classList.add("flip"); flipped = true; hint();
-          sfx(HI.includes(c.rarity) ? "pop" : "bubble", HI.includes(c.rarity) ? 0.8 : 1.1);
+          const c = cards[i]; els[i].classList.add("flip"); flipped = true; hint(); sfx("cardreveal", 1, 1);
+          if (c.is_new) setTimeout(() => sfx("newcard", 1, 1), 350);
           if (HI.includes(c.rarity)) confetti(c.rarity === "MYTH" || c.rarity === "LGND" ? 120 : 60);
         } else {
-          els[i].classList.add("gone"); i++; flipped = false; sfx("tap", 1.3, 0.8);
+          els[i].classList.add("gone"); i++; flipped = false; sfx("cardslide", 1, 0.9);
           if (i >= n) return summary(); hint();
         }
       };
@@ -177,14 +200,13 @@
       function summary() {
         O.skip.hidden = true; O.ov.querySelector("h3").textContent = "Hasil draw"; O.sub(`Sisa draw: ${left}`);
         O.stage.innerHTML = `<div class="rv-sum">` + cards.map((c) => `<div class="mini" ${face(c)}>${tag(c)}<span class="rar r-${esc(c.rarity)}">${esc(c.rarity)}</span></div>`).join("") + `</div>` +
-          `<div class="rv-act"><button class="btn lime" id="again"${left ? "" : " disabled"}>Buka lagi</button><button class="btn ghost" id="shut">Tutup</button></div>`;
-        $("#again", O.stage).onclick = () => res("again");
-        $("#shut", O.stage).onclick = () => res("close");
+          `<div class="rv-act"><button class="btn lime" id="again"${left ? "" : " disabled"}>Buka lagi</button><a class="btn blue" href="book">Lihat Binder</a><button class="btn ghost" id="shut">Tutup</button></div>`;
+        $("#again", O.stage).onclick = () => res("again"); $("#shut", O.stage).onclick = () => res("close");
       }
     });
   }
 
-  // ---------- confetti kecil (canvas sendiri, tanpa pustaka) ----------
+  // ---------- confetti kecil ----------
   function confetti(count) {
     if (reduced()) return;
     const c = document.createElement("canvas"); c.className = "cfx"; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
@@ -200,8 +222,8 @@
 
   // ---------- mulai ----------
   function start(user) {
-    if (started) return; started = true; S.user = user;
-    if (!user) { root.innerHTML = `<div class="card empty"><p>Masuk dulu untuk membuka pack. Kamu dapat 2 draw gratis per hari.</p><a class="btn lime" href="login.html">Masuk / Daftar</a></div>`; return; }
+    if (started) return; started = true;
+    if (!user) { root.innerHTML = `<div class="card empty"><p>Masuk dulu untuk membuka pack. Kamu dapat 2 draw gratis per hari.</p><a class="btn lime" href="login">Masuk / Daftar</a></div>`; return; }
     load();
   }
   document.addEventListener("kv-auth", (e) => start(e.detail && e.detail.user));

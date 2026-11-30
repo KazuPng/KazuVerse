@@ -1,6 +1,8 @@
 // SFX UI: pop / tap / bubble. WebAudio, variasi pitch acak, bisa dimatikan di Settings.
 (function () {
-  const files = { pop: "assets/sfx/pop.mp3", tap: "assets/sfx/tap.mp3", bubble: "assets/sfx/bubble.mp3" };
+  const files = { pop: "assets/sfx/pop.mp3", tap: "assets/sfx/tap.mp3", bubble: "assets/sfx/bubble.mp3",
+    // v0.8: suara buka pack
+    packfly: "assets/sfx/packfly.mp3", hand: "assets/sfx/hand.mp3", packopen: "assets/sfx/packopen.mp3", newcard: "assets/sfx/newcard.mp3", cardraw: "assets/sfx/cardraw.mp3", cardslide: "assets/sfx/cardslide.mp3", cardreveal: "assets/sfx/cardreveal.mp3" };
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   let ctx, bufs = {}, last = 0, unlocked = false;
@@ -24,6 +26,7 @@
     g.gain.value = Math.min(1, vol() * v);
     s.connect(g).connect(ctx.destination);
     s.start();
+    return s;
   }
   const rules = [ // urutan = prioritas
     [".seg button,.mi[data-side]", "bubble", 1.15, 1],

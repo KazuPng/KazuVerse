@@ -1,4 +1,4 @@
-// Panel admin v0.7: kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Panel admin v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -25,19 +25,42 @@
   const opt = (arr, cur) => arr.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
   const setOpts = (cur, first) => `<option value="">${first}</option>` + S.sets.map((s) => `<option value="${s.id}"${s.id === cur ? " selected" : ""}>${esc(s.name)}</option>`).join("");
 
+  // ---- v0.8: semua daftar dikelompokkan per set dalam kapsul tirai ----
+  S.open = new Set(["set:" + "none"]);
+  const mechName = (m) => (MECH.find((x) => x[0] === m) || [])[1] || m;
+  const chev = `<span class="ico i-arrow r90 kv"></span>`;
+  function cap(key, { title, sub, count, color, icon, body, force }) {
+    const open = force || S.open.has(key);
+    return `<section class="kcap${open ? " open" : ""}" data-k="${esc(key)}"><button type="button" class="kh" aria-expanded="${open}"><span class="kn" style="--c:${color || "var(--accent)"}">${icon || ""}</span>` +
+      `<span class="kt"><b>${esc(title)}</b><small>${esc(sub || "")}</small></span><span class="cap">${count}</span>${chev}</button><div class="kb"><div><div class="kin">${body}</div></div></div></section>`;
+  }
+  const COLS = ["var(--accent)", "var(--pink)", "var(--blue)", "var(--mint)", "var(--violet)", "var(--lime)"];
+  const setIcon = (s) => (s && s.cover_url ? `<img src="${esc(s.cover_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:7px">` : `<span class="ico i-cards"></span>`);
+  // daftar grup: tiap set + "Tanpa set" bila ada isinya
+  const groups = (has) => S.sets.map((s, i) => ({ id: s.id, set: s, color: COLS[i % COLS.length] })).concat(has("") ? [{ id: "", set: null, color: "var(--bg)" }] : []);
+  const acard = (c) => `<button class="ac${c.is_active ? "" : " off"}" data-id="${c.id}"><span class="im">${c.image_url ? `<img src="${esc(c.image_url)}" alt="" loading="lazy">` : "Tanpa gambar"}</span><span class="nm"><b>#${String(c.number).padStart(3, "0")}</b> ${esc(c.name)}</span><span class="mt">${rar(c.rarity)}${c.is_active ? "" : "<small>nonaktif</small>"}</span></button>`;
+  const chip = (p) => `<button class="pk-chip arow${p.is_active ? "" : " off"}" data-pid="${p.id}"><span class="wr-prev" ${p.wrapper_url ? `style="background-image:url('${esc(p.wrapper_url)}')"` : ""}>${p.wrapper_url ? "" : "Tanpa desain"}</span><span class="grow"><b>${esc(p.name)}</b><small class="muted">${esc(mechName(p.mechanic))} · ${p.cards_per_pack} kartu${p.is_active ? "" : " · nonaktif"}</small></span></button>`;
+
   function render() {
     document.querySelectorAll("#atabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === S.tab));
     const el = $("#panel");
     if (S.tab === "cards") {
-      const q = S.q.toLowerCase();
-      const list = S.cards.filter((c) => (!S.fset || (S.fset === "none" ? !c.set_id : c.set_id === S.fset)) && (!S.frar || c.rarity === S.frar) && (!q || c.name.toLowerCase().includes(q) || String(c.number) === q));
+      const q = S.q.toLowerCase(), searching = !!(q || S.frar);
+      const match = (c) => (!S.frar || c.rarity === S.frar) && (!q || c.name.toLowerCase().includes(q) || String(c.number) === q);
+      const list = S.cards.filter(match);
+      const gs = groups((sid) => S.cards.some((c) => (c.set_id || "") === sid)).filter((g) => !S.fset || (S.fset === "none" ? g.id === "" : g.id === S.fset));
       el.innerHTML =
         `<div class="sec-h"><h2>Kartu</h2><span class="cap">${list.length} / ${S.cards.length}</span></div>` +
         `<div class="tb2"><input id="q" type="search" placeholder="Cari nama atau nomor" value="${esc(S.q)}" aria-label="Cari kartu">` +
-        `<select id="fs" aria-label="Filter set">${setOpts(S.fset, "Semua set").replace('</select>', '')}<option value="none"${S.fset === "none" ? " selected" : ""}>Tanpa set</option></select>` +
+        `<select id="fs" aria-label="Filter set">${setOpts(S.fset, "Semua set").replace("</select>", "")}<option value="none"${S.fset === "none" ? " selected" : ""}>Tanpa set</option></select>` +
         `<select id="fr" aria-label="Filter rarity"><option value="">Semua rarity</option>${opt(RAR, S.frar)}</select>` +
         `<button class="btn lime sm" id="add">Tambah kartu</button><button class="btn blue sm" id="bulk">Upload banyak</button><input type="file" id="bf" accept="image/*" multiple hidden></div>` +
-        (list.length ? `<div class="acards">${list.map((c) => `<button class="ac${c.is_active ? "" : " off"}" data-id="${c.id}"><span class="im">${c.image_url ? `<img src="${esc(c.image_url)}" alt="" loading="lazy">` : "Tanpa gambar"}</span><span class="nm"><b>#${String(c.number).padStart(3, "0")}</b> ${esc(c.name)}</span><span class="mt">${rar(c.rarity)}<small>${esc(setName(c.set_id))}${c.is_active ? "" : " · nonaktif"}</small></span></button>`).join("")}</div>` : `<div class="card empty">Belum ada kartu. Tambah satu atau upload banyak gambar sekaligus.</div>`);
+        (gs.length ? gs.map((g) => {
+          const inSet = S.cards.filter((c) => (c.set_id || "") === g.id), cs = inSet.filter(match);
+          if (searching && !cs.length) return "";
+          return cap("c:" + g.id, { title: g.set ? g.set.name : "Tanpa set", sub: `${inSet.length} kartu · ${inSet.filter((c) => c.is_active).length} aktif${g.set && !g.set.is_active ? " · set nonaktif" : ""}`, count: searching ? cs.length + "/" + inSet.length : inSet.length, color: g.color, icon: g.set ? setIcon(g.set) : `<span class="ico i-cards"></span>`, force: searching,
+            body: (cs.length ? `<div class="kmini">${cs.map(acard).join("")}</div>` : `<p class="muted">Belum ada kartu di grup ini.</p>`) + `<div class="row" style="margin-top:.8rem"><button class="btn lime sm" data-addin="${g.id}">Tambah kartu di sini</button></div>` });
+        }).join("") : `<div class="card empty">Belum ada kartu. Tambah satu atau upload banyak gambar sekaligus.</div>`);
       $("#q").oninput = (e) => { S.q = e.target.value; const p = e.target.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(p, p); };
       $("#fs").onchange = (e) => { S.fset = e.target.value; render(); };
       $("#fr").onchange = (e) => { S.frar = e.target.value; render(); };
@@ -45,18 +68,39 @@
       $("#bulk").onclick = () => $("#bf").click();
       $("#bf").onchange = (e) => bulk([...e.target.files]);
       el.querySelectorAll(".ac").forEach((b) => (b.onclick = () => cardForm(S.cards.find((c) => c.id === b.dataset.id))));
+      el.querySelectorAll("[data-addin]").forEach((b) => (b.onclick = () => { S.fset = b.dataset.addin || "none"; cardForm(); }));
     } else if (S.tab === "sets") {
       el.innerHTML = `<div class="sec-h"><h2>Set</h2><span class="cap">${S.sets.length}</span></div><div class="tb2"><button class="btn lime sm" id="add">Tambah set</button></div>` +
-        (S.sets.length ? `<div class="alist">${S.sets.map((s) => `<button class="card arow${s.is_active ? "" : " off"}" data-id="${s.id}"><span class="sc">${s.cover_url ? `<img src="${esc(s.cover_url)}" alt="">` : ""}</span><span><b>${esc(s.name)}</b><small class="muted">${S.cards.filter((c) => c.set_id === s.id).length} kartu${s.is_active ? "" : " · nonaktif"}</small></span></button>`).join("")}</div>` : `<div class="card empty">Belum ada set.</div>`);
+        (S.sets.length ? S.sets.map((s, i) => {
+          const cs = S.cards.filter((c) => c.set_id === s.id), ps = S.packs.filter((p) => p.set_id === s.id), by = RAR.map(([k]) => [k, cs.filter((c) => c.rarity === k).length]).filter((x) => x[1]);
+          return cap("s:" + s.id, { title: s.name, sub: `${cs.length} kartu · ${ps.length} pack${s.is_active ? "" : " · nonaktif"}`, count: "#" + s.sort_order, color: COLS[i % COLS.length], icon: setIcon(s),
+            body: `<div class="av-row" style="margin-top:.8rem"><div class="prev" style="${s.cover_url ? `background-image:url('${esc(s.cover_url)}')` : ""}">${s.cover_url ? "" : "Cover"}</div><div class="grow" style="flex:1;min-width:0"><p class="muted" style="margin:0 0 .5rem">${by.length ? by.map(([k, n]) => `${rar(k)} ${n}`).join(" &nbsp; ") : "Belum ada kartu."}</p><button class="btn blue sm" data-eset="${s.id}">Edit set</button></div></div>` +
+              (ps.length ? `<div class="kmini" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${ps.map(chip).join("")}</div>` : "") });
+        }).join("") : `<div class="card empty">Belum ada set.</div>`);
       $("#add").onclick = () => setForm();
-      el.querySelectorAll(".arow").forEach((b) => (b.onclick = () => setForm(S.sets.find((s) => s.id === b.dataset.id))));
+      el.querySelectorAll("[data-eset]").forEach((b) => (b.onclick = () => setForm(S.sets.find((s) => s.id === b.dataset.eset))));
+      el.querySelectorAll("[data-pid]").forEach((b) => (b.onclick = () => packForm(S.packs.find((p) => p.id === b.dataset.pid))));
     } else {
+      const gs = groups((sid) => S.packs.some((p) => (p.set_id || "") === sid)).filter((g) => g.id !== "" || S.packs.some((p) => !p.set_id));
+      const all = S.packs.some((p) => !p.set_id) ? [{ id: "", set: null, color: "var(--accent)" }] : [];
+      const gl = S.sets.map((s, i) => ({ id: s.id, set: s, color: COLS[i % COLS.length] })).concat(all);
       el.innerHTML = `<div class="sec-h"><h2>Pack</h2><span class="cap">${S.packs.length}</span></div><div class="tb2"><button class="btn lime sm" id="add">Tambah pack</button></div>` +
-        (S.packs.length ? `<div class="alist">${S.packs.map((p) => `<button class="card arow${p.is_active ? "" : " off"}" data-id="${p.id}"><span><b>${esc(p.name)}</b><small class="muted">${esc((MECH.find((m) => m[0] === p.mechanic) || [])[1] || p.mechanic)} · ${p.cards_per_pack} kartu · ${esc(p.set_id ? setName(p.set_id) : "Semua set")}${p.is_active ? "" : " · nonaktif"}</small></span></button>`).join("")}</div>` : `<div class="card empty">Belum ada pack.</div>`);
+        (S.packs.length ? gl.map((g) => {
+          const ps = S.packs.filter((p) => (p.set_id || "") === g.id); if (!ps.length) return "";
+          return cap("p:" + g.id, { title: g.set ? g.set.name : "Semua set", sub: `${ps.length} pack · ${ps.filter((p) => p.is_active).length} aktif`, count: ps.length, color: g.color, icon: g.set ? setIcon(g.set) : `<span class="ico i-games"></span>`,
+            body: `<div class="kmini" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${ps.map(chip).join("")}</div><div class="row" style="margin-top:.8rem"><button class="btn lime sm" data-addp="${g.id}">Tambah pack di sini</button></div>` });
+        }).join("") : `<div class="card empty">Belum ada pack.</div>`);
       $("#add").onclick = () => packForm();
-      el.querySelectorAll(".arow").forEach((b) => (b.onclick = () => packForm(S.packs.find((p) => p.id === b.dataset.id))));
+      el.querySelectorAll("[data-pid]").forEach((b) => (b.onclick = () => packForm(S.packs.find((p) => p.id === b.dataset.pid))));
+      el.querySelectorAll("[data-addp]").forEach((b) => (b.onclick = () => packForm(null, b.dataset.addp)));
     }
   }
+  // buka/tutup kapsul tanpa render ulang supaya animasi tirai jalan
+  document.addEventListener("click", (e) => {
+    const h = e.target.closest(".kcap > .kh"); if (!h) return;
+    const c = h.parentNode, k = c.dataset.k, on = !c.classList.contains("open");
+    c.classList.toggle("open", on); h.setAttribute("aria-expanded", on); on ? S.open.add(k) : S.open.delete(k);
+  });
 
   // ---- dialog generik ----
   function open(title, body, { save, del, onOpen }) {
@@ -164,20 +208,26 @@
       });
   }
 
-  function packForm(p) {
-    const isNew = !p, dt = Object.assign({}, DROP, p ? p.drop_table : {});
+  function packForm(p, defSet) {
+    let wfile = null; const isNew = !p, dt = Object.assign({}, DROP, p ? p.drop_table : {});
     const total = () => RAR.reduce((a, [k]) => a + (+$("#d-" + k).value || 0), 0);
     open(isNew ? "Tambah pack" : "Edit pack",
       fld("Nama pack", `<input id="pn" required maxlength="60" value="${esc(p && p.name)}">`, "pn") +
       `<div class="row2">` + fld("Mekanik", `<select id="pm">${opt(MECH, p ? p.mechanic : "swipe")}</select>`, "pm") + fld("Kartu per pack", `<input id="pc" type="number" min="1" max="10" value="${p ? p.cards_per_pack : 1}">`, "pc") + `</div>` +
-      fld("Ambil dari set", `<select id="ps">${setOpts(p ? p.set_id : "", "Semua set")}</select>`, "ps") +
+      fld("Ambil dari set", `<select id="ps">${setOpts(p ? p.set_id : defSet || "", "Semua set")}</select>`, "ps") +
+      `<div class="field"><label>Desain bungkus pack</label><div class="av-row"><div class="wr-prev" id="wp" style="${p && p.wrapper_url ? `background-image:url('${esc(p.wrapper_url)}')` : ""}">${p && p.wrapper_url ? "" : "Belum ada"}</div><div><label class="btn blue sm" for="wf">Upload desain</label><input id="wf" type="file" accept="image/*" hidden><div><small class="muted">PNG transparan disarankan, tegak (rasio sekitar 3:4,4). Tampil 3D dengan efek logam dan kilap saat dibuka.</small></div></div></div></div>` +
       `<div class="field"><label>Peluang drop (%)</label><div class="drops">${RAR.map(([k, l]) => `<label class="dr"><span>${rar(k)}</span><input id="d-${k}" type="number" min="0" max="100" step="0.1" value="${dt[k]}" aria-label="${l}"></label>`).join("")}</div><small id="dt"></small></div>` + sw("pa", p ? p.is_active : true, "Aktif"),
       {
-        onOpen: () => { const u = () => { const t = Math.round(total() * 100) / 100; $("#dt").textContent = `Total ${t}%` + (t === 100 ? "" : " (harus 100%)"); $("#dt").style.color = t === 100 ? "" : "#c00"; }; RAR.forEach(([k]) => ($("#d-" + k).oninput = u)); u(); },
+        onOpen: () => {
+          $("#wf").onchange = async (e) => { const x = e.target.files[0]; if (!x) return; const wp = $("#wp"); wp.textContent = "Memproses"; try { wfile = await KV.preparePackImage(x); wp.style.backgroundImage = `url('${URL.createObjectURL(wfile.blob)}')`; wp.textContent = ""; } catch (er) { wp.textContent = "Gagal"; KV.toast(KV.err(er)); } e.target.value = ""; };
+          const u = () => { const t = Math.round(total() * 100) / 100; $("#dt").textContent = `Total ${t}%` + (t === 100 ? "" : " (harus 100%)"); $("#dt").style.color = t === 100 ? "" : "#c00"; }; RAR.forEach(([k]) => ($("#d-" + k).oninput = u)); u();
+        },
         save: async () => {
           if (Math.abs(total() - 100) > 0.001) throw new Error("Total peluang drop harus 100%.");
           const drop = {}; RAR.forEach(([k]) => (drop[k] = +$("#d-" + k).value || 0));
-          const row = { name: $("#pn").value.trim(), mechanic: $("#pm").value, cards_per_pack: +$("#pc").value || 1, set_id: $("#ps").value || null, drop_table: drop, is_active: $("#pa").checked };
+          let wurl = p ? p.wrapper_url : null;
+          if (wfile) { const n = await KV.uploadCardBlob(wfile.blob); if (wurl) KV.removeCardImage(wurl); wurl = n; }
+          const row = { wrapper_url: wurl, name: $("#pn").value.trim(), mechanic: $("#pm").value, cards_per_pack: +$("#pc").value || 1, set_id: $("#ps").value || null, drop_table: drop, is_active: $("#pa").checked };
           const r = isNew ? await sb.from("packs").insert(row) : await sb.from("packs").update(row).eq("id", p.id);
           if (r.error) throw r.error; KV.audit(isNew ? "pack.create" : "pack.update", row.name);
         },
