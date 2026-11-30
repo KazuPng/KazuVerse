@@ -47,7 +47,7 @@ async function submit(){const em=$("email").value.trim(),pw=$("pass").value;
  if(mode==="up"&&pw.length<8)return KV.toast("Password minimal 8 karakter.");
  busy(true);const{error}=mode==="up"?await KV.signUp(em,pw):await KV.signIn(em,pw);busy(false);
  if(error)return KV.toast(error.message);
- mode==="up"?KV.toast("Cek email untuk konfirmasi."):(location.href="home")}
+ mode==="up"?KV.toast("Cek email untuk konfirmasi."):(location.href="/")}
 $("go").onclick=submit;$("gg").onclick=async()=>{const{error}=await KV.signInGoogle();if(error)KV.toast(KV.err(error))};$("pass").onkeydown=(e)=>e.key==="Enter"&&submit();
 $("btn-reset").onclick=async(e)=>{e.preventDefault();if(!$("email").value)return KV.toast("Isi email dulu.");
  const{error}=await KV.resetPassword($("email").value.trim());KV.toast(error?error.message:"Email reset dikirim.")};

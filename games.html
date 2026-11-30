@@ -19,9 +19,11 @@
 </head>
 <body>
 <main>
-<div class="grid"><a class="fcard" style="--c:var(--accent)" href="#draw"><span class="fc-ico"><span class="ico i-cards"></span></span><h3>Draw Pack</h3><p>Buka pack, kumpulkan kartu.</p><div class="fc-foot"><span>Main</span><span class="go"><span class="ico i-arrow r90"></span></span></div></a><a class="fcard" style="--c:var(--violet)" href="book"><span class="fc-ico"><span class="ico i-book"></span></span><h3>Book</h3><p>Binder koleksi kartumu.</p><div class="fc-foot"><span>Main</span><span class="go"><span class="ico i-arrow"></span></span></div></a></div>
-<div class="sec-h" id="draw-h"><h2>Pilih pack</h2></div>
+<div class="grid"><a class="fcard" id="open-draw" aria-expanded="false" style="--c:var(--accent)" href="#draw"><span class="fc-ico"><span class="ico i-cards"></span></span><h3>Draw Pack</h3><p>Buka pack, kumpulkan kartu.</p><div class="fc-foot"><span>Main</span><span class="go"><span class="ico i-arrow r90"></span></span></div></a><a class="fcard" style="--c:var(--violet)" href="book"><span class="fc-ico"><span class="ico i-book"></span></span><h3>Book</h3><p>Binder koleksi kartumu.</p><div class="fc-foot"><span>Main</span><span class="go"><span class="ico i-arrow"></span></span></div></a></div>
+<section id="draw-wrap" hidden>
+<div class="sec-h" id="draw-h"><h2>Pilih pack</h2><button class="ibtn" id="draw-close" aria-label="Tutup Draw Pack"><span class="xx"></span></button></div>
 <div id="draw"><div class="card empty">Memuat...</div></div>
+</section>
 </main>
 
 <script src="js/draw.js"></script>
