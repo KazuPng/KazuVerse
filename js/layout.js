@@ -1,6 +1,6 @@
 // v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.2", EMAIL = "juliandoniel777@gmail.com";
+  const VERSION = "v1.3", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx", "clock", "tokens"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -104,9 +104,11 @@
     const m = $("#menu"), open = force === undefined ? m.hidden : force;
     if (open) renderMenu();
     m.hidden = !open; $("#tb-menu").setAttribute("aria-expanded", open);
-    if (open) { // tinggi menu mengikuti layar yang terlihat, sisanya bisa digulir
-      const vh = (window.visualViewport ? visualViewport.height : innerHeight), top = m.getBoundingClientRect().top;
-      m.style.maxHeight = Math.max(200, vh - Math.max(top, 0) - 16) + "px";
+    if (open) { // mobile: menu fixed di bawah topbar, berhenti di atas bar bawah, bisa digeser; desktop: tinggi mengikuti layar
+      const r = $("#tb-menu").getBoundingClientRect();
+      m.style.setProperty("--mtop", Math.round(r.bottom + 10) + "px");
+      if (innerWidth > 768) { const vh = (window.visualViewport ? visualViewport.height : innerHeight), top = m.getBoundingClientRect().top; m.style.maxHeight = Math.max(200, vh - Math.max(top, 0) - 16) + "px"; } else m.style.maxHeight = "";
+      m.scrollTop = 0;
     }
   }
   function renderMenu() {

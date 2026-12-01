@@ -1,4 +1,4 @@
-// store.js v1.2 — Store: kartu barang, detail, diskon, keranjang (localStorage), checkout ke DM Discord. Dipakai di store.html dan beranda (index.html).
+// store.js v1.3 (kode diskon di keranjang) / v1.2 — Store: kartu barang, detail, diskon, keranjang (localStorage), checkout ke DM Discord. Dipakai di store.html dan beranda (index.html).
 // Data dari tabel store_items (SQL: docs/supabase_v1.1.sql + docs/supabase_v1.2.sql untuk kolom discount_pct), diisi admin lewat panel admin > Store.
 // Tidak ada pembayaran otomatis: Checkout menyalin ringkasan pesanan lalu membuka DM Discord admin.
 (function () {
@@ -8,14 +8,16 @@
   // Discord tidak punya tautan DM lewat username. Isi DISCORD_ID dengan ID angka akun @kazu.alther
   // (Discord > Settings > Advanced > Developer Mode ON, lalu klik kanan profil > Copy User ID).
   // Kosong = membuka server Discord Kazu; pesanan tetap tersalin ke clipboard.
-  const DISCORD_USER = "@kazu.alther", DISCORD_ID = "1013407289044119613", DISCORD_FALLBACK = "https://discord.gg/WdCn2dzGGP";
+  const DISCORD_USER = "@kazu.alther", DISCORD_ID = "", DISCORD_FALLBACK = "https://discord.gg/WdCn2dzGGP";
   const IG = "https://www.instagram.com/kazu.png_";
   const KEY = "kv-cart";
   const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
   const rp = (n) => "Rp " + new Intl.NumberFormat("id-ID").format(n);
   const disc = (i) => (i.discount_pct > 0 && i.discount_pct < 100 && i.price > 0 ? i.discount_pct : 0);
   const fin = (i) => (i.price == null ? null : disc(i) ? Math.round((i.price * (100 - disc(i))) / 100) : i.price);
-  const S = { items: [], cat: "", err: "" };
+  const S = { items: [], cat: "", err: "", code: null };
+  try { S.code = JSON.parse(localStorage.getItem("kv-code") || "null"); } catch (e) {}
+  const setCode = (c) => { S.code = c; try { c ? localStorage.setItem("kv-code", JSON.stringify(c)) : localStorage.removeItem("kv-code"); } catch (e) {} };
 
   // ---- keranjang ----
   const getCart = () => { try { const c = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(c) ? c.filter((x) => x && x.id && x.q > 0) : []; } catch (e) { return []; } };
@@ -94,7 +96,7 @@
     const out = i.stock === 0, d = disc(i);
     const m = modal(
       `<button class="ibtn sm-x" data-x aria-label="Tutup"><span class="xx"></span></button>` +
-      `<div class="sm-im">${i.image_url ? `<img src="${esc(i.image_url)}" alt="${esc(i.name)}">` : `<span class="muted">Tanpa gambar</span>`}${d ? `<span class="si-off mono">-${d}%</span>` : ""}</div>` +
+      `<div class="sm-im${i.image_url ? "" : " noimg"}">${i.image_url ? `<img src="${esc(i.image_url)}" alt="${esc(i.name)}">` : `<span class="muted">Tanpa gambar</span>`}${d ? `<span class="si-off mono">-${d}%</span>` : ""}</div>` +
       `<div class="sm-b"><div class="pill-row">${i.category ? `<span class="pill mono">${esc(i.category)}</span>` : ""}${i.stock != null && i.stock > 0 ? `<span class="pill vio mono">Sisa ${i.stock}</span>` : ""}${out ? `<span class="pill pink mono">Habis</span>` : ""}</div>` +
       `<h2>${esc(i.name)}</h2><div class="sm-pr">${priceHtml(i)}${d ? `<span class="pill pink mono">Hemat ${rp(i.price - fin(i))}</span>` : ""}</div>` +
       `<p class="sm-d">${i.description ? esc(i.description) : "Belum ada deskripsi."}</p>` +
@@ -105,12 +107,13 @@
   function cartView() {
     const rows = cartRows();
     const known = rows.filter((r) => fin(r.it) != null), ask = rows.filter((r) => fin(r.it) == null);
-    const total = known.reduce((a, r) => a + fin(r.it) * r.q, 0), save = known.reduce((a, r) => a + (r.it.price - fin(r.it)) * r.q, 0);
+    const sub = known.reduce((a, r) => a + fin(r.it) * r.q, 0), cd = S.code && S.code.pct ? Math.round((sub * S.code.pct) / 100) : 0, total = sub - cd, save = known.reduce((a, r) => a + (r.it.price - fin(r.it)) * r.q, 0);
     const m = modal(
       `<button class="ibtn sm-x" data-x aria-label="Tutup"><span class="xx"></span></button><div class="sm-b"><h2>Keranjang</h2>` +
       (rows.length ? `<div class="ct-list">${rows.map((r) => `<div class="ct-i" data-id="${esc(r.it.id)}"><span class="ct-im"${r.it.image_url ? ` style="background-image:url('${esc(r.it.image_url)}')"` : ""}></span><div class="ct-t"><b>${esc(r.it.name)}</b><span>${fin(r.it) == null ? "Tanya harga" : fin(r.it) === 0 ? "Gratis" : (disc(r.it) ? `<s class="mono">${rp(r.it.price)}</s> ` : "") + rp(fin(r.it))}</span></div>` +
         `<div class="ct-q"><button class="ibtn" data-q="-1" aria-label="Kurangi">&minus;</button><b>${r.q}</b><button class="ibtn" data-q="1" aria-label="Tambah"${r.q >= maxQ(r.it) ? " disabled" : ""}>+</button></div></div>`).join("")}</div>` +
-        `<div class="ct-sum"><div><span>Total</span><b class="mono">${rp(total)}</b></div>${save ? `<div><span>Hemat</span><b class="mono">${rp(save)}</b></div>` : ""}${ask.length ? `<small class="muted">+ ${ask.length} barang tanya harga ke admin</small>` : ""}</div>` +
+        `<div class="ct-code">${S.code ? `<div class="ct-ok"><span>Kode <b class="mono">${esc(S.code.code)}</b> aktif (-${S.code.pct}%)</span><button class="btn ghost sm" id="cc-x">Hapus</button></div>` : `<div class="ct-cin"><input id="cc-in" maxlength="30" placeholder="Kode diskon" autocapitalize="characters" autocomplete="off"><button class="btn blue sm" id="cc-go">Pakai</button></div>`}<small class="muted" id="cc-m"></small></div>` +
+        `<div class="ct-sum">${cd ? `<div><span>Subtotal</span><b class="mono">${rp(sub)}</b></div><div><span>Kode ${esc(S.code.code)}</span><b class="mono">-${rp(cd)}</b></div>` : ""}<div><span>Total</span><b class="mono">${rp(total)}</b></div>${save ? `<div><span>Hemat</span><b class="mono">${rp(save)}</b></div>` : ""}${ask.length ? `<small class="muted">+ ${ask.length} barang tanya harga ke admin</small>` : ""}</div>` +
         `<button class="btn lime" id="ct-go"><span class="ico i-discord"></span>Checkout &bull; DM ADMIN</button><button class="btn ghost sm" id="ct-clr">Kosongkan keranjang</button>` +
         `<p class="muted ct-n">Checkout menyalin pesananmu lalu membuka Discord ${DISCORD_USER}. Tempel pesanan di DM. Belum ada pembayaran otomatis.</p>`
         : `<div class="card empty">Keranjang kosong. Pilih barang dulu.</div>`) + `</div>`, "cart");
@@ -118,12 +121,26 @@
       const id = b.closest(".ct-i").dataset.id, c = getCart(), r = c.find((x) => x.id === id), it = S.items.find((x) => x.id === id); if (!r || !it) return;
       r.q = Math.min(maxQ(it), r.q + +b.dataset.q); putCart(c.filter((x) => x.q > 0)); cartView();
     }));
+    const ccx = m.querySelector("#cc-x"); if (ccx) ccx.onclick = () => { setCode(null); cartView(); };
+    const ccg = m.querySelector("#cc-go"), cci = m.querySelector("#cc-in");
+    if (ccg) {
+      const apply = async () => {
+        const v = cci.value.trim(); if (!v) return; ccg.disabled = true; const msg = m.querySelector("#cc-m"); msg.textContent = "Memeriksa...";
+        const r = await sb.rpc("check_store_code", { p_code: v });
+        ccg.disabled = false;
+        if (r.error) { msg.textContent = /could not find the function|does not exist|schema cache/i.test(r.error.message || "") ? "Kode diskon belum aktif (admin perlu menjalankan docs/supabase_v1.3.sql)." : KV.err(r.error); return; }
+        if (!r.data) { msg.textContent = "Kode tidak valid atau sudah nonaktif."; return; }
+        setCode({ code: v.toUpperCase(), pct: r.data }); cartView();
+      };
+      ccg.onclick = apply; cci.onkeydown = (e) => e.key === "Enter" && apply();
+    }
     const clr = m.querySelector("#ct-clr"); if (clr) clr.onclick = () => { putCart([]); cartView(); };
     const go = m.querySelector("#ct-go"); if (go) go.onclick = () => checkout(rows, total, ask.length);
   }
   function checkout(rows, total, askN) {
+    const code = S.code && S.code.pct ? `\nKode diskon: ${S.code.code} (-${S.code.pct}%)` : "";
     const lines = rows.map((r, n) => `${n + 1}. ${r.it.name} x${r.q} - ${fin(r.it) == null ? "tanya harga" : rp(fin(r.it) * r.q)}`);
-    const txt = "Halo Kazu, aku mau pesan dari KazuVerse Store:\n" + lines.join("\n") + `\nTotal: ${rp(total)}${askN ? " + barang tanya harga" : ""}`;
+    const txt = "Halo Kazu, aku mau pesan dari KazuVerse Store:\n" + lines.join("\n") + `${code}\nTotal: ${rp(total)}${askN ? " + barang tanya harga" : ""}`;
     try { navigator.clipboard.writeText(txt).then(() => KV.toast("Pesanan disalin. Tempel di DM Discord " + DISCORD_USER), () => KV.toast("Salin pesanan manual, lalu DM " + DISCORD_USER)); } catch (e) { KV.toast("Salin pesanan manual, lalu DM " + DISCORD_USER); }
     window.open(DISCORD_ID ? "https://discord.com/users/" + DISCORD_ID : DISCORD_FALLBACK, "_blank", "noopener,noreferrer");
   }

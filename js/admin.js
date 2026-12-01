@@ -1,4 +1,4 @@
-// Panel admin v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Panel admin v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -7,7 +7,7 @@
   const RAR = [["C", "Common"], ["U", "Uncommon"], ["R", "Rare"], ["SR", "Super Rare"], ["UR", "Ultra Rare"], ["LGND", "Legendary"], ["MYTH", "Mythical"]];
   const MECH = [["swipe", "Swipe Pack"], ["spin", "Spin Wheel"], ["tap", "Tap Rush"], ["hold", "Hold Charge"], ["mix", "Campuran (semua mekanik)"]];
   const DROP = { C: 50, U: 25, R: 12, SR: 7, UR: 3.5, LGND: 2, MYTH: 0.5 };
-  let S = { tab: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", q: "", fset: "", frar: "" };
+  let S = { tab: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
   const dlg = $("#dlg");
 
   async function load() {
@@ -22,6 +22,8 @@
     S.sets = a.data; S.cards = b.data; S.packs = c.data;
     // Store: tabel dibuat lewat docs/supabase_v1.1.sql. Bila belum ada, tab lain tetap jalan.
     S.store = d.error ? [] : d.data; S.storeErr = d.error ? (/relation|does not exist|schema cache/i.test(d.error.message || "") ? "Tabel Store belum ada. Jalankan docs/supabase_v1.1.sql di Supabase SQL Editor." : KV.err(d.error)) : "";
+    const cq = await sb.from("store_codes").select("*").order("created_at", { ascending: false });
+    S.codes = cq.error ? [] : cq.data; S.codesErr = cq.error ? (/relation|does not exist|schema cache/i.test(cq.error.message || "") ? "Tabel kode diskon belum ada. Jalankan docs/supabase_v1.3.sql di Supabase SQL Editor." : KV.err(cq.error)) : "";
     render();
   }
   const setName = (id) => (S.sets.find((s) => s.id === id) || {}).name || "Tanpa set";
@@ -84,13 +86,20 @@
       $("#add").onclick = () => setForm();
       el.querySelectorAll("[data-eset]").forEach((b) => (b.onclick = () => setForm(S.sets.find((s) => s.id === b.dataset.eset))));
       el.querySelectorAll("[data-pid]").forEach((b) => (b.onclick = () => packForm(S.packs.find((p) => p.id === b.dataset.pid))));
+    } else if (S.tab === "store" && S.sub === "codes") {
+      el.innerHTML = subSeg() + `<div class="sec-h"><h2>Kode Diskon</h2><span class="cap">${S.codes.length}</span></div><div class="tb2"><button class="btn lime sm" id="add"${S.codesErr ? " disabled" : ""}>Tambah kode</button></div>` +
+        (S.codesErr ? `<div class="card empty">${esc(S.codesErr)}</div>` : S.codes.length
+          ? `<div class="kmini" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${S.codes.map((c) => `<button class="pk-chip" data-cid="${c.id}" style="text-align:left;font:inherit;color:inherit;cursor:pointer${c.is_active ? "" : ";opacity:.5"}"><div class="grow"><b class="mono">${esc(c.code)}</b><small class="muted">-${c.discount_pct}%${c.is_active ? "" : " · nonaktif"}</small></div></button>`).join("")}</div>`
+          : `<div class="card empty">Belum ada kode diskon.</div>`);
+      bindSub(el); $("#add").onclick = () => codeForm();
+      el.querySelectorAll("[data-cid]").forEach((b) => (b.onclick = () => codeForm(S.codes.find((x) => x.id === b.dataset.cid))));
     } else if (S.tab === "store") {
       const rp = (n) => "Rp " + new Intl.NumberFormat("id-ID").format(n);
-      el.innerHTML = `<div class="sec-h"><h2>Store</h2><span class="cap">${S.store.length}</span></div><div class="tb2"><button class="btn lime sm" id="add"${S.storeErr ? " disabled" : ""}>Tambah barang</button></div>` +
+      el.innerHTML = subSeg() + `<div class="sec-h"><h2>Store</h2><span class="cap">${S.store.length}</span></div><div class="tb2"><button class="btn lime sm" id="add"${S.storeErr ? " disabled" : ""}>Tambah barang</button></div>` +
         (S.storeErr ? `<div class="card empty">${esc(S.storeErr)}</div>` : S.store.length
           ? `<div class="acards sq">${S.store.map((i) => `<button class="ac${i.is_active ? "" : " off"}" data-sid="${i.id}"><span class="im">${i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy">` : "Tanpa gambar"}</span><span class="nm"><b>${esc(i.name)}</b></span><span class="mt"><small>${i.price == null ? "Tanya harga" : i.price === 0 ? "Gratis" : i.discount_pct ? rp(Math.round((i.price * (100 - i.discount_pct)) / 100)) + " (-" + i.discount_pct + "%)" : rp(i.price)}${i.stock == null ? "" : " · stok " + i.stock}${i.is_active ? "" : " · nonaktif"}</small></span></button>`).join("")}</div>`
           : `<div class="card empty">Belum ada barang. Tambahkan barang yang dijual di Store.</div>`);
-      $("#add").onclick = () => storeForm();
+      bindSub(el); $("#add").onclick = () => storeForm();
       el.querySelectorAll("[data-sid]").forEach((b) => (b.onclick = () => storeForm(S.store.find((x) => x.id === b.dataset.sid))));
     } else {
       const gs = groups((sid) => S.packs.some((p) => (p.set_id || "") === sid)).filter((g) => g.id !== "" || S.packs.some((p) => !p.set_id));
@@ -255,6 +264,26 @@
           if (r.error) throw r.error; KV.audit(isNew ? "pack.create" : "pack.update", row.name);
         },
         del: isNew ? null : async () => { const r = await sb.from("packs").delete().eq("id", p.id); if (r.error) throw r.error; KV.audit("pack.delete", p.name); },
+      });
+  }
+
+  // ---- v1.3: kode diskon (tabel store_codes) ----
+  const subSeg = () => `<div class="seg" id="ssub" style="margin-bottom:.8rem"><button data-s="items" class="${S.sub === "items" ? "on" : ""}">Barang</button><button data-s="codes" class="${S.sub === "codes" ? "on" : ""}">Kode Diskon</button></div>`;
+  const bindSub = (el) => el.querySelectorAll("#ssub button").forEach((b) => (b.onclick = () => { S.sub = b.dataset.s; render(); }));
+  function codeForm(c) {
+    const isNew = !c;
+    open(isNew ? "Tambah kode diskon" : "Edit kode diskon",
+      fld("Kode", `<input id="cc" required maxlength="30" autocapitalize="characters" placeholder="Contoh: KAZU50" value="${esc(c && c.code)}">`, "cc") +
+      fld("Diskon % (1-99, dihitung dari total keranjang)", `<input id="cp" type="number" min="1" max="99" step="1" inputmode="numeric" value="${c ? c.discount_pct : ""}">`, "cp") + sw("ca", c ? c.is_active : true, "Kode aktif"),
+      {
+        save: async () => {
+          const code = $("#cc").value.trim().toUpperCase().replace(/\s+/g, ""), pct = Math.floor(+$("#cp").value);
+          if (!code) throw new Error("Kode wajib diisi"); if (!(pct >= 1 && pct <= 99)) throw new Error("Diskon harus 1-99");
+          const row = { code, discount_pct: pct, is_active: $("#ca").checked };
+          const r = isNew ? await sb.from("store_codes").insert(row) : await sb.from("store_codes").update(row).eq("id", c.id);
+          if (r.error) throw /duplicate|unique/i.test(r.error.message || "") ? new Error("Kode itu sudah ada") : r.error; KV.audit(isNew ? "code.create" : "code.update", code);
+        },
+        del: isNew ? null : async () => { const r = await sb.from("store_codes").delete().eq("id", c.id); if (r.error) throw r.error; KV.audit("code.delete", c.code); },
       });
   }
 
