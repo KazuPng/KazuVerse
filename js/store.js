@@ -112,7 +112,7 @@
       `<button class="ibtn sm-x" data-x aria-label="Tutup"><span class="xx"></span></button><div class="sm-b"><h2>Keranjang</h2>` +
       (rows.length ? `<div class="ct-list">${rows.map((r) => `<div class="ct-i" data-id="${esc(r.it.id)}"><span class="ct-im"${r.it.image_url ? ` style="background-image:url('${esc(r.it.image_url)}')"` : ""}></span><div class="ct-t"><b>${esc(r.it.name)}</b><span>${fin(r.it) == null ? "Tanya harga" : fin(r.it) === 0 ? "Gratis" : (disc(r.it) ? `<s class="mono">${rp(r.it.price)}</s> ` : "") + rp(fin(r.it))}</span></div>` +
         `<div class="ct-q"><button class="ibtn" data-q="-1" aria-label="Kurangi">&minus;</button><b>${r.q}</b><button class="ibtn" data-q="1" aria-label="Tambah"${r.q >= maxQ(r.it) ? " disabled" : ""}>+</button></div></div>`).join("")}</div>` +
-        `<div class="ct-code">${S.code ? `<div class="ct-ok"><span>Kode <b class="mono">${esc(S.code.code)}</b> aktif (-${S.code.pct}%)</span><button class="btn ghost sm" id="cc-x">Hapus</button></div>` : `<div class="ct-cin"><input id="cc-in" maxlength="30" placeholder="Kode diskon" autocapitalize="characters" autocomplete="off"><button class="btn blue sm" id="cc-go">Pakai</button></div>`}<small class="muted" id="cc-m">${S.code && S.code.stack === false && elig < sub ? "Kode ini tidak berlaku untuk barang yang sudah diskon." : ""}</small></div>` +
+        `<div class="ct-code">${S.code ? `<div class="ct-ok"><span>Kode <b class="mono">${esc(S.code.code)}</b> aktif (-${S.code.pct}%)</span><button class="btn ghost sm" id="cc-x">Hapus</button></div>` : `<div class="ct-cin"><input id="cc-in" name="kode" type="text" inputmode="text" enterkeyhint="done" maxlength="30" placeholder="Kode diskon" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn blue sm" id="cc-go">Pakai</button></div>`}<small class="muted" id="cc-m">${S.code && S.code.stack === false && elig < sub ? "Kode ini tidak berlaku untuk barang yang sudah diskon." : ""}</small></div>` +
         `<div class="ct-sum">${cd ? `<div><span>Subtotal</span><b class="mono">${rp(sub)}</b></div><div><span>Kode ${esc(S.code.code)}</span><b class="mono">-${rp(cd)}</b></div>` : ""}<div><span>Total</span><b class="mono">${rp(total)}</b></div>${save ? `<div><span>Total hemat</span><b class="mono">${rp(save)}</b></div>` : ""}${ask.length ? `<small class="muted">+ ${ask.length} barang tanya harga ke admin</small>` : ""}</div>` +
         `<button class="btn lime" id="ct-go"><span class="ico i-discord"></span>Checkout &bull; DM ADMIN</button><button class="btn ghost sm" id="ct-clr">Kosongkan keranjang</button>` +
         `<p class="muted ct-n">Checkout menyalin pesananmu lalu membuka Discord ${DISCORD_USER}. Tempel pesanan di DM. Belum ada pembayaran otomatis.</p>`
@@ -133,7 +133,11 @@
         if (!d || !d.pct) { msg.textContent = "Kode tidak valid atau sudah nonaktif."; return; }
         setCode({ code: v.toUpperCase(), pct: d.pct, stack: d.stack !== false }); cartView();
       };
-      ccg.onclick = apply; cci.onkeydown = (e) => e.key === "Enter" && apply();
+      ccg.onclick = apply;
+      // keyboard fisik/Bluetooth: fokus eksplisit, tahan event tombol agar tidak dicegat handler lain, huruf besar lewat JS
+      ["keydown", "keyup", "keypress"].forEach((t) => cci.addEventListener(t, (e) => { e.stopPropagation(); if (t === "keydown" && e.key === "Enter") { e.preventDefault(); apply(); } }));
+      cci.addEventListener("input", () => { const a = cci.selectionStart, u = cci.value.toUpperCase(); if (u !== cci.value) { cci.value = u; try { cci.setSelectionRange(a, a); } catch (er) {} } });
+      ["pointerdown", "click"].forEach((t) => cci.addEventListener(t, (e) => { e.stopPropagation(); if (document.activeElement !== cci) cci.focus(); }));
     }
     const clr = m.querySelector("#ct-clr"); if (clr) clr.onclick = () => { putCart([]); cartView(); };
     const go = m.querySelector("#ct-go"); if (go) go.onclick = () => checkout(rows, total, ask.length);
