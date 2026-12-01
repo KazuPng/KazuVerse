@@ -727,3 +727,65 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:reduce){.gk .gloss,.cd-sh,.ic-gloss,.gx-bg::after,.gx-spark,.gring.enter .gk,.gx-scene{animation:none!important}}
 .ins-desc{margin:0}
 .ins.first .ins-info,.ins.first .ins-a,.ins.first .ov-x{animation:popin .4s .3s cubic-bezier(.3,1.4,.5,1) both}
+
+/* ===== v1.1: binder (tag bawah + stroke rarity), ruang gacha gelap berfoil, kapsul kaca, pack flex ===== */
+.bs .rar,.bs-q{display:none}
+.bs-tags{display:flex;flex-wrap:wrap;gap:.25rem;justify-content:center}
+.bs-tg{padding:0 .5rem;font:800 .66rem/1.5 var(--font-mono);color:#111;white-space:nowrap;background:#fff;border:2px solid #111;border-radius:99px}
+.bs-tg.q{background:var(--violet)}
+.bs-tg.ser,.pill.ser,.gx .pill.ser,.ov .pill.ser{color:#c1121f;background:#fff;border-color:#c1121f;letter-spacing:.03em}
+.bs.miss .bs-tg.ser{opacity:.6}
+.bs-tg.r-C{background:#d6d6d6}.bs-tg.r-U{background:#7EE8B5}.bs-tg.r-R{background:#7CC6FE}.bs-tg.r-SR{background:#B69CFF}.bs-tg.r-UR{background:#FF8FB1}.bs-tg.r-LGND{background:#FFD93D}.bs-tg.r-MYTH{background:#111;color:#9BFF00}
+/* C: tanpa efek. U-SR: stroke warna + glow. UR-MYTH: stroke gradien beranimasi */
+.bs.own[data-r="U"]{border-color:#2fae82;box-shadow:0 3px 0 #2fae82}
+.bs.own[data-r="R"]{border-color:#3b6fe8;box-shadow:0 3px 0 #3b6fe8,0 0 12px rgba(59,111,232,.55)}
+.bs.own[data-r="SR"]{border-color:#8a5cff;box-shadow:0 3px 0 #8a5cff,0 0 16px rgba(138,92,255,.7)}
+.bs.own[data-r="UR"],.bs.own[data-r="LGND"],.bs.own[data-r="MYTH"]{border-color:transparent}
+.bs.own[data-r="UR"]{--rb:linear-gradient(115deg,#ff3d77,#ff9a3d,#ff3d77,#ffd0e0,#ff3d77);box-shadow:0 0 18px rgba(255,80,120,.7)}
+.bs.own[data-r="LGND"]{--rb:linear-gradient(115deg,#a86a00,#ffe27a,#ffb300,#fff6c8,#a86a00);box-shadow:0 0 20px rgba(255,190,30,.75)}
+.bs.own[data-r="MYTH"]{--rb:linear-gradient(115deg,#ff3df2,#3dd9ff,#9bff00,#ffe83d,#ff3df2);box-shadow:0 0 22px rgba(120,255,200,.7),0 0 38px rgba(255,61,242,.4)}
+.bs.own[data-r="UR"]::before,.bs.own[data-r="LGND"]::before,.bs.own[data-r="MYTH"]::before{content:"";position:absolute;inset:-4px;padding:4px;border-radius:14px;pointer-events:none;background:var(--rb);background-size:300% 100%;animation:rbs 3s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+@keyframes rbs{to{background-position:300% 0}}
+
+/* latar foil gelap (dipakai ruang gacha + panel pilih pack): lapisan besar digerakkan lewat transform */
+.gx-bg{background:radial-gradient(120% 90% at 50% 34%,#24135f,#0a0618 60%,#04030c)}
+.gx-bg::before,.dr-panel::before{content:"";position:absolute;inset:-30%;pointer-events:none;mix-blend-mode:normal;opacity:.42;will-change:transform;animation:foilmv 16s ease-in-out infinite alternate;
+  background:url(../assets/noise.png) 0 0/120px,repeating-linear-gradient(118deg,rgba(255,255,255,0) 0 26px,rgba(255,255,255,.1) 32px,rgba(255,255,255,0) 40px 64px),linear-gradient(118deg,#3a1d9e,#0e7f9c 22%,#b58a1c 40%,#a3239a 58%,#0e7f9c 78%,#3a1d9e)}
+@keyframes foilmv{from{transform:translate3d(-6%,-3%,0) rotate(0)}to{transform:translate3d(6%,3%,0) rotate(6deg)}}
+.gx-bg::after{background:linear-gradient(105deg,transparent,rgba(255,226,150,.34),rgba(150,230,255,.18),transparent)}
+.gx-spark{opacity:.3}
+.gx-tint{background:radial-gradient(circle at 50% 45%,var(--c1),transparent 55%),radial-gradient(circle at 50% 50%,var(--c2),transparent 75%)}
+.gx.rv .gx-tint{opacity:.6}
+.gx-floor{background:radial-gradient(ellipse,rgba(170,140,255,.6),transparent 70%)}
+.dr-panel{background:radial-gradient(120% 80% at 50% 30%,#2a1670,#0b0720 62%,#05040d)}
+.dr-panel::before{opacity:.4}
+.pcar::before{content:"";position:absolute;left:18%;right:18%;bottom:1.2rem;height:2rem;border-radius:50%;background:radial-gradient(ellipse,rgba(160,130,255,.55),transparent 70%);pointer-events:none}
+
+/* kapsul kaca: carousel pilih pack + permukaan pack di lingkaran */
+.pi .caps{position:absolute;inset:-6% -16%;z-index:6;pointer-events:none;border-radius:42%/28%;border:2px solid rgba(255,255,255,.5);
+  background:linear-gradient(128deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 26%,transparent 46%,transparent 72%,rgba(150,190,255,.2)),radial-gradient(90% 40% at 50% 0,rgba(255,255,255,.22),transparent 70%);
+  box-shadow:inset 0 0 26px rgba(255,255,255,.3),inset 0 -22px 34px rgba(110,140,255,.3),0 0 40px rgba(140,110,255,.35)}
+.pi .caps::after{content:"";position:absolute;left:9%;top:8%;width:16%;height:46%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));transform:rotate(14deg)}
+.gk .glass{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(125deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 22%,transparent 40%,transparent 70%,rgba(160,200,255,.18)),radial-gradient(120% 60% at 50% 0,rgba(255,255,255,.25),transparent 60%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 22px rgba(255,255,255,.28),inset 0 -14px 24px rgba(90,120,255,.28)}
+
+/* pack flex: kelenturan dari fisika JS (--sk, --tw); pack di carousel bernapas pelan */
+.gk-f,.gk-b{border-radius:12px;transform:skewY(var(--sk,0deg))}
+.gk-b{transform:rotateY(180deg) skewY(var(--sk,0deg))}
+.gk .crimp{left:-8%;right:-8%}.gk .crimp.t{translate:var(--tw,0px)}.gk .crimp.b{translate:calc(var(--tw,0px)*-1)}
+.gk-i{transition:none}
+.pi.c .pl{transform-origin:50% 100%;animation:pkflex 3.6s ease-in-out infinite}
+@keyframes pkflex{0%,100%{transform:skewY(0) scaleX(1)}50%{transform:skewY(-1.8deg) scaleX(.985)}}
+
+/* masuk/keluar ring tanpa opacity: opacity memaksa 3D jadi datar sesaat (penyebab patah) */
+.gring.enter{animation:ringin3 1.2s cubic-bezier(.16,1,.3,1) both}
+@keyframes ringin3{from{transform:translateZ(calc(var(--R)*-1)) rotateY(-220deg) scale(.6)}to{transform:translateZ(calc(var(--R)*-1)) rotateY(calc(var(--ang,0)*1deg)) scale(1)}}
+.gring.enter .gk{animation:gkin3 1s cubic-bezier(.2,1.25,.35,1) both;animation-delay:calc(var(--i)*40ms)}
+@keyframes gkin3{from{transform:rotateY(calc(var(--i)*36deg)) translateZ(calc(var(--R)*.25)) scale(.5)}to{transform:rotateY(calc(var(--i)*36deg)) translateZ(var(--R)) scale(1)}}
+.gring.out{opacity:1;scale:.25;visibility:hidden;transition:scale .6s ease-in,visibility 0s .6s}
+.gx-scene{animation:scenein3 .9s cubic-bezier(.2,1,.3,1) both}@keyframes scenein3{from{transform:translateY(26px)}}
+
+/* kartu terbuka: lebih ke tengah */
+.gx-deck{--ch:min(54vh,calc(86vw*1610/1050));--ch:min(54dvh,calc(86vw*1610/1050))}
+@media (prefers-reduced-motion:reduce){.gx-bg::before,.dr-panel::before,.pi.c .pl,.bs.own::before,.gring.enter{animation:none!important}}
