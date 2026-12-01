@@ -1,12 +1,12 @@
-// v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
+// v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.4", EMAIL = "kazuverse.support@gmail.com";
+  const VERSION = "v1.5", EMAIL = "kazuverse.support@gmail.com";
   ["art", "sfx", "clock", "tokens", "notif"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
-    ["store.html", "cart", "Store", "Keranjang barang dari Kazu"], ["portal.html", "portal", "Portal", "Situs Kazu lainnya dan donasi"],
-    ["community.html", "compass", "Community", "Kanal komunitas"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
+    ["store.html", "cart", "Store", "Keranjang barang dari Kazu"], ["pricing.html", "dollar", "Pricing", "Paket tier dan harga"], ["portal.html", "portal", "Portal", "Situs Kazu lainnya dan donasi"],
+    ["community.html", "compass", "Community", "Kanal komunitas"], ["information.html", "book", "Information", "Informasi tentang KazuVerse"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
   ];
   // URL bersih: / (beranda; /home dialihkan ke /), /games, /about, dst. tanpa .html. Di dalam kode, halaman tetap dikenal lewat nama berkas.
   const rawPage = (location.pathname.split("/").pop() || "home").replace(/\.html$/, "");
@@ -38,6 +38,8 @@
     "tools.html": [["Remove BG", "tools"], ["Pose Prompt", "tools"]],
     "portal.html": [["Situs Kazu lainnya", "portal"], ["Donate us", "portal#donate"]],
     "community.html": social.map(([, n, , u]) => [n, u, 1]),
+    "information.html": [["Tentang situs", "information#tentang"], ["Fitur", "information#fitur"], ["Tier Info", "information#tier"], ["Cara main", "information#main"], ["Store dan pesanan", "information#store"], ["FAQ", "information#faq"], ["Bantuan", "information#bantuan"]],
+    "pricing.html": [["Member", "pricing#member"], ["Premium", "pricing#premium"], ["Legend", "pricing#legend"]],
     "about.html": [["Nilai kami", "about#nilai"], ["Pembuat", "about#pembuat"], ["Roadmap", "about#roadmap"], ["Changelog", "about#changelog"], ["Kontak", "about#kontak"], ["Syarat Layanan", "terms"], ["Kebijakan Privasi", "privacy"]],
     "settings.html": [["Profil", "settings#profil"], ["Tampilan", "settings#tampilan"], ["Akun", "settings#akun"]],
   };
@@ -136,7 +138,7 @@
       `<h4>Tampilan menu</h4>` + sideBtn("full", "Sidebar penuh") + sideBtn("rail", "Sidebar ikon") + sideBtn("hidden", "Sembunyikan sidebar") +
       `<h4>Navigasi</h4><div class="mi-grid">` + nav.map(([h, i, l]) => `<a class="mi${navPage === h ? " on" : ""}" href="${cu(h)}">${ico(i)}${l}</a>`).join("") +
       (window.KV && KV.isOwner(u, p) ? `<a class="mi${page === "admin.html" ? " on" : ""}" href="admin">${ico("admin")}Admin</a>` : "") + `</div>` +
-      (page === "index.html" && (ls.getItem("kv-news") === "hidden" || ls.getItem("kv-store") === "hidden") ? `<h4>Beranda</h4>` + (ls.getItem("kv-news") === "hidden" ? `<button class="mi" data-news>Tampilkan Kabar</button>` : "") + (ls.getItem("kv-store") === "hidden" ? `<button class="mi" data-store>Tampilkan Store</button>` : "") : "") +
+      (page === "index.html" && ls.getItem("kv-news") === "hidden" ? `<h4>Beranda</h4>` + (ls.getItem("kv-news") === "hidden" ? `<button class="mi" data-news>Tampilkan Kabar</button>` : "") : "") +
       `<h4>Akun</h4>` + (u
         ? `<a class="mi" href="settings">${ico("user")}Profil</a><button class="mi" data-out>${ico("out")}Keluar</button>`
         : `<a class="mi" href="login">${ico("user")}Masuk / Daftar</a>`);
@@ -144,7 +146,6 @@
       set("kv-side", b.dataset.side); root.setAttribute("data-side", b.dataset.side); renderMenu();
     }));
     const nb = m.querySelector("[data-news]"); if (nb) nb.onclick = () => { set("kv-news", "open"); location.reload(); };
-    const sb2 = m.querySelector("[data-store]"); if (sb2) sb2.onclick = () => { set("kv-store", "open"); location.reload(); };
     const o = m.querySelector("[data-out]"); if (o) o.onclick = () => KV.signOut();
   }
 
