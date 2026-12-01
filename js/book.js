@@ -1,4 +1,4 @@
-// book.js v1.0 (6 kartu per halaman, kartu dicabut dari binder untuk inspect, kapsul, desain belakang per set) — v0.8: Binder per akun: halaman slot, siluet kartu yang belum dimiliki, inspect 3D, sort/filter.
+// book.js v1.1 (tag rarity/jumlah di bawah, stroke per rarity, nomor produksi 001/005) — v1.0 (6 kartu per halaman, kartu dicabut dari binder untuk inspect, kapsul, desain belakang per set) — v0.8: Binder per akun: halaman slot, siluet kartu yang belum dimiliki, inspect 3D, sort/filter.
 (function () {
   const root = document.getElementById("book");
   if (!root) return;
@@ -17,8 +17,14 @@
     ]);
     const err = c.error || s.error || u.error;
     if (err) { root.innerHTML = `<div class="card empty">${esc(KV.err(err))}</div>`; return; }
-    S.cards = c.data; S.sets = s.data; S.own = new Map(u.data.map((r) => [r.card_id, r]));
+    S.cards = c.data; S.sets = s.data; serials(); S.own = new Map(u.data.map((r) => [r.card_id, r]));
     render();
+  }
+  // nomor produksi: urutan kartu di dalam set / jumlah kartu set (001/005)
+  const g3 = (n) => String(n).padStart(3, "0");
+  function serials() {
+    const grp = new Map(); S.cards.forEach((c) => { const k = c.set_id || ""; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(c); });
+    S.ser = new Map(); grp.forEach((g) => { g.sort((a, b) => a.number - b.number); g.forEach((c, i) => S.ser.set(c.id, g3(i + 1) + "/" + g3(g.length))); });
   }
   const setOf = (id) => S.sets.find((x) => x.id === id);
   const setIdx = (id) => { const i = S.sets.findIndex((x) => x.id === id); return i < 0 ? 999 : i; };
@@ -63,8 +69,8 @@
   function slot(c) {
     const o = S.own.get(c.id), n = String(c.number).padStart(3, "0");
     return o
-      ? `<button class="bs own" data-id="${c.id}" aria-label="${esc(c.name)}"><span class="bs-im" style="background-image:url('${esc(c.image_url)}')"></span><span class="bs-t"><b>#${n}</b> ${esc(c.name)}</span><span class="rar r-${c.rarity}">${c.rarity}</span>${o.quantity > 1 ? `<span class="bs-q">x${o.quantity}</span>` : ""}</button>`
-      : `<button class="bs miss" data-id="${c.id}" aria-label="Kartu ${n} belum dimiliki"><span class="bs-im sil" style="background-image:url('${esc(c.image_url)}')"></span><span class="bs-t">#${n} ???</span></button>`;
+      ? `<button class="bs own" data-id="${c.id}" data-r="${c.rarity}" aria-label="${esc(c.name)}"><span class="bs-im" style="background-image:url('${esc(c.image_url)}')"></span><span class="bs-t"><b>#${n}</b> ${esc(c.name)}</span><span class="bs-tags"><span class="bs-tg r-${c.rarity}">${c.rarity}</span><span class="bs-tg ser">${S.ser.get(c.id)}</span>${o.quantity > 1 ? `<span class="bs-tg q">x${o.quantity}</span>` : ""}</span></button>`
+      : `<button class="bs miss" data-id="${c.id}" aria-label="Kartu ${n} belum dimiliki"><span class="bs-im sil" style="background-image:url('${esc(c.image_url)}')"></span><span class="bs-t">#${n} ???</span><span class="bs-tags"><span class="bs-tg ser">${S.ser.get(c.id)}</span></span></button>`;
   }
   function renderPage(dir) {
     compute();
@@ -110,7 +116,7 @@
         `<div class="icf back${bk ? " hb" : ""}"${bk ? ` style="--back:url('${esc(bk)}')"` : ""}>${bk ? "" : `<img src="assets/logo.png" alt="">`}<i class="ic-gloss"></i></div></div><i class="ins-shadow"></i></div>` +
         `<button class="ibtn ins-a r" aria-label="Berikutnya"><span class="ico i-arrow"></span></button></div>` +
         `<div class="ins-info"><div class="pill-row"><h3 class="pill big ell">${o ? esc(c.name) : "Belum dimiliki"}</h3><span class="pill mono r-${c.rarity}">${c.rarity}</span></div>` +
-        `<div class="pill-row"><span class="pill mono">#${n}</span><span class="pill blue">${esc(set ? set.name : "Tanpa set")}</span><span class="pill ghost">${RN[c.rarity]}</span>${o ? `<span class="pill lime mono">Dimiliki x${o.quantity}</span>` : ""}</div>` +
+        `<div class="pill-row"><span class="pill mono">#${n}</span><span class="pill mono ser">${S.ser.get(c.id)}</span><span class="pill blue">${esc(set ? set.name : "Tanpa set")}</span><span class="pill ghost">${RN[c.rarity]}</span>${o ? `<span class="pill lime mono">Dimiliki x${o.quantity}</span>` : ""}</div>` +
         (o ? `<p class="ins-desc">${esc(c.description || "Belum ada deskripsi.")}</p><div class="pill-row"><span class="pill ghost">Pertama didapat ${new Date(o.first_obtained_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span></div>` : `<p class="ins-desc">Buka pack untuk mendapatkan kartu ini.</p>`) +
         `<span class="pill ghost mono">Seret untuk memutar · ketuk 2x untuk reset</span></div>`;
       $(".ov-x", ov).onclick = close; $(".ins-a.l", ov).onclick = () => nav(-1); $(".ins-a.r", ov).onclick = () => nav(1);

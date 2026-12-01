@@ -1,4 +1,4 @@
-// draw.js v1.0 (lebih ringan, panel + kapsul, gloss bergerak, desain belakang kartu per set) — v0.9: Gacha ala video referensi:
+// draw.js v1.1 (tanpa tombol di ruang gacha: geser/scroll = putar, geser atas-bawah = balik pack, ketuk = pilih; pack flex berpegas; nomor produksi 001/005) — v1.0 (lebih ringan, panel + kapsul, gloss bergerak, desain belakang kartu per set) — v0.9: Gacha ala video referensi:
 // pilih pack -> Draw 1x / Draw max -> pack bounce -> ruang glossy metalik -> pack melingkar 3D (putar, inspect depan/belakang)
 // -> pilih pack -> garis sobekan warna-warni -> bungkus jatuh -> kartu keluar (ketuk / geser atas = berikutnya, geser kiri-kanan = lihat belakang).
 // Peluang drop tetap ditentukan di SERVER (RPC open_packs / open_pack). Sisa draw & login harian ada di tombol token (tokens.js).
@@ -14,13 +14,16 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? Math.min(ms, 60) : ms));
   const total = () => (window.KVDraw ? KVDraw.total : 0);
   const label = () => (window.KVDraw ? KVDraw.label : "0");
-  let S = { packs: [], sets: [], cur: 0, busy: false, last: 1, cardSet: new Map(), cardSetN: new Map() }, started = false;
+  let S = { packs: [], sets: [], cur: 0, busy: false, last: 1, cardSet: new Map(), cardSetN: new Map(), ser: new Map(), serN: new Map() }, started = false;
 
   // ---------- data ----------
   async function load() {
-    const [pk, se, cs] = await Promise.all([sb.from("packs").select("*").eq("is_active", true).order("created_at"), sb.from("sets").select("*").eq("is_active", true), sb.from("cards").select("id,number,set_id")]);
+    const [pk, se, cs] = await Promise.all([sb.from("packs").select("*").eq("is_active", true).order("created_at"), sb.from("sets").select("*").eq("is_active", true), sb.from("cards").select("id,number,set_id").eq("is_active", true)]);
     if (pk.error) { root.innerHTML = `<div class="card empty">${esc(KV.err(pk.error))}</div>`; return; }
     S.packs = pk.data || []; S.sets = se.data || []; (cs.data || []).forEach((c) => { S.cardSet.set(c.id, c.set_id); S.cardSetN.set(c.number, c.set_id); }); S.cur = Math.min(S.cur, Math.max(0, S.packs.length - 1));
+    // nomor produksi: urutan kartu di dalam set / jumlah kartu set (001/005)
+    const g3 = (n) => String(n).padStart(3, "0"), grp = new Map(); (cs.data || []).forEach((c) => { const k = c.set_id || ""; if (!grp.has(k)) grp.set(k, []); grp.get(k).push(c); });
+    grp.forEach((g) => { g.sort((a, b) => a.number - b.number); g.forEach((c, i) => { const v = g3(i + 1) + "/" + g3(g.length); S.ser.set(c.id, v); S.serN.set(c.number, v); }); });
     // rasio asli desain bungkus supaya bentuk pack tidak penyok
     await Promise.all(S.packs.map((p) => new Promise((ok) => { if (!p.wrapper_url) return ok(); const im = new Image(); im.onload = () => { p._ar = im.naturalWidth / im.naturalHeight; ok(); }; im.onerror = ok; im.src = p.wrapper_url; })));
     window.KVDraw && !KVDraw.state && KVDraw.refresh();
@@ -52,7 +55,7 @@
     if (!S.packs.length) { root.innerHTML = `<div class="card empty">Belum ada pack aktif.</div>`; return; }
     root.innerHTML = `<div class="dr-panel">` +
       `<div class="dr-bar"><span class="cap">${S.packs.length} pack</span><button class="btn ghost sm" id="dr-tk"><span class="ico i-token"></span><span id="dr-n">Draw: ${label()}</span></button></div>` +
-      `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}</div>`).join("")}<div class="pfloor"></div></div>` +
+      `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}<i class="caps"></i></div>`).join("")}</div>` +
       `<div class="pnav"><button class="ibtn" id="pv" aria-label="Pack sebelumnya"><span class="ico i-arrow r180"></span></button><div class="pinfo" id="pinfo"></div><button class="ibtn" id="nx" aria-label="Pack berikutnya"><span class="ico i-arrow"></span></button></div>` +
       `<div class="row dr-go" style="justify-content:center"><button class="btn lime" id="d1"></button><button class="btn blue" id="dn"></button></div></div>`;
     const car = $("#car"), items = [...car.querySelectorAll(".pi")];
@@ -126,38 +129,65 @@
       const vw = () => innerWidth, vh = () => innerHeight;
       const many = lists.length > 1;
 
-      // 4-5. ruang glossy + pack melingkar 3D
+      // 4-5. ruang gelap berfoil + pack melingkar 3D. Tanpa tombol: geser/scroll = putar, geser atas-bawah = balik pack, ketuk pack = pilih.
       async function ringPhase() {
-        const N = 10, STEP = 360 / N, a = ar(p);
-        let pw = Math.min(vw() * 0.36, vh() * 0.44 * a, 260), R = pw * 1.85, ang = 0, flipped = false, resolve; const picked = new Promise((r) => (resolve = r));
+        const N = 10, STEP = 360 / N, a = ar(p), clamp = (v, m) => Math.max(-m, Math.min(m, v));
+        const pw = Math.min(vw() * 0.36, vh() * 0.44 * a, 260), R = pw * 1.85;
+        let resolve; const picked = new Promise((r) => (resolve = r));
         const art = p.wrapper_url ? `style="background-image:url('${esc(p.wrapper_url)}')"` : "";
-        const gk = (i) => `<div class="gk" data-i="${i}" style="--i:${i}"><div class="gk-i"><div class="gk-f${p.wrapper_url ? "" : " fb"}" ${art}>${p.wrapper_url ? "" : `<img src="assets/logo.png" alt=""><b>${esc(p.name)}</b>`}<i class="gloss"></i></div><div class="gk-b"><img src="assets/logo.png" alt=""><i class="gloss"></i></div></div></div>`;
-        main.innerHTML = `<div class="gx-scene" style="--pw:${pw}px;--ph:${pw / a}px;--R:${R}px"><div class="gring enter" id="ring" style="--ang:0">${Array.from({ length: N }, (_, i) => gk(i)).join("")}</div><div class="gx-floor"></div></div>`;
-        bar.innerHTML = `<button class="ibtn" id="gl" aria-label="Putar kiri"><span class="ico i-arrow r180"></span></button><button class="btn lime" id="gp">Pilih pack ini</button><button class="btn" id="gf">Putar pack</button><button class="ibtn" id="gr" aria-label="Putar kanan"><span class="ico i-arrow"></span></button>`;
-        hint(many ? `Putar & pilih satu pack. Kamu membuka ${lists.length} pack sekaligus.` : "Putar lingkaran untuk memilih pack yang menurutmu bagus."); sfx("packfly", 1, 0.9);
-        const ring = q("#ring"), scene = q(".gx-scene"); setTimeout(() => ring.classList.remove("enter"), reduced() ? 0 : 1400);
-        const gks = [...ring.querySelectorAll(".gk")];
-        const setAng = (v, anim) => { ang = v; ring.classList.toggle("drag", !anim); ring.style.setProperty("--ang", ang); gks.forEach((g, i) => g.style.setProperty("--rel", ((((ang + i * STEP) % 360) + 540) % 360) - 180)); };
-        setAng(0, true);
-        const front = () => (((-Math.round(ang / STEP)) % N) + N) % N;
-        const unflip = () => { flipped = false; ring.querySelectorAll(".gk-i").forEach((e) => e.style.setProperty("--fy", "0deg")); };
-        const snap = (v) => { setAng(Math.round(v / STEP) * STEP, true); sfx("cardslide", 1.3, 0.5, 0.05); if (flipped) unflip(); };
-        const toFront = (i) => { let d = (((-i * STEP - ang) % 360) + 540) % 360 - 180; setAng(ang + d, true); sfx("cardslide", 1.3, 0.5, 0.05); if (flipped) unflip(); };
-        q("#gl").onclick = () => snap(ang + STEP); q("#gr").onclick = () => snap(ang - STEP);
-        q("#gf").onclick = () => { flipped = !flipped; const el = ring.querySelector(`.gk[data-i="${front()}"] .gk-i`); ring.querySelectorAll(".gk-i").forEach((e) => e.style.setProperty("--fy", "0deg")); if (flipped && el) el.style.setProperty("--fy", "180deg"); sfx("tap", 1.1, 0.6, 0.05); };
-        q("#gp").onclick = () => resolve();
-        let down = false, sx = 0, base = 0, moved = 0, lx = 0, lt = 0, vel = 0;
-        scene.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; down = true; sx = lx = e.clientX; base = ang; moved = 0; vel = 0; lt = performance.now(); scene.setPointerCapture(e.pointerId); setAng(ang, false); });
-        scene.addEventListener("pointermove", (e) => { if (!down) return; const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx)); setAng(base + dx * 0.32, false); const t = performance.now(); if (t - lt > 0) vel = ((e.clientX - lx) / (t - lt)) * 0.32 * 120; lx = e.clientX; lt = t; });
-        const up = (e) => { if (!down) return; down = false;
-          if (moved < 7) { const g = e.target.closest && e.target.closest(".gk"); if (g) { const i = +g.dataset.i; if (i === front()) resolve(); else toFront(i); } else snap(ang); }
-          else snap(ang + Math.max(-90, Math.min(90, vel))); };
+        const gk = (i) => `<div class="gk" data-i="${i}" style="--i:${i}"><div class="gk-i"><div class="gk-f${p.wrapper_url ? "" : " fb"}" ${art}>${p.wrapper_url ? "" : `<img src="assets/logo.png" alt=""><b>${esc(p.name)}</b>`}<i class="crimp t"></i><i class="crimp b"></i><i class="gloss"></i><i class="glass"></i></div><div class="gk-b"><img src="assets/logo.png" alt=""><i class="gloss"></i><i class="glass"></i></div></div></div>`;
+        main.innerHTML = `<div class="gx-scene" style="--pw:${pw}px;--ph:${pw / a}px;--R:${R}px"><div class="gring enter drag" id="ring" style="--ang:0">${Array.from({ length: N }, (_, i) => gk(i)).join("")}</div><div class="gx-floor"></div></div>`;
+        bar.innerHTML = "";
+        hint((many ? `Kamu membuka ${lists.length} pack sekaligus. ` : "") + "Geser / scroll: putar. Geser atas-bawah: balik pack. Ketuk pack: pilih."); sfx("packfly", 1, 0.9);
+        const ring = q("#ring"), scene = q(".gx-scene"); setTimeout(() => ring.classList.remove("enter"), reduced() ? 0 : 1300);
+        const gks = [...ring.querySelectorAll(".gk")], gis = [...ring.querySelectorAll(".gk-i")];
+        // fisika: sudut ring & balik pack = pegas; kelenturan bungkus = pegas kurang redam (bergetar) yang dipicu kecepatan putar
+        let cur = 0, tgt = 0, v = 0, drag = false, chosen = false, alive = true, flip = 0, flipT = 0, fv = 0, fi = 0, sk = 0, skv = 0, step = 0, last = performance.now(), wt;
+        const front = () => (((-Math.round(cur / STEP)) % N) + N) % N;
+        const tick = (t) => {
+          if (!alive || !ov.isConnected) return;
+          const dt = Math.min(0.04, (t - last) / 1000) || 0.016, prev = cur; last = t;
+          if (drag) { cur += (tgt - cur) * Math.min(1, dt * 28); v = (cur - prev) / dt; } else { v += ((tgt - cur) * 85 - v * 15) * dt; cur += v * dt; }
+          skv += ((clamp(v * 0.018, 16) - sk) * 260 - skv * 10) * dt; sk += skv * dt;
+          fv += ((flipT - flip) * 140 - fv * 12) * dt; flip += fv * dt;
+          const s = Math.round(cur / STEP); if (s !== step) { step = s; sfx("cardslide", 1.3, 0.35, 0.05); }
+          ring.style.setProperty("--ang", cur.toFixed(2)); ring.style.setProperty("--sk", sk.toFixed(2) + "deg"); ring.style.setProperty("--tw", (sk * 0.9).toFixed(2) + "px");
+          gks.forEach((g, i) => g.style.setProperty("--rel", ((((cur + i * STEP) % 360) + 540) % 360) - 180));
+          gis[fi].style.setProperty("--fy", flip.toFixed(2) + "deg");
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        const spin = (to) => { tgt = to; flipT = 0; };
+        const choose = (i) => { if (chosen) return; chosen = true; skv += 900; resolve(i); };
+        let sx = 0, sy = 0, base = 0, fbase = 0, mode = "", tg = null, lx = 0, lt = 0, vel = 0;
+        scene.addEventListener("pointerdown", (e) => { if (chosen) return; sx = lx = e.clientX; sy = e.clientY; mode = ""; vel = 0; lt = performance.now(); tg = e.target.closest && e.target.closest(".gk"); scene.setPointerCapture(e.pointerId); });
+        scene.addEventListener("pointermove", (e) => {
+          if (chosen || !scene.hasPointerCapture(e.pointerId)) return;
+          if (!mode && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) {
+            mode = Math.abs(e.clientY - sy) > Math.abs(e.clientX - sx) * 1.2 && tg && +tg.dataset.i === front() ? "flip" : "ring";
+            if (mode === "flip") { if (fi !== front()) { gis[fi].style.setProperty("--fy", "0deg"); flip = flipT = fv = 0; fi = front(); } fbase = flipT; sy = e.clientY; }
+            else { flipT = 0; drag = true; base = tgt; sx = e.clientX; }
+          }
+          if (mode === "ring") { tgt = base + (e.clientX - sx) * 0.32; const t = performance.now(); if (t > lt) vel = ((e.clientX - lx) / (t - lt)) * 38; lx = e.clientX; lt = t; }
+          else if (mode === "flip") flipT = fbase - (e.clientY - sy) * 0.9;
+        });
+        const up = (e) => {
+          if (!scene.hasPointerCapture(e.pointerId)) return; scene.releasePointerCapture(e.pointerId); if (chosen) return;
+          if (!mode) { if (tg && e.type === "pointerup") choose(+tg.dataset.i); return; }
+          if (mode === "ring") { drag = false; tgt = Math.round((tgt + clamp(vel, 90)) / STEP) * STEP; } else flipT = Math.round(flipT / 180) * 180;
+          mode = "";
+        };
         scene.addEventListener("pointerup", up); scene.addEventListener("pointercancel", up);
-        await gate(picked); if (skipped) return;
-        // 6. pack terpilih: efek ketika dipilih, lingkaran memudar
-        sfx("pop", 1, 1); bar.innerHTML = ""; ring.classList.add("out");
+        scene.addEventListener("wheel", (e) => { e.preventDefault(); if (chosen) return; drag = false; spin(tgt + (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * 0.12); clearTimeout(wt); wt = setTimeout(() => (tgt = Math.round(tgt / STEP) * STEP), 140); }, { passive: false });
+        document.addEventListener("keydown", function kd(e) {
+          if (!ov.isConnected || chosen) return document.removeEventListener("keydown", kd);
+          if (e.key === "ArrowLeft") spin(Math.round(tgt / STEP) * STEP + STEP); if (e.key === "ArrowRight") spin(Math.round(tgt / STEP) * STEP - STEP); if (e.key === "Enter") choose(front());
+        });
+        await gate(picked); if (skipped) { alive = false; return; }
+        // 6. pack terpilih: efek ketika dipilih, lingkaran mengecil
+        sfx("pop", 1, 1); ring.classList.add("out");
         const b = document.createElement("i"); b.className = "gx-burst"; main.appendChild(b); setTimeout(() => b.remove(), 1000);
-        await gate(wait(650));
+        await gate(wait(650)); alive = false;
       }
 
       // 6-7. pack di tengah: garis sobekan glow -> sobek -> bungkus jatuh -> kartu keluar
@@ -187,7 +217,7 @@
       }
       async function openOne(k) {
         const manual = k === 0;
-        if (k > 0) { main.innerHTML = ""; bar.innerHTML = ""; sfx("packfly", 1, 0.8); }
+        main.innerHTML = ""; bar.innerHTML = ""; if (k > 0) sfx("packfly", 1, 0.8); // sisa scene lingkaran dibuang supaya kartu tidak terdorong turun
         const h = hero(manual, k === 0);
         await gate(wait(k === 0 ? 700 : 1000)); if (skipped) return;
         await gate(tear(h, manual)); if (skipped) return;
@@ -213,7 +243,7 @@
             if (c.is_new) setTimeout(() => sfx("newcard", 1, 1), 350);
             if (HI.includes(c.rarity)) confetti(c.rarity === "MYTH" || c.rarity === "LGND" ? 120 : 60);
             info.style.animation = "none"; void info.offsetWidth; info.style.animation = "";
-            info.innerHTML = `<div class="pill-row"><b class="pill ell">#${String(c.number).padStart(3, "0")} ${esc(c.name)}</b><span class="pill mono r-${esc(c.rarity)}">${esc(c.rarity)}</span>${c.is_new ? `<span class="pill lime mono">BARU</span>` : `<span class="pill vio mono">x${c.quantity}</span>`}</div><small class="pill ghost mono">Kartu ${i + 1}/${n}${many ? " · Pack " + (k + 1) + "/" + lists.length : ""}</small>`;
+            info.innerHTML = `<div class="pill-row"><b class="pill ell">#${String(c.number).padStart(3, "0")} ${esc(c.name)}</b><span class="pill mono r-${esc(c.rarity)}">${esc(c.rarity)}</span>${S.ser.get(c.id) || S.serN.get(c.number) ? `<span class="pill mono ser">${S.ser.get(c.id) || S.serN.get(c.number)}</span>` : ""}${c.is_new ? `<span class="pill lime mono">BARU</span>` : `<span class="pill vio mono">x${c.quantity}</span>`}</div><small class="pill ghost mono">Kartu ${i + 1}/${n}${many ? " · Pack " + (k + 1) + "/" + lists.length : ""}</small>`;
             hint("Ketuk / geser ke atas: kartu berikutnya. Geser kiri-kanan: lihat belakang.");
           };
           pos(); setRy(els[0], 180, false);
