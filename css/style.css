@@ -747,28 +747,29 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .bs.own[data-r="UR"]::before,.bs.own[data-r="LGND"]::before,.bs.own[data-r="MYTH"]::before{content:"";position:absolute;inset:-4px;padding:4px;border-radius:14px;pointer-events:none;background:var(--rb);background-size:300% 100%;animation:rbs 3s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 @keyframes rbs{to{background-position:300% 0}}
 
-/* latar foil gelap (dipakai ruang gacha + panel pilih pack): lapisan besar digerakkan lewat transform */
-.gx-bg{background:radial-gradient(120% 90% at 50% 34%,#24135f,#0a0618 60%,#04030c)}
-.gx-bg::before,.dr-panel::before{content:"";position:absolute;inset:-30%;pointer-events:none;mix-blend-mode:normal;opacity:.42;will-change:transform;animation:foilmv 16s ease-in-out infinite alternate;
-  background:url(../assets/noise.png) 0 0/120px,repeating-linear-gradient(118deg,rgba(255,255,255,0) 0 26px,rgba(255,255,255,.1) 32px,rgba(255,255,255,0) 40px 64px),linear-gradient(118deg,#3a1d9e,#0e7f9c 22%,#b58a1c 40%,#a3239a 58%,#0e7f9c 78%,#3a1d9e)}
-@keyframes foilmv{from{transform:translate3d(-6%,-3%,0) rotate(0)}to{transform:translate3d(6%,3%,0) rotate(6deg)}}
-.gx-bg::after{background:linear-gradient(105deg,transparent,rgba(255,226,150,.34),rgba(150,230,255,.18),transparent)}
-.gx-spark{opacity:.3}
-.gx-tint{background:radial-gradient(circle at 50% 45%,var(--c1),transparent 55%),radial-gradient(circle at 50% 50%,var(--c2),transparent 75%)}
-.gx.rv .gx-tint{opacity:.6}
-.gx-floor{background:radial-gradient(ellipse,rgba(170,140,255,.6),transparent 70%)}
-.dr-panel{background:radial-gradient(120% 80% at 50% 30%,#2a1670,#0b0720 62%,#05040d)}
-.dr-panel::before{opacity:.4}
-.pcar::before{content:"";position:absolute;left:18%;right:18%;bottom:1.2rem;height:2rem;border-radius:50%;background:radial-gradient(ellipse,rgba(160,130,255,.55),transparent 70%);pointer-events:none}
+/* latar foil cerah (ruang gacha + panel pilih pack): pelangi pastel berkilau + pola sarang lebah, glossy foil.
+   Lapisan besar digerakkan lewat transform (ringan), tanpa blend/blur. */
+:root{--hex:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='27.713'%20height='48'%20viewBox='0%200%2027.713%2048'%3E%3Cpath%20d='M0%208.0L13.8565%200L27.713%208.0M27.713%208.0V24.0M0%208.0V24.0M0%2024.0L13.8565%2032L27.713%2024.0M13.8565%2032V48'%20fill='none'%20stroke='white'%20stroke-opacity='.7'%20stroke-width='1.6'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E")}
+.gx-bg,.dr-panel{background:linear-gradient(180deg,#fff3fb,#f1f8ff)}
+.gx-bg::before,.dr-panel::before{content:"";position:absolute;inset:-30%;pointer-events:none;mix-blend-mode:normal;opacity:1;will-change:transform;animation:foilmv 18s ease-in-out infinite alternate;
+  background:var(--hex) 0 0/40px 69px,
+    radial-gradient(60% 38% at 22% 24%,rgba(255,255,255,.75),transparent 70%),
+    repeating-radial-gradient(ellipse 120% 70% at 18% 8%,#ffc6ea 0 4%,#fff0a8 9%,#b9f5ff 14%,#d9c4ff 19%,#ffc6ea 24%)}
+@keyframes foilmv{from{transform:translate3d(-5%,-3%,0) rotate(0)}to{transform:translate3d(5%,3%,0) rotate(5deg)}}
+.gx-bg::after{inset:0 auto 0 -60%;width:60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.7),rgba(255,214,246,.4),rgba(190,240,255,.35),transparent)}
+.gx-spark{opacity:.55}
+.gx-tint{background:radial-gradient(circle at 50% 45%,var(--c1),transparent 55%),radial-gradient(circle at 50% 50%,var(--c2),transparent 78%)}
+.gx.rv .gx-tint{opacity:.55}
+.gx-floor{background:radial-gradient(ellipse,rgba(255,255,255,.85),transparent 70%)}
+.dr-panel::before{opacity:1}
+.dr-panel{border-color:#111}
 
-/* kapsul kaca: carousel pilih pack + permukaan pack di lingkaran */
-.pi .caps{position:absolute;inset:-6% -16%;z-index:6;pointer-events:none;border-radius:42%/28%;border:2px solid rgba(255,255,255,.5);
-  background:linear-gradient(128deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 26%,transparent 46%,transparent 72%,rgba(150,190,255,.2)),radial-gradient(90% 40% at 50% 0,rgba(255,255,255,.22),transparent 70%);
-  box-shadow:inset 0 0 26px rgba(255,255,255,.3),inset 0 -22px 34px rgba(110,140,255,.3),0 0 40px rgba(140,110,255,.35)}
-.pi .caps::after{content:"";position:absolute;left:9%;top:8%;width:16%;height:46%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));transform:rotate(14deg)}
-.gk .glass{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:inherit;
-  background:linear-gradient(125deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 22%,transparent 40%,transparent 70%,rgba(160,200,255,.18)),radial-gradient(120% 60% at 50% 0,rgba(255,255,255,.25),transparent 60%);
-  box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 22px rgba(255,255,255,.28),inset 0 -14px 24px rgba(90,120,255,.28)}
+/* Draw Pack depan: satu pack penuh di panel (tanpa kapsul kaca), pack tetangga mengintip di sisi */
+.pcar{height:clamp(25rem,100vw,33rem)}
+.pi{--pw:min(66vw,19rem);top:1rem}
+.pi .p3d{filter:drop-shadow(0 14px 14px rgba(60,20,110,.35))}
+.pi:not(.c) .p3d{filter:none}
+.dr-panel .pnav{margin:.2rem 0 .8rem}
 
 /* pack flex: kelenturan dari fisika JS (--sk, --tw); pack di carousel bernapas pelan */
 .gk-f,.gk-b{border-radius:12px;transform:skewY(var(--sk,0deg))}
@@ -789,3 +790,54 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 /* kartu terbuka: lebih ke tengah */
 .gx-deck{--ch:min(54vh,calc(86vw*1610/1050));--ch:min(54dvh,calc(86vw*1610/1050))}
 @media (prefers-reduced-motion:reduce){.gx-bg::before,.dr-panel::before,.pi.c .pl,.bs.own::before,.gring.enter{animation:none!important}}
+
+/* ===== v1.1: Book compact, ikon baru, Portal, Store ===== */
+.i-portal{--i:url(../assets/icons/portal.png)}.i-cart{--i:url(../assets/icons/cart.png)}.i-heart{--i:url(../assets/icons/heart.png)}
+.binder{max-width:680px;margin-inline:auto}
+.bk-stat{max-width:680px;margin-inline:auto}
+@media (max-width:640px){
+  .bk-stat{gap:.5rem;margin-bottom:.5rem}.bk-stat .card{padding:.6rem .8rem}
+  #book .tb2{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}#book .tb2 #q{grid-column:1/-1}
+  .binder{margin-top:.6rem;padding:.55rem .55rem .55rem 1.6rem;border-radius:14px;box-shadow:var(--sh)}
+  .rings{left:.3rem;padding:.6rem 0}.rings i{width:1rem;height:.5rem;border-width:1.5px;box-shadow:0 1px 0 #111}
+  .bk-page{padding:.45rem;border-radius:10px;border-width:2px}
+  .bk-grid{grid-template-columns:repeat(3,1fr);gap:.4rem}
+  .bs{padding:.22rem;gap:.18rem;border-radius:9px;border-width:2px;box-shadow:0 2px 0 var(--line)}
+  .bs-im{border-radius:4px}
+  .bs-t{padding:0 .35rem;border-width:1.5px;font-size:.58rem;line-height:1.5}
+  .bs-tags{gap:.15rem}.bs-tg{padding:0 .28rem;border-width:1.5px;font-size:.5rem}
+  .bk-nav{margin-top:.6rem;gap:.6rem}
+  #book .tb2 input,#book .tb2 select{padding:.3rem .6rem;font-size:.82rem;border-width:2px;box-shadow:inset 0 2px 0 rgba(0,0,0,.06)}
+  .bk-sets{gap:.3rem}.bk-set{padding:.2rem .6rem;border-width:2px;box-shadow:0 2px 0 var(--line)}
+}
+
+/* Portal: tombol situs lain + donasi */
+.pt-list{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.pt{position:relative;display:flex;align-items:center;gap:.9rem;min-width:0;padding:.9rem 1rem;text-decoration:none;color:var(--ink);background:var(--surface);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:var(--sh),var(--hi);transition:transform .1s,box-shadow .1s}
+.pt:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--line),var(--hi)}.pt:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line),var(--hi)}
+.pt-i{display:grid;place-items:center;flex:none;width:3.2rem;height:3.2rem;font-size:1.3rem;color:#111;background:var(--c,var(--accent));border:var(--bw) solid var(--line);border-radius:14px;box-shadow:0 3px 0 var(--line),var(--hi)}
+.pt>div{min-width:0;flex:1}.pt b{display:block;font-family:var(--font-head);font-size:1.1rem;line-height:1.15}
+.pt small{display:block;color:var(--muted);font-family:var(--font-mono);font-size:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:.9rem;padding:1.1rem;background:linear-gradient(135deg,#ffc6ea,#fff0a8 45%,#b9f5ff);border:var(--bw) solid var(--line);border-radius:20px;box-shadow:var(--sh-lg),var(--hi)}
+.dn::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--hex) 0 0/40px 69px;opacity:.7}
+.dn>*{position:relative}.dn-h{display:flex;align-items:center;gap:.7rem}
+.dn-h .pt-i{background:#fff}.dn-h h2{margin:0}.dn-h p{margin:.1rem 0 0;color:#111;opacity:.75;font-size:.9rem}
+.dn-b{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.dn-b .btn{justify-content:flex-start;padding:.8rem 1rem;font-size:1rem}
+.dn-b .btn small{display:block;font:700 .68rem var(--font-mono);opacity:.7}
+.dn-b .btn .ico.arr{margin-left:auto}
+
+/* Store */
+.st-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.si{display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:var(--bw) solid var(--line);border-radius:var(--r);box-shadow:var(--sh),var(--hi)}
+.si-im{position:relative;display:grid;place-items:center;aspect-ratio:1;background:var(--bg) center/cover no-repeat;border-bottom:var(--bw) solid var(--line);color:var(--muted);font:800 .8rem var(--font-mono)}
+.si-im .pill{position:absolute;left:.5rem;top:.5rem;font-size:.66rem;padding:.05rem .6rem}
+.si.out .si-im{filter:grayscale(.8)}
+.si-b{display:flex;flex-direction:column;gap:.4rem;flex:1;padding:.8rem}
+.si h3{margin:0;font-size:1.05rem;line-height:1.2}
+.si p{margin:0;color:var(--muted);font-size:.85rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.si.open p{display:block;-webkit-line-clamp:unset}
+.si-f{margin-top:auto;display:flex;flex-direction:column;gap:.5rem;padding-top:.3rem}
+.si-f .pill-row{justify-content:flex-start}.si-f .btn{width:100%}
+@media (max-width:640px){.st-grid{grid-template-columns:repeat(2,1fr);gap:.7rem}.si-b{padding:.6rem}.si h3{font-size:.95rem}.pt-list{grid-template-columns:1fr}.dn-b{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.gx-bg::before,.dr-panel::before{animation:none!important}}
+.acards.sq .ac .im{aspect-ratio:1}
