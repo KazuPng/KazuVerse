@@ -29,7 +29,7 @@
   <div class="mx" style="--c:var(--mint)"><span class="mx-i"><span class="ico i-phone" id="mx-di"></span></span><div class="mx-t"><span class="eyebrow">Device</span><b id="mx-dev">-</b></div></div>
   <div class="mx" style="--c:var(--violet)"><span class="mx-i"><span class="ico i-globe"></span></span><div class="mx-t"><span class="eyebrow">Browser</span><b id="mx-br">-</b></div></div>
   <div class="mx" style="--c:var(--lime)"><span class="mx-i"><span class="ico i-signal"></span></span><div class="mx-t"><span class="eyebrow">Status</span><b id="mx-st">Online</b></div></div>
-  <div class="mx" style="--c:var(--pink)"><span class="mx-i"><span class="ico i-user"></span></span><div class="mx-t"><span class="eyebrow">Akun</span><b id="mx-ac">Tamu</b></div></div>
+  <div class="mx" style="--c:var(--pink)"><span class="mx-i"><span class="ico i-user"></span></span><div class="mx-t"><span class="eyebrow" id="mx-al">Akun</span><b id="mx-ac">Tamu</b></div></div>
   <div class="mx" style="--c:var(--accent)"><span class="mx-i"><span class="ico i-battery"></span></span><div class="mx-t"><span class="eyebrow">Baterai <span id="mx-bp">-</span></span><div class="bar"><i id="mx-bar"></i></div></div></div>
 </section>
 
@@ -56,7 +56,7 @@
   <button class="ibtn" id="k-fold" aria-expanded="true" aria-label="Perkecil kabar" title="Perkecil"><span class="ico i-arrow r90"></span></button>
   <button class="ibtn" id="k-hide" aria-label="Sembunyikan kabar" title="Sembunyikan"><span class="xx"></span></button></div>
 <div class="curtain" id="k-cur"><div><div class="news">
-  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v1.3</span>: Kode Diskon di Keranjang, menu tiga garis bisa digeser, Portal lebih bersih</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
+  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v1.4</span>: Notifikasi, submenu dropdown di sidebar, dan tag tier akun</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
   <a class="card" href="settings" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
 </div></div></div>
 </div>
@@ -91,7 +91,7 @@ const st=()=>$("mx-st").textContent=navigator.onLine?"Online":"Offline";st();add
 navigator.getBattery?.().then(b=>{const u=()=>{const p=Math.round(b.level*100);$("mx-bp").textContent=p+"%";$("mx-bar").style.width=p+"%"};u();b.addEventListener("levelchange",u)}).catch(()=>{});
 if(!navigator.getBattery){$("mx-bp").textContent="n/a"}
 document.addEventListener("kv-auth",(e)=>{const{user,profile}=e.detail;
- if(!user)return;$("mx-ac").textContent=(profile&&profile.nickname)||user.email.split("@")[0];
+ if(!user)return;$("mx-ac").textContent=(profile&&profile.nickname)||user.email.split("@")[0];$("mx-al").innerHTML="Akun &bull; "+KV.tierTag(profile);
  $("news-t").textContent="Halo, "+$("mx-ac").textContent+"! Lihat koleksimu di Binder.";$("news-a").innerHTML='Buka Binder <span class="ico i-arrow arr"></span>';$("news-acc").href="book"});
 const kab=$("kabar"),kc=$("k-cur"),ls=localStorage;
 const kset=(v)=>{ls.setItem("kv-news",v)};

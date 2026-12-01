@@ -31,6 +31,10 @@
 
 <script>
 const V=[
+{v:"v1.4",d:"1 Des 2026",n:"Notifikasi, Submenu & Tier",
+ Baru:["Notifikasi: ikon lonceng di samping profil berisi kabar update dan pengingat hadiah login harian, dengan penanda belum dibaca; bisa dinyalakan atau dimatikan di Settings > Tampilan","Submenu dropdown di sidebar untuk Games, Tools, Portal, Community, About, dan Settings: buka lewat panah di sampingnya tanpa pindah halaman; mode sidebar ikon menampilkan submenu saat disorot","Tag tier akun: Member, Premium (pemilik Pack Kazu), dan Legend (hak akses admin) dengan desain teks masing-masing; tampil di beranda (Akun \u2022 Tier), panel Draw, menu titik tiga, dan Settings","Admin: pengaturan tier user langsung dari panel Draw"],
+ Diubah:["Email kontak resmi kini kazuverse.support@gmail.com di seluruh situs","Syarat Layanan dan Kebijakan Privasi diperbarui ke versi 1.1: ditambah Store, pembelian dan kode diskon, tier akun, notifikasi, Portal, serta pihak ketiga baru (Discord, Sociabuzz, Saweria)","Settings dapat dibuka langsung ke tab tertentu lewat submenu"],
+ Perbaikan:[]},
 {v:"v1.3",d:"1 Des 2026",n:"Kode Diskon",
  Baru:["Submenu Kode Diskon di admin > Store: buat kode dan persen diskonnya, aktifkan atau nonaktifkan","Kolom kode diskon di Keranjang; potongan dihitung dari total dan ikut tertulis di pesanan Checkout"],
  Diubah:["Portal: alamat tautan di bawah judul dihapus agar lebih bersih"],
@@ -86,7 +90,7 @@ const T=[
  ["pembuat","Pembuat","var(--accent)","user",()=>`<h2>Kazu.Png_</h2><p>Perancang dan pengembang KazuVerse. Seluruh tampilan, aset, dan fitur dibuat sendiri dengan fokus pada visual berkarakter dan pengalaman yang ringan dipakai.</p>`],
  ["roadmap","Roadmap","var(--blue)","compass",()=>`<h2>Roadmap</h2><ol class="ul" style="padding-left:1.3rem"><li><b>Gallery</b>: etalase karya desain</li><li><b>Tools</b>: Remove BG dan Pose Prompt</li><li><b>Game kartu</b>: set dan pack baru secara berkala</li><li><b>Store</b>: barang baru dari admin, bertahap</li></ol>`],
  ["changelog","Changelog","var(--lime)","book",()=>`<h2>Changelog</h2><div class="vsel"><button class="btn" id="vbtn" aria-haspopup="listbox" aria-expanded="false"><span id="vlab"></span><span class="ico i-arrow r90"></span></button><div class="vlist" id="vlist" role="listbox" hidden></div></div><div class="cl" id="vbody"></div>`,()=>initCl()],
- ["kontak","Kontak","var(--mint)","phone",()=>`<h2>Kolaborasi, komisi, atau masukan</h2><p class="muted">Hubungi kami lewat email. Setiap pesan dibaca.</p><a class="btn lime" href="mailto:juliandoniel777@gmail.com">juliandoniel777@gmail.com <span class="ico i-arrow arr"></span></a>`],
+ ["kontak","Kontak","var(--mint)","phone",()=>`<h2>Kolaborasi, komisi, atau masukan</h2><p class="muted">Hubungi kami lewat email. Setiap pesan dibaca.</p><a class="btn lime" href="mailto:kazuverse.support@gmail.com">kazuverse.support@gmail.com <span class="ico i-arrow arr"></span></a>`],
  ["legal","Legal","var(--violet)","about",()=>`<h2>Dokumen legal</h2><p class="muted">Aturan penggunaan dan cara kami mengelola datamu.</p><div class="row" style="gap:.7rem;flex-wrap:wrap"><a class="btn" href="terms">Syarat Layanan <span class="ico i-arrow arr"></span></a><a class="btn" href="privacy">Kebijakan Privasi <span class="ico i-arrow arr"></span></a></div>`]];
 $("topics").innerHTML=T.map(([k,l,c,i])=>`<button role="tab" data-k="${k}" aria-selected="false" style="--c:${c}"><span class="ico i-${i}"></span>${l}</button>`).join("");
 let curK="",busy=false;
