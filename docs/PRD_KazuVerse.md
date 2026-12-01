@@ -1,6 +1,6 @@
 # PRD KazuVerse
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 2 · Dibuat: 27 November 2026 · Diperbarui: 29 November 2026 · Versi situs saat ini: v1.0
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 1 Desember 2026 · Versi situs saat ini: v1.1
 
 ## 1. Ringkasan
 
@@ -55,6 +55,8 @@ KazuVerse/
 ├─ games.html        draw + book (placeholder)
 ├─ tools.html        (placeholder)
 ├─ community.html    kanal sosial
+├─ store.html        Store: barang jualan dari admin (v1.1)
+├─ portal.html       Portal: situs lain + Donate us (v1.1)
 ├─ about.html        + changelog + roadmap
 ├─ settings.html     profil, tampilan, akun
 ├─ admin.html        (placeholder)
@@ -69,9 +71,10 @@ KazuVerse/
 │  ├─ clock.js       jam kertas retro
 │  ├─ draw.js        (kosong)
 │  ├─ book.js        (kosong)
-│  └─ tools.js       (kosong)
+│  ├─ tools.js       (kosong)
+│  └─ store.js       daftar barang Store (v1.1)
 ├─ assets/           logo, favicon, icons/, sfx/, hero video, noise
-├─ docs/             PRD, SQL Supabase (v0.4 sampai v0.6)
+├─ docs/             PRD, SQL Supabase (v0.4 sampai v1.1)
 └─ README.md
 ```
 
@@ -87,6 +90,7 @@ KazuVerse/
 - Dasar: border tebal hitam (2,5-3px), sudut membulat, bayangan keras offset tanpa blur, tombol "ditekan" (turun saat diklik). Nuansa toony 2.5D lewat highlight atas dan tepi bawah tebal pada tombol, kartu, dan ikon.
 - Warna: latar krem, aksen kuning, pink, biru, mint, lime, ungu. Satu warna aksen per kartu/bagian.
 - Latar: grid tipis, tekstur noise ringan, dan splash cat statis. Tanpa blur/glass dan tanpa animasi latar agar ringan.
+- Gacha (v1.1): ruang gacha dan panel Draw Pack memakai foil pelangi pastel cerah dengan pola sarang lebah dan kilap glossy (mengacu video referensi). Tanpa efek kaca/kapsul bening di pack.
 - Tipografi: Bricolage Grotesque (judul), DM Sans (isi), Space Mono (label).
 - Ikon: Flaticon (diberikan pemilik) dipakai sebagai mask sehingga warnanya ikut tema. Tanpa emoji.
 - Hero: video live wallpaper dengan teks di atas gradient gelap. Versi mobile memakai video lebih kecil, berhenti saat tidak terlihat atau mode hemat data.
@@ -186,11 +190,30 @@ KazuVerse/
 - Changelog dan pengumuman: tulis versi baru dan banner.
 - Statistik dasar: jumlah user, draw per hari, tools paling dipakai.
 - Audit log: catatan aksi admin.
+- Store (v1.1): tambah/edit/hapus/nonaktifkan barang jualan (nama, kategori, harga, stok, gambar, tautan beli, urutan).
 
 ### 6.9 Community dan Jam (tambahan di luar PRD awal)
 
 - Community: halaman sendiri berisi TikTok, Discord, Instagram, YouTube, dan X. Status v0.5: selesai.
 - Jam kertas retro di bawah topbar. Status v0.5: selesai.
+
+### 6.10 Portal (v1.1)
+
+*Status v1.1: selesai.*
+
+- Halaman berisi tombol ke situs Kazu lainnya: Kazu Portfolio (kazualther7.github.io/Kazu-Portfolio), Hollow Night Camp (hollow-night-camp.kazualtr.workers.dev/home), dan Kazu Profiles (linktr.ee/kazu.png\_). Semua dibuka di tab baru.
+- Panel Donate us dengan dua tombol: Sociabuzz (sociabuzz.com/kazualther/tribe) dan Saweria (saweria.co/KazuAlther).
+- Daftar tautan ditulis di portal.html (array SITES dan DONATE); tidak butuh database. Bisa dipindah ke panel admin bila daftar sering berubah.
+
+### 6.11 Store / Keranjang (v1.1)
+
+*Status v1.1: selesai.*
+
+- Menu Store menampilkan barang yang ditawarkan Kazu: gambar, nama, kategori, deskripsi, harga (Rupiah), sisa stok, dan tombol Beli. Dapat dilihat siapa saja, termasuk tamu. Filter kategori otomatis dari isi barang.
+- Admin mengisi barang lewat panel admin, tab Store: nama, kategori, harga (kosong = Tanya harga), stok (kosong = tak terbatas, 0 = Habis), tautan beli (opsional, hanya http/https), deskripsi, gambar, urutan, dan saklar Tampil di Store.
+- Tombol Beli membuka tautan beli dari admin. Bila kosong, tombol menjadi Tanya admin dan membuka DM Instagram. Stok 0 menampilkan Habis dan menonaktifkan tombol.
+- Tetap sesuai Non-Tujuan: tidak ada pembayaran otomatis di situs; transaksi dikonfirmasi langsung dengan admin.
+- Data di tabel store_items (RLS: semua orang baca yang aktif, hanya admin menulis). Gambar disimpan di bucket cards.
 
 ## 7. Sistem Kartu
 
@@ -220,6 +243,7 @@ KazuVerse/
 | announcements | id, text, active\_from, active\_to |
 | gallery\_items | id, title, image\_url, tags, link, sort\_order |
 | audit\_log | id, admin\_id, action, target, created\_at |
+| store\_items (v1.1) | id, name, description, category, price, stock, image\_url, buy\_url, sort\_order, is\_active, created\_at |
 
 *Status v0.6: tabel profiles, sets, cards, packs, audit\_log dan bucket avatars + cards sudah dibuat (RLS: semua orang membaca data aktif, hanya admin menulis). Lihat docs/supabase\_v0.4.sql sampai v0.6.sql. Sisanya (user\_cards, draw\_history, user\_draw\_state, tools, tool\_usage, vip\_requests, changelog, announcements, gallery\_items) belum. Catatan lama: baru tabel profiles (RLS, trigger pelindung role/tier, trigger profil otomatis) dan bucket avatars yang dibuat, lewat docs/supabase\_v0.4.sql dan docs/supabase\_v0.5.sql. Tabel lain belum.*
 
@@ -227,7 +251,7 @@ KazuVerse/
 
 - profiles: user baca/ubah miliknya sendiri; admin akses semua. Role dan tier tidak boleh diubah user sendiri.
 - user\_cards, draw\_history, tool\_usage: user hanya baca miliknya; penulisan hanya lewat fungsi server (RPC/Edge Function), bukan insert langsung dari browser.
-- cards, sets, packs, tools, changelog, gallery\_items: semua orang baca yang aktif; hanya admin yang menulis.
+- cards, sets, packs, tools, changelog, gallery\_items, store\_items: semua orang baca yang aktif; hanya admin yang menulis.
 - Storage: bucket avatar (user menulis miliknya), bucket kartu/galeri (hanya admin menulis, publik membaca).
 
 ## 9. Saran Tambahan (agar lebih enak dipakai)
@@ -279,7 +303,8 @@ KazuVerse/
 | v0.7 Draw | Pack pertama, animasi reveal, logika drop di server, 2 draw gratis/hari, daily login 7 hari, kartu duplikat bertumpuk, auto crop + baca gambar kartu, mekanik Campuran, admin khusus pemilik | Selesai. Jalankan docs/supabase_v0.7.sql |
 | v0.8 Book | Binder per akun, siluet, inspect 3D, sort/filter | Selesai |
 | v0.9 Gacha Baru | Pack melingkar 3D, sobekan glow, kartu keluar, Draw max, token admin | Selesai |
-| v1.0 Draw Pack dan Binder | Draw Pack lebih ringan dan mulus, gloss bergerak, panel dan kapsul, kartu isi penuh (cover), binder 6 kartu per halaman, inspect dari binder, desain belakang kartu per set | Selesai (saat ini). Jalankan docs/supabase_v1.0.sql |
+| v1.0 Draw Pack dan Binder | Draw Pack lebih ringan dan mulus, gloss bergerak, panel dan kapsul, kartu isi penuh (cover), binder 6 kartu per halaman, inspect dari binder, desain belakang kartu per set | Selesai. Jalankan docs/supabase_v1.0.sql |
+| v1.1 Gacha Pelangi, Portal dan Store | Foil pelangi cerah + sarang lebah di gacha, satu pack penuh di panel depan, tanpa efek kaca, Book compact di HP, menu Portal (situs lain + Donate us), menu Store dengan barang dari panel admin | Selesai (saat ini). Jalankan docs/supabase_v1.1.sql |
 | v? Tools dan VIP | Remove BG, Pose Prompt, kuota Free/VIP, alur VIP | Belum (nomor versi menyusul) |
 | v? Rilis | Gallery, changelog/pengumuman dari admin, SEO, mobile QA, pengumuman di Instagram | Belum (nomor versi menyusul) |
 
@@ -361,3 +386,13 @@ KazuVerse/
 - Binder: maksimal 6 kartu per halaman. Inspect tetap di atas binder (kartu dicabut dari kantong dan kembali saat ditutup).
 - Set: kolom sets.back_url untuk desain belakang kartu, diatur di admin (Edit set). SQL: docs/supabase_v1.0.sql. Dipakai saat reveal Draw dan inspect Book. Tanpa desain = belakang logam bawaan.
 - Nomor versi Tools dan VIP serta Rilis di roadmap ditunda (v?).
+
+## 19. Catatan v1.1
+
+- Gacha: ruang gacha dan panel Draw Pack berganti dari gelap ke foil pelangi pastel cerah dengan pola sarang lebah (SVG data-URI, tanpa gambar tambahan) dan kilap glossy bergerak, mengacu video referensi. Lapisan latar digerakkan lewat transform agar tetap ringan; animasi mati saat mode animasi dikurangi.
+- Efek kaca dihapus: kapsul bening di carousel pilih pack dan lapisan kaca di pack melingkar. Tampilan depan kini satu pack besar penuh di panel (lebar maksimal 19rem, 66% lebar layar di HP) dengan pack tetangga mengintip di sisi.
+- Book: binder dibatasi lebar 680px dan di HP memakai 3 kolom x 2 baris (6 kartu per halaman) dengan tag, binder, filter, dan kartu statistik diperkecil sehingga tidak memanjang.
+- Navigasi: menu Store (ikon keranjang) dan Portal (ikon portal) ditambahkan di sidebar, bottom bar, menu titik tiga, footer, dan kartu menu Beranda. Ikon baru: assets/icons/cart.png, portal.png, heart.png.
+- Portal: portal.html (statis). Store: store.html + js/store.js + tab Store di admin; SQL docs/supabase_v1.1.sql membuat tabel store_items beserta RLS (memakai fungsi public.is_admin() dari v0.7).
+- Asumsi (konfirmasi bila perlu): harga dalam Rupiah bilangan bulat; tidak ada keranjang checkout multi-barang, hanya daftar barang dengan tombol Beli per barang; kategori Store bebas diketik admin.
+
