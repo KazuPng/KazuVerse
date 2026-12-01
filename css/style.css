@@ -913,3 +913,6 @@ html.sm-lock,html.sm-lock body{overflow:hidden}
 .ct-cin{flex-direction:column;align-items:stretch;gap:.5rem}
 .ct-cin input{flex:none;width:100%;box-sizing:border-box;min-height:3rem;font-size:1.05rem;text-align:center;letter-spacing:.08em}
 .ct-cin .btn{width:100%;justify-content:center;min-height:2.8rem}
+
+/* v1.3.2: input kode tanpa text-transform (huruf besar diatur JS) */
+.ct-cin input{text-transform:none;-webkit-user-select:text;user-select:text;touch-action:manipulation}
