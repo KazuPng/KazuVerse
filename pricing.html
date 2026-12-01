@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing · KazuVerse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/layout.js"></script>
+</head>
+<body>
+<main>
+<section class="card">
+  <span class="eyebrow">Pricing</span>
+  <h2 style="font-size:1.7rem">Pilih tier yang sesuai kebutuhanmu.</h2>
+  <p class="lead">Mulai gratis sebagai Member, lalu tingkatkan ke Premium atau Legend untuk hak akses dan jatah token lebih besar. Langganan berlaku per bulan dan dikonfirmasi langsung oleh admin.</p>
+</section>
+
+<div class="sec-h"><h2>Paket</h2><span class="cap">3 tier</span></div>
+<div class="pr-grid">
+  <article class="pr-card" id="member">
+    <div><span id="tg-member"></span></div>
+    <div class="pr-price">Free</div>
+    <p class="muted">Untuk semua akun yang sudah login. Cocok untuk mulai menjelajah dan mengoleksi kartu.</p>
+    <ul class="pr-ul"><li>Akses seluruh fitur dasar: Draw Pack, Book, Store, Portal, dan Notifikasi</li><li>2 draw gratis per hari, terisi 1 draw tiap 12 jam</li><li>Login harian 7 hari dengan bonus di hari ke-7</li><li>Tag tier Member di akunmu</li></ul>
+    <a class="btn" href="login" id="pr-login">Masuk / Daftar <span class="ico i-arrow arr"></span></a>
+  </article>
+  <article class="pr-card hot" id="premium">
+    <span class="pr-flag">Populer</span>
+    <div><span id="tg-premium"></span></div>
+    <div class="pr-price">25K<small>/ bulan</small></div>
+    <p>Untuk kolektor aktif yang ingin hak akses lebih tinggi daripada Member.</p>
+    <ul class="pr-ul"><li>Semua benefit Member</li><li>Hak akses lebih tinggi daripada Member</li><li>Jatah token lebih besar daripada Member</li><li>Tag tier Premium dengan tampilan emas</li><li>Sudah termasuk 1 bulan penuh saat membeli Pack Kazu.Png_</li><li>Perpanjang dengan berlangganan kembali</li></ul>
+    <button class="btn lime" type="button" data-plan="Premium" data-price="25K">Pesan Premium <span class="ico i-arrow arr"></span></button>
+  </article>
+  <article class="pr-card top" id="legend">
+    <span class="pr-flag">Tertinggi</span>
+    <div><span id="tg-legend"></span></div>
+    <div class="pr-price">40K<small>/ bulan</small></div>
+    <p>Untuk pendukung utama yang menginginkan seluruh akses dan token terbanyak.</p>
+    <ul class="pr-ul"><li>Semua benefit Premium</li><li>Hak akses tertinggi di KazuVerse</li><li>Jatah token tertinggi</li><li>Tag tier Legend dengan efek holografik</li><li>Berlangganan setiap bulan</li></ul>
+    <button class="btn lime" type="button" data-plan="Legend" data-price="40K">Pesan Legend <span class="ico i-arrow arr"></span></button>
+  </article>
+</div>
+
+<div class="sec-h" style="margin-top:1.6rem"><h2>Cara berlangganan</h2><span class="cap">Lewat admin</span></div>
+<div class="pr-steps">
+  <div class="card"><b>1. Pilih paket</b><p class="muted">Tekan tombol pesan pada paket yang kamu inginkan. Pesananmu otomatis disalin.</p></div>
+  <div class="card"><b>2. DM admin di Discord</b><p class="muted">Discord admin terbuka. Tempel pesanan di DM untuk memulai konfirmasi.</p></div>
+  <div class="card"><b>3. Bayar dan konfirmasi</b><p class="muted">Metode pembayaran disepakati langsung dengan admin. Situs ini tidak memproses pembayaran otomatis.</p></div>
+  <div class="card"><b>4. Tier aktif</b><p class="muted">Setelah pembayaran dikonfirmasi, admin mengaktifkan tier pada akunmu selama 1 bulan.</p></div>
+</div>
+<p class="muted" style="margin-top:1rem">Harga dalam Rupiah (K = ribu) dan dapat berubah, dengan pemberitahuan lewat Notifikasi atau <a href="about#changelog">Changelog</a>. Langganan tidak diperpanjang otomatis. Ketentuan lengkap ada di <a href="terms">Syarat Layanan</a>, dan pertanyaan lain di <a href="information#faq">Information &gt; FAQ</a>.</p>
+</main>
+<script>
+const $=(i)=>document.getElementById(i);
+["member","premium","legend"].forEach(k=>$("tg-"+k).innerHTML=KV.tierTag({tier:k},"lg"));
+const DISCORD_USER="@kazu.alther",DISCORD_ID="1013407289044119613",DISCORD_FALLBACK="https://discord.gg/WdCn2dzGGP";
+let who="";
+document.addEventListener("kv-auth",(e)=>{const u=e.detail&&e.detail.user;if(!u)return;who=u.email;const l=$("pr-login");l.textContent="Kamu sudah login";l.removeAttribute("href");l.classList.add("ghost")});
+document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{
+ const txt="Halo admin, saya ingin berlangganan tier "+b.dataset.plan+" ("+b.dataset.price+" / bulan)."+(who?"\nEmail akun: "+who:"\nEmail akun: (isi email akun KazuVerse)");
+ try{navigator.clipboard.writeText(txt).then(()=>KV.toast("Pesanan disalin. Tempel di DM Discord "+DISCORD_USER),()=>KV.toast("Salin pesanan manual, lalu DM "+DISCORD_USER))}catch(e){KV.toast("Salin pesanan manual, lalu DM "+DISCORD_USER)}
+ window.open(DISCORD_ID?"https://discord.com/users/"+DISCORD_ID:DISCORD_FALLBACK,"_blank","noopener,noreferrer")});
+// scroll ke paket dari submenu (#member / #premium / #legend)
+const goHash=()=>{const el=document.getElementById(location.hash.slice(1));el&&document.querySelector(".pr-card#"+el.id)&&el.scrollIntoView({behavior:"smooth",block:"center"})};
+addEventListener("hashchange",goHash);setTimeout(goHash,400);
+</script>
+</body>
+</html>

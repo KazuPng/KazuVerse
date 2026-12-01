@@ -17,3 +17,4 @@ v1.1: jalankan `docs/supabase_v1.1.sql` setelah v1.0 (tabel `store_items` untuk 
 v1.2: jalankan `docs/supabase_v1.2.sql` setelah v1.1 (kolom `store_items.discount_pct`). Checkout Store membuka DM Discord: isi `DISCORD_ID` di `js/store.js` (ID angka akun @kazu.alther) agar langsung ke profilnya.
 v1.3: jalankan `docs/supabase_v1.3.sql` setelah v1.2 (tabel `store_codes` + fungsi `check_store_code`). Kode dikelola di admin > Store > Kode Diskon.
 v1.4: jalankan `docs/supabase_v1.4.sql` setelah v1.3 (tier akun member/premium/legend + fungsi `admin_set_tier`). Tier diatur admin di panel Draw (Atur tier). Notifikasi dan submenu tidak butuh SQL. Email kontak: kazuverse.support@gmail.com (email login pemilik/admin di `js/auth.js` `KV.OWNER_EMAIL` tidak berubah).
+v1.5: tanpa SQL baru. Halaman baru `information.html` dan `pricing.html` (harga Premium 25K, Legend 40K ada di `pricing.html`; checkout lewat DM Discord memakai `DISCORD_ID` yang sama dengan `js/store.js`).

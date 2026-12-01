@@ -31,7 +31,7 @@
     <div class="field"><label for="pron">Pronoun</label><input id="pron" list="prons" maxlength="20" placeholder="Opsional"><datalist id="prons"><option value="she/her"><option value="he/him"><option value="they/them"></datalist></div>
     <div class="field"><label for="bio">Bio</label><textarea id="bio" maxlength="160"></textarea><small id="cnt">0/160</small></div>
     <div class="field"><label for="mail">Email</label><input id="mail" readonly></div>
-    <div class="field"><label>Tier akun</label><div id="tier-show"></div><small>Member: akun login biasa. Premium: pemilik Pack Kazu. Legend: pemilik hak akses admin.</small></div>
+    <div class="field"><label>Tier akun</label><div id="tier-show"></div><small>Member: akun yang sudah login. Premium dan Legend: langganan bulanan, lihat menu Pricing.</small></div>
     <button class="btn lime" id="save">Simpan profil</button>
   </div>
 </section>
@@ -45,6 +45,7 @@
     <div class="opt" style="margin-top:.6rem"><div><b>Animasi</b><small>Matikan untuk hemat baterai</small></div><label class="sw"><input type="checkbox" id="motion"><i></i></label></div>
     <div class="opt"><div><b>Sidebar</b><small>Juga bisa diubah dari menu titik tiga</small></div><div class="seg" id="side"><button data-s="full">Penuh</button><button data-s="rail">Ikon</button><button data-s="hidden">Sembunyi</button></div></div>
     <div class="opt"><div><b>Kabar di beranda</b><small>Tampilkan bagian Kabar</small></div><label class="sw"><input type="checkbox" id="news"><i></i></label></div>
+    <div class="opt"><div><b>Store di beranda</b><small>Tampilkan bagian Store di beranda</small></div><label class="sw"><input type="checkbox" id="hstore"><i></i></label></div>
     <div class="opt"><div><b>Notifikasi</b><small>Lonceng di samping profil: kabar update dan pengingat login harian</small></div><label class="sw"><input type="checkbox" id="notif"><i></i></label></div>
     <div class="opt"><div><b>Efek suara</b></div><label class="sw"><input type="checkbox" id="sfx"><i></i></label></div>
     <div class="opt"><div><b>Volume</b></div><input id="vol" type="range" min="0" max="1" step="0.05" style="width:50%"></div>
@@ -83,6 +84,7 @@ $("side").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;ls.setIt
 $("motion").checked=ls.getItem("kv-motion")!=="reduced";
 $("motion").onchange=()=>{const v=$("motion").checked?"full":"reduced";ls.setItem("kv-motion",v);root.setAttribute("data-motion",v)};
 $("news").checked=ls.getItem("kv-news")!=="hidden";$("news").onchange=()=>ls.setItem("kv-news",$("news").checked?"open":"hidden");
+$("hstore").checked=ls.getItem("kv-store")!=="hidden";$("hstore").onchange=()=>ls.setItem("kv-store",$("hstore").checked?"open":"hidden");
 $("notif").checked=ls.getItem("kv-notif")!=="off";$("notif").onchange=()=>{ls.setItem("kv-notif",$("notif").checked?"on":"off");window.KVNotif&&KVNotif.apply();KV.toast($("notif").checked?"Notifikasi dinyalakan.":"Notifikasi dimatikan.")};
 $("sfx").checked=ls.getItem("kv-sfx")!=="off";$("vol").value=ls.getItem("kv-sfx-vol")||0.6;
 $("sfx").onchange=()=>{ls.setItem("kv-sfx",$("sfx").checked?"on":"off");window.KVSfx&&KVSfx.play("bubble",1.1)};

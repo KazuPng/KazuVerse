@@ -104,7 +104,7 @@ const hst=$("hstore"),sc=$("s-cur");
 if(ls.getItem("kv-store")==="hidden")hst.remove();
 else if(ls.getItem("kv-store")==="shut"){sc.classList.add("shut");$("s-fold").setAttribute("aria-expanded","false")}
 $("s-fold").onclick=()=>{const shut=sc.classList.toggle("shut");$("s-fold").setAttribute("aria-expanded",!shut);ls.setItem("kv-store",shut?"shut":"open")};
-$("s-hide").onclick=()=>{ls.setItem("kv-store","hidden");hst.remove();KV.toast("Store disembunyikan. Tampilkan lagi lewat menu titik tiga.")};
+$("s-hide").onclick=()=>{ls.setItem("kv-store","hidden");hst.remove();KV.toast("Store disembunyikan. Tampilkan lagi di Settings > Tampilan.")};
 // hero: hemat daya
 const vd=document.querySelector(".stage video");
 if(vd){const off=localStorage.getItem("kv-motion")==="reduced"||matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.connection&&navigator.connection.saveData);
