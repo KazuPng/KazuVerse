@@ -107,13 +107,13 @@
   function cartView() {
     const rows = cartRows();
     const known = rows.filter((r) => fin(r.it) != null), ask = rows.filter((r) => fin(r.it) == null);
-    const sub = known.reduce((a, r) => a + fin(r.it) * r.q, 0), cd = S.code && S.code.pct ? Math.round((sub * S.code.pct) / 100) : 0, total = sub - cd, save = known.reduce((a, r) => a + (r.it.price - fin(r.it)) * r.q, 0);
+    const sub = known.reduce((a, r) => a + fin(r.it) * r.q, 0), elig = known.filter((r) => !S.code || S.code.stack !== false || !disc(r.it)).reduce((a, r) => a + fin(r.it) * r.q, 0), cd = S.code && S.code.pct ? Math.round((elig * S.code.pct) / 100) : 0, total = sub - cd, save = known.reduce((a, r) => a + (r.it.price - fin(r.it)) * r.q, 0) + cd;
     const m = modal(
       `<button class="ibtn sm-x" data-x aria-label="Tutup"><span class="xx"></span></button><div class="sm-b"><h2>Keranjang</h2>` +
       (rows.length ? `<div class="ct-list">${rows.map((r) => `<div class="ct-i" data-id="${esc(r.it.id)}"><span class="ct-im"${r.it.image_url ? ` style="background-image:url('${esc(r.it.image_url)}')"` : ""}></span><div class="ct-t"><b>${esc(r.it.name)}</b><span>${fin(r.it) == null ? "Tanya harga" : fin(r.it) === 0 ? "Gratis" : (disc(r.it) ? `<s class="mono">${rp(r.it.price)}</s> ` : "") + rp(fin(r.it))}</span></div>` +
         `<div class="ct-q"><button class="ibtn" data-q="-1" aria-label="Kurangi">&minus;</button><b>${r.q}</b><button class="ibtn" data-q="1" aria-label="Tambah"${r.q >= maxQ(r.it) ? " disabled" : ""}>+</button></div></div>`).join("")}</div>` +
-        `<div class="ct-code">${S.code ? `<div class="ct-ok"><span>Kode <b class="mono">${esc(S.code.code)}</b> aktif (-${S.code.pct}%)</span><button class="btn ghost sm" id="cc-x">Hapus</button></div>` : `<div class="ct-cin"><input id="cc-in" maxlength="30" placeholder="Kode diskon" autocapitalize="characters" autocomplete="off"><button class="btn blue sm" id="cc-go">Pakai</button></div>`}<small class="muted" id="cc-m"></small></div>` +
-        `<div class="ct-sum">${cd ? `<div><span>Subtotal</span><b class="mono">${rp(sub)}</b></div><div><span>Kode ${esc(S.code.code)}</span><b class="mono">-${rp(cd)}</b></div>` : ""}<div><span>Total</span><b class="mono">${rp(total)}</b></div>${save ? `<div><span>Hemat</span><b class="mono">${rp(save)}</b></div>` : ""}${ask.length ? `<small class="muted">+ ${ask.length} barang tanya harga ke admin</small>` : ""}</div>` +
+        `<div class="ct-code">${S.code ? `<div class="ct-ok"><span>Kode <b class="mono">${esc(S.code.code)}</b> aktif (-${S.code.pct}%)</span><button class="btn ghost sm" id="cc-x">Hapus</button></div>` : `<div class="ct-cin"><input id="cc-in" maxlength="30" placeholder="Kode diskon" autocapitalize="characters" autocomplete="off"><button class="btn blue sm" id="cc-go">Pakai</button></div>`}<small class="muted" id="cc-m">${S.code && S.code.stack === false && elig < sub ? "Kode ini tidak berlaku untuk barang yang sudah diskon." : ""}</small></div>` +
+        `<div class="ct-sum">${cd ? `<div><span>Subtotal</span><b class="mono">${rp(sub)}</b></div><div><span>Kode ${esc(S.code.code)}</span><b class="mono">-${rp(cd)}</b></div>` : ""}<div><span>Total</span><b class="mono">${rp(total)}</b></div>${save ? `<div><span>Total hemat</span><b class="mono">${rp(save)}</b></div>` : ""}${ask.length ? `<small class="muted">+ ${ask.length} barang tanya harga ke admin</small>` : ""}</div>` +
         `<button class="btn lime" id="ct-go"><span class="ico i-discord"></span>Checkout &bull; DM ADMIN</button><button class="btn ghost sm" id="ct-clr">Kosongkan keranjang</button>` +
         `<p class="muted ct-n">Checkout menyalin pesananmu lalu membuka Discord ${DISCORD_USER}. Tempel pesanan di DM. Belum ada pembayaran otomatis.</p>`
         : `<div class="card empty">Keranjang kosong. Pilih barang dulu.</div>`) + `</div>`, "cart");
@@ -128,9 +128,10 @@
         const v = cci.value.trim(); if (!v) return; ccg.disabled = true; const msg = m.querySelector("#cc-m"); msg.textContent = "Memeriksa...";
         const r = await sb.rpc("check_store_code", { p_code: v });
         ccg.disabled = false;
-        if (r.error) { msg.textContent = /could not find the function|does not exist|schema cache/i.test(r.error.message || "") ? "Kode diskon belum aktif (admin perlu menjalankan docs/supabase_v1.3.sql)." : KV.err(r.error); return; }
-        if (!r.data) { msg.textContent = "Kode tidak valid atau sudah nonaktif."; return; }
-        setCode({ code: v.toUpperCase(), pct: r.data }); cartView();
+        if (r.error) { msg.textContent = /could not find the function|does not exist|schema cache/i.test(r.error.message || "") ? "Kode diskon belum aktif (admin perlu menjalankan docs/supabase_v1.3.1.sql)." : KV.err(r.error); return; }
+        const d = r.data && typeof r.data === "object" ? r.data : r.data ? { pct: r.data, stack: true } : null;
+        if (!d || !d.pct) { msg.textContent = "Kode tidak valid atau sudah nonaktif."; return; }
+        setCode({ code: v.toUpperCase(), pct: d.pct, stack: d.stack !== false }); cartView();
       };
       ccg.onclick = apply; cci.onkeydown = (e) => e.key === "Enter" && apply();
     }

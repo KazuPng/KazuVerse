@@ -89,7 +89,7 @@
     } else if (S.tab === "store" && S.sub === "codes") {
       el.innerHTML = subSeg() + `<div class="sec-h"><h2>Kode Diskon</h2><span class="cap">${S.codes.length}</span></div><div class="tb2"><button class="btn lime sm" id="add"${S.codesErr ? " disabled" : ""}>Tambah kode</button></div>` +
         (S.codesErr ? `<div class="card empty">${esc(S.codesErr)}</div>` : S.codes.length
-          ? `<div class="kmini" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${S.codes.map((c) => `<button class="pk-chip" data-cid="${c.id}" style="text-align:left;font:inherit;color:inherit;cursor:pointer${c.is_active ? "" : ";opacity:.5"}"><div class="grow"><b class="mono">${esc(c.code)}</b><small class="muted">-${c.discount_pct}%${c.is_active ? "" : " · nonaktif"}</small></div></button>`).join("")}</div>`
+          ? `<div class="kmini" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${S.codes.map((c) => `<button class="pk-chip" data-cid="${c.id}" style="text-align:left;font:inherit;color:inherit;cursor:pointer${c.is_active ? "" : ";opacity:.5"}"><div class="grow"><b class="mono">${esc(c.code)}</b><small class="muted">-${c.discount_pct}%${c.stack_ok === false ? " · tanpa tumpuk" : ""}${c.is_active ? "" : " · nonaktif"}</small></div></button>`).join("")}</div>`
           : `<div class="card empty">Belum ada kode diskon.</div>`);
       bindSub(el); $("#add").onclick = () => codeForm();
       el.querySelectorAll("[data-cid]").forEach((b) => (b.onclick = () => codeForm(S.codes.find((x) => x.id === b.dataset.cid))));
@@ -274,14 +274,14 @@
     const isNew = !c;
     open(isNew ? "Tambah kode diskon" : "Edit kode diskon",
       fld("Kode", `<input id="cc" required maxlength="30" autocapitalize="characters" placeholder="Contoh: KAZU50" value="${esc(c && c.code)}">`, "cc") +
-      fld("Diskon % (1-99, dihitung dari total keranjang)", `<input id="cp" type="number" min="1" max="99" step="1" inputmode="numeric" value="${c ? c.discount_pct : ""}">`, "cp") + sw("ca", c ? c.is_active : true, "Kode aktif"),
+      fld("Diskon % (1-99, dihitung dari total keranjang)", `<input id="cp" type="number" min="1" max="99" step="1" inputmode="numeric" value="${c ? c.discount_pct : ""}">`, "cp") + sw("cs", c ? c.stack_ok !== false : true, "Tumpuk diskon (boleh dipakai di barang yang sudah diskon)") + sw("ca", c ? c.is_active : true, "Kode aktif"),
       {
         save: async () => {
           const code = $("#cc").value.trim().toUpperCase().replace(/\s+/g, ""), pct = Math.floor(+$("#cp").value);
           if (!code) throw new Error("Kode wajib diisi"); if (!(pct >= 1 && pct <= 99)) throw new Error("Diskon harus 1-99");
-          const row = { code, discount_pct: pct, is_active: $("#ca").checked };
+          const row = { code, discount_pct: pct, stack_ok: $("#cs").checked, is_active: $("#ca").checked };
           const r = isNew ? await sb.from("store_codes").insert(row) : await sb.from("store_codes").update(row).eq("id", c.id);
-          if (r.error) throw /duplicate|unique/i.test(r.error.message || "") ? new Error("Kode itu sudah ada") : r.error; KV.audit(isNew ? "code.create" : "code.update", code);
+          if (r.error) throw /duplicate|unique/i.test(r.error.message || "") ? new Error("Kode itu sudah ada") : /stack_ok/.test(r.error.message || "") ? new Error("Kolom tumpuk belum ada. Jalankan docs/supabase_v1.3.1.sql di Supabase.") : r.error; KV.audit(isNew ? "code.create" : "code.update", code);
         },
         del: isNew ? null : async () => { const r = await sb.from("store_codes").delete().eq("id", c.id); if (r.error) throw r.error; KV.audit("code.delete", c.code); },
       });
