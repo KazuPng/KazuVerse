@@ -14,3 +14,4 @@ v0.8: jalankan `docs/supabase_v0.8.sql` setelah v0.7. `vercel.json` mengatur URL
 v0.9: jalankan `docs/supabase_v0.9.sql` setelah v0.8 (open_packs + admin_grant_draws). Beranda kini di `/` (`/home` dialihkan). Di Supabase → Authentication → URL Configuration pastikan Redirect URLs memuat `https://kazu-verse.vercel.app/**`.
 v1.0: jalankan `docs/supabase_v1.0.sql` setelah v0.9 (kolom `sets.back_url` untuk desain belakang kartu per set).
 v1.1: jalankan `docs/supabase_v1.1.sql` setelah v1.0 (tabel `store_items` untuk menu Store; barang diisi di panel admin > Store). Menu Portal (situs lain + donasi) tidak butuh SQL; daftar tautannya di `portal.html`.
+v1.2: jalankan `docs/supabase_v1.2.sql` setelah v1.1 (kolom `store_items.discount_pct`). Checkout Store membuka DM Discord: isi `DISCORD_ID` di `js/store.js` (ID angka akun @kazu.alther) agar langsung ke profilnya.

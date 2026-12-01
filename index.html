@@ -33,18 +33,30 @@
   <div class="mx" style="--c:var(--accent)"><span class="mx-i"><span class="ico i-battery"></span></span><div class="mx-t"><span class="eyebrow">Baterai <span id="mx-bp">-</span></span><div class="bar"><i id="mx-bar"></i></div></div></div>
 </section>
 
-<div class="sec-h"><h2>Menu <small id="mn-sub">&bull; Semua</small></h2><span class="cap" id="mn-cap">7 item</span></div>
+<div class="sec-h"><h2>Menu <small id="mn-sub">&bull; Semua</small></h2><span class="cap" id="mn-cap">5 item</span></div>
 <div class="seg tabs" id="tabs">
-  <button class="on" data-c="all">Semua</button><button data-c="gallery">Gallery</button><button data-c="games">Games</button><button data-c="tools">Tools</button><button data-c="store">Store</button><button data-c="portal">Portal</button>
+  <button class="on" data-c="all">Semua</button><button data-c="gallery">Gallery</button><button data-c="games">Games</button><button data-c="tools">Tools</button>
 </div>
 <div class="grid" id="cards"></div>
+
+<div id="hstore">
+<div class="sec-h"><h2>Store <small id="hs-sub">&bull; Semua</small></h2><span class="cap" id="hs-n">Memuat</span>
+  <button class="ibtn cartbtn" aria-label="Keranjang" title="Keranjang"><span class="ico i-cart"></span><b class="badge" hidden>0</b></button>
+  <button class="ibtn" id="s-fold" aria-expanded="true" aria-label="Perkecil Store" title="Perkecil"><span class="ico i-arrow r90"></span></button>
+  <button class="ibtn" id="s-hide" aria-label="Sembunyikan Store" title="Sembunyikan"><span class="xx"></span></button></div>
+<div class="curtain" id="s-cur"><div><div class="hs-in">
+  <div class="seg tabs" id="hs-cats" hidden></div>
+  <div class="st-grid" id="hstore-grid"><div class="card empty">Memuat barang...</div></div>
+  <p class="muted" style="margin-top:.8rem"><a href="store">Buka halaman Store</a> &middot; Checkout lewat DM Discord admin.</p>
+</div></div></div>
+</div>
 
 <div id="kabar">
 <div class="sec-h"><h2>Kabar</h2><span class="cap">2 info</span>
   <button class="ibtn" id="k-fold" aria-expanded="true" aria-label="Perkecil kabar" title="Perkecil"><span class="ico i-arrow r90"></span></button>
   <button class="ibtn" id="k-hide" aria-label="Sembunyikan kabar" title="Sembunyikan"><span class="xx"></span></button></div>
 <div class="curtain" id="k-cur"><div><div class="news">
-  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v1.1</span>: Gacha pelangi cerah, Book lebih ringkas di HP, menu Portal dan Store</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
+  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v1.2</span>: Store di beranda, keranjang, diskon, dan checkout lewat DM Discord</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
   <a class="card" href="settings" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
 </div></div></div>
 </div>
@@ -52,15 +64,14 @@
 </main>
 
 
+<script src="js/store.js"></script>
 <script>
 // status: true = sudah bisa dipakai, false = segera
 const D=[["gallery","pink","gallery","Gallery","Etalase karya desain Kazu.","gallery",false],
  ["games","accent","cards","Draw Pack","Buka pack, kumpulkan kartu.","games#draw",true],
  ["games","violet","book","Book","Binder koleksi kartumu.","book",true],
  ["tools","blue","tools","Remove BG","Hapus background gambar.","tools",false],
- ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools",false],
- ["store","accent","cart","Store","Barang dari Kazu, diisi admin.","store",true],
- ["portal","pink","portal","Portal","Situs Kazu lainnya dan Donate.","portal",true]];
+ ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools",false]];
 const box=document.getElementById("cards"),$=(i)=>document.getElementById(i);
 box.innerHTML=D.map(([c,col,ic,t,d,h,ok])=>`<a class="fcard" data-c="${c}" style="--c:var(--${col})" href="${h}"><span class="fc-ico"><span class="ico i-${ic}"></span></span><h3>${t}</h3><p>${d}</p><div class="fc-foot"><span>${ok?"Main":"Segera"}</span><span class="go"><span class="ico i-arrow"></span></span></div></a>`).join("");
 $("tabs").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;
@@ -88,6 +99,12 @@ if(ls.getItem("kv-news")==="hidden")kab.remove();
 else if(ls.getItem("kv-news")==="shut"){kc.classList.add("shut");$("k-fold").setAttribute("aria-expanded","false")}
 $("k-fold").onclick=()=>{const shut=kc.classList.toggle("shut");$("k-fold").setAttribute("aria-expanded",!shut);kset(shut?"shut":"open")};
 $("k-hide").onclick=()=>{kset("hidden");kab.remove();KV.toast("Kabar disembunyikan. Tampilkan lagi lewat menu titik tiga.")};
+// Store beranda: tirai on/off, bisa disembunyikan (dipulihkan lewat menu titik tiga)
+const hst=$("hstore"),sc=$("s-cur");
+if(ls.getItem("kv-store")==="hidden")hst.remove();
+else if(ls.getItem("kv-store")==="shut"){sc.classList.add("shut");$("s-fold").setAttribute("aria-expanded","false")}
+$("s-fold").onclick=()=>{const shut=sc.classList.toggle("shut");$("s-fold").setAttribute("aria-expanded",!shut);ls.setItem("kv-store",shut?"shut":"open")};
+$("s-hide").onclick=()=>{ls.setItem("kv-store","hidden");hst.remove();KV.toast("Store disembunyikan. Tampilkan lagi lewat menu titik tiga.")};
 // hero: hemat daya
 const vd=document.querySelector(".stage video");
 if(vd){const off=localStorage.getItem("kv-motion")==="reduced"||matchMedia("(prefers-reduced-motion:reduce)").matches||(navigator.connection&&navigator.connection.saveData);
