@@ -59,6 +59,7 @@
       `<div class="pnav"><button class="ibtn" id="pv" aria-label="Pack sebelumnya"><span class="ico i-arrow r180"></span></button><div class="pinfo" id="pinfo"></div><button class="ibtn" id="nx" aria-label="Pack berikutnya"><span class="ico i-arrow"></span></button></div>` +
       `<div class="row dr-go" style="justify-content:center"><button class="btn lime" id="d1"></button><button class="btn blue" id="dn"></button></div></div>`;
     const car = $("#car"), items = [...car.querySelectorAll(".pi")];
+    car.style.setProperty("--par", Math.min(...S.packs.map(ar))); // tinggi panel mengikuti pack tertinggi, supaya tidak terpotong
     const place = () => {
       items.forEach((it, i) => { const o = i - S.cur, a = Math.abs(o); it.style.setProperty("--o", o); it.style.setProperty("--a", Math.min(a, 3)); it.classList.toggle("c", o === 0); it.hidden = a > 2; });
       const p = S.packs[S.cur];

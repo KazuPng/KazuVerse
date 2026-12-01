@@ -1,4 +1,4 @@
-// Panel admin v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Panel admin v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -88,7 +88,7 @@
       const rp = (n) => "Rp " + new Intl.NumberFormat("id-ID").format(n);
       el.innerHTML = `<div class="sec-h"><h2>Store</h2><span class="cap">${S.store.length}</span></div><div class="tb2"><button class="btn lime sm" id="add"${S.storeErr ? " disabled" : ""}>Tambah barang</button></div>` +
         (S.storeErr ? `<div class="card empty">${esc(S.storeErr)}</div>` : S.store.length
-          ? `<div class="acards sq">${S.store.map((i) => `<button class="ac${i.is_active ? "" : " off"}" data-sid="${i.id}"><span class="im">${i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy">` : "Tanpa gambar"}</span><span class="nm"><b>${esc(i.name)}</b></span><span class="mt"><small>${i.price == null ? "Tanya harga" : i.price === 0 ? "Gratis" : rp(i.price)}${i.stock == null ? "" : " · stok " + i.stock}${i.is_active ? "" : " · nonaktif"}</small></span></button>`).join("")}</div>`
+          ? `<div class="acards sq">${S.store.map((i) => `<button class="ac${i.is_active ? "" : " off"}" data-sid="${i.id}"><span class="im">${i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy">` : "Tanpa gambar"}</span><span class="nm"><b>${esc(i.name)}</b></span><span class="mt"><small>${i.price == null ? "Tanya harga" : i.price === 0 ? "Gratis" : i.discount_pct ? rp(Math.round((i.price * (100 - i.discount_pct)) / 100)) + " (-" + i.discount_pct + "%)" : rp(i.price)}${i.stock == null ? "" : " · stok " + i.stock}${i.is_active ? "" : " · nonaktif"}</small></span></button>`).join("")}</div>`
           : `<div class="card empty">Belum ada barang. Tambahkan barang yang dijual di Store.</div>`);
       $("#add").onclick = () => storeForm();
       el.querySelectorAll("[data-sid]").forEach((b) => (b.onclick = () => storeForm(S.store.find((x) => x.id === b.dataset.sid))));
@@ -260,16 +260,20 @@
 
   // ---- v1.1: barang Store (tabel store_items) ----
   function storeForm(it) {
+    const rp = (n) => "Rp " + new Intl.NumberFormat("id-ID").format(n);
     let file = null; const isNew = !it;
     open(isNew ? "Tambah barang" : "Edit barang",
       fld("Nama barang", `<input id="sn" required maxlength="80" value="${esc(it && it.name)}">`, "sn") +
       `<div class="row2">` + fld("Kategori (opsional)", `<input id="sc" maxlength="30" placeholder="Contoh: Sticker" value="${esc(it && it.category)}">`, "sc") + fld("Urutan", `<input id="sr" type="number" step="1" value="${it ? it.sort_order : 0}">`, "sr") + `</div>` +
-      `<div class="row2">` + fld("Harga (Rp, kosong = tanya harga)", `<input id="sp" type="number" min="0" step="1" inputmode="numeric" value="${it && it.price != null ? it.price : ""}">`, "sp") + fld("Stok (kosong = tak terbatas, 0 = habis)", `<input id="sk" type="number" min="0" step="1" inputmode="numeric" value="${it && it.stock != null ? it.stock : ""}">`, "sk") + `</div>` +
+      `<div class="row2">` + fld("Harga (Rp, kosong = tanya harga)", `<input id="sp" type="number" min="0" step="1" inputmode="numeric" value="${it && it.price != null ? it.price : ""}">`, "sp") + fld("Diskon % (kosong = tanpa diskon)", `<input id="sdc" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="Contoh: 50" value="${it && it.discount_pct ? it.discount_pct : ""}">`, "sdc") + `</div>` +
+      `<div class="row2">` + fld("Stok (kosong = tak terbatas, 0 = habis)", `<input id="sk" type="number" min="0" step="1" inputmode="numeric" value="${it && it.stock != null ? it.stock : ""}">`, "sk") + `<div class="field"><label>Harga akhir</label><div id="sfp" class="muted" style="padding:.55rem 0;font-weight:800">-</div></div></div>` +
       fld("Tautan beli (opsional, https://...)", `<input id="sb" type="url" maxlength="300" placeholder="Kosong = tombol Tanya admin (DM Instagram)" value="${esc(it && it.buy_url)}">`, "sb") +
       fld("Deskripsi", `<textarea id="sd" rows="3" maxlength="600">${esc(it && it.description)}</textarea>`, "sd") +
       `<div class="field"><label>Gambar barang</label><div class="av-row"><div class="wr-prev" id="sw" style="${it && it.image_url ? `background-image:url('${esc(it.image_url)}')` : ""}">${it && it.image_url ? "" : "Belum ada"}</div><div><label class="btn blue sm" for="sf">Upload gambar</label><input id="sf" type="file" accept="image/*" hidden><div><small class="muted">Rasio asli dipertahankan, ditampilkan persegi (dipotong di tengah).</small></div></div></div></div>` + sw("sa", it ? it.is_active : true, "Tampil di Store"),
       {
         onOpen: () => {
+          const fp = () => { const p = $("#sp").value.trim(), d = Math.min(99, Math.max(0, Math.floor(+$("#sdc").value) || 0)); $("#sfp").textContent = p === "" ? "Tanya harga" : d && +p > 0 ? rp(Math.round((+p * (100 - d)) / 100)) + " (-" + d + "%)" : rp(+p); };
+          $("#sp").oninput = fp; $("#sdc").oninput = fp; fp();
           $("#sf").onchange = async (e) => { const x = e.target.files[0]; if (!x) return; const w = $("#sw"); w.textContent = "Memproses"; try { file = await KV.preparePackImage(x); w.style.backgroundImage = `url('${URL.createObjectURL(file.blob)}')`; w.textContent = ""; } catch (er) { w.textContent = "Gagal"; KV.toast(KV.err(er)); } e.target.value = ""; };
         },
         save: async () => {
@@ -277,9 +281,9 @@
           const buy = $("#sb").value.trim(); if (buy && !/^https?:\/\//i.test(buy)) throw new Error("Tautan beli harus diawali http:// atau https://");
           let url = it ? it.image_url : null;
           if (file) { const n = await KV.uploadCardBlob(file.blob); if (url) KV.removeCardImage(url); url = n; }
-          const row = { name: $("#sn").value.trim(), category: $("#sc").value.trim(), description: $("#sd").value.trim(), price: num("#sp"), stock: num("#sk"), buy_url: buy || null, image_url: url, sort_order: Math.floor(+$("#sr").value) || 0, is_active: $("#sa").checked };
+          const row = { name: $("#sn").value.trim(), category: $("#sc").value.trim(), description: $("#sd").value.trim(), price: num("#sp"), stock: num("#sk"), buy_url: buy || null, discount_pct: (() => { const d = num("#sdc"); return d && d > 0 ? Math.min(99, d) : null; })(), image_url: url, sort_order: Math.floor(+$("#sr").value) || 0, is_active: $("#sa").checked };
           const r = isNew ? await sb.from("store_items").insert(row) : await sb.from("store_items").update(row).eq("id", it.id);
-          if (r.error) throw r.error; KV.audit(isNew ? "store.create" : "store.update", row.name);
+          if (r.error) throw /discount_pct/.test(r.error.message || "") ? new Error("Kolom diskon belum ada. Jalankan docs/supabase_v1.2.sql di Supabase SQL Editor.") : r.error; KV.audit(isNew ? "store.create" : "store.update", row.name);
         },
         del: isNew ? null : async () => { const r = await sb.from("store_items").delete().eq("id", it.id); if (r.error) throw r.error; if (it.image_url) KV.removeCardImage(it.image_url); KV.audit("store.delete", it.name); },
       });
