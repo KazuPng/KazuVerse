@@ -13,3 +13,4 @@ v0.7 Draw: jalankan `docs/supabase_v0.7.sql` di Supabase SQL Editor sekali. Admi
 v0.8: jalankan `docs/supabase_v0.8.sql` setelah v0.7. `vercel.json` mengatur URL bersih dan header keamanan.
 v0.9: jalankan `docs/supabase_v0.9.sql` setelah v0.8 (open_packs + admin_grant_draws). Beranda kini di `/` (`/home` dialihkan). Di Supabase → Authentication → URL Configuration pastikan Redirect URLs memuat `https://kazu-verse.vercel.app/**`.
 v1.0: jalankan `docs/supabase_v1.0.sql` setelah v0.9 (kolom `sets.back_url` untuk desain belakang kartu per set).
+v1.1: jalankan `docs/supabase_v1.1.sql` setelah v1.0 (tabel `store_items` untuk menu Store; barang diisi di panel admin > Store). Menu Portal (situs lain + donasi) tidak butuh SQL; daftar tautannya di `portal.html`.

@@ -33,9 +33,9 @@
   <div class="mx" style="--c:var(--accent)"><span class="mx-i"><span class="ico i-battery"></span></span><div class="mx-t"><span class="eyebrow">Baterai <span id="mx-bp">-</span></span><div class="bar"><i id="mx-bar"></i></div></div></div>
 </section>
 
-<div class="sec-h"><h2>Menu <small id="mn-sub">&bull; Semua</small></h2><span class="cap" id="mn-cap">5 item</span></div>
+<div class="sec-h"><h2>Menu <small id="mn-sub">&bull; Semua</small></h2><span class="cap" id="mn-cap">7 item</span></div>
 <div class="seg tabs" id="tabs">
-  <button class="on" data-c="all">Semua</button><button data-c="gallery">Gallery</button><button data-c="games">Games</button><button data-c="tools">Tools</button>
+  <button class="on" data-c="all">Semua</button><button data-c="gallery">Gallery</button><button data-c="games">Games</button><button data-c="tools">Tools</button><button data-c="store">Store</button><button data-c="portal">Portal</button>
 </div>
 <div class="grid" id="cards"></div>
 
@@ -44,7 +44,7 @@
   <button class="ibtn" id="k-fold" aria-expanded="true" aria-label="Perkecil kabar" title="Perkecil"><span class="ico i-arrow r90"></span></button>
   <button class="ibtn" id="k-hide" aria-label="Sembunyikan kabar" title="Sembunyikan"><span class="xx"></span></button></div>
 <div class="curtain" id="k-cur"><div><div class="news">
-  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v1.0</span>: Draw Pack lebih ringan dan mulus, binder 6 kartu per halaman, desain belakang kartu per set</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
+  <a class="card" href="about#changelog"><span class="eyebrow">Update terbaru</span><h3 style="margin:0">KazuVerse <span data-ver>v1.1</span>: Gacha pelangi cerah, Book lebih ringkas di HP, menu Portal dan Store</h3><span class="row" style="margin-top:.3rem;font-weight:800">Lihat changelog <span class="ico i-arrow arr"></span></span></a>
   <a class="card" href="settings" id="news-acc"><span class="eyebrow">Koleksimu</span><h3 style="margin:0" id="news-t">Masuk untuk melihat progres koleksi</h3><span class="row" style="margin-top:.3rem;font-weight:800" id="news-a">Masuk / daftar <span class="ico i-arrow arr"></span></span></a>
 </div></div></div>
 </div>
@@ -58,7 +58,9 @@ const D=[["gallery","pink","gallery","Gallery","Etalase karya desain Kazu.","gal
  ["games","accent","cards","Draw Pack","Buka pack, kumpulkan kartu.","games#draw",true],
  ["games","violet","book","Book","Binder koleksi kartumu.","book",true],
  ["tools","blue","tools","Remove BG","Hapus background gambar.","tools",false],
- ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools",false]];
+ ["tools","mint","tools","Pose Prompt","Generator prompt pose.","tools",false],
+ ["store","accent","cart","Store","Barang dari Kazu, diisi admin.","store",true],
+ ["portal","pink","portal","Portal","Situs Kazu lainnya dan Donate.","portal",true]];
 const box=document.getElementById("cards"),$=(i)=>document.getElementById(i);
 box.innerHTML=D.map(([c,col,ic,t,d,h,ok])=>`<a class="fcard" data-c="${c}" style="--c:var(--${col})" href="${h}"><span class="fc-ico"><span class="ico i-${ic}"></span></span><h3>${t}</h3><p>${d}</p><div class="fc-foot"><span>${ok?"Main":"Segera"}</span><span class="go"><span class="ico i-arrow"></span></span></div></a>`).join("");
 $("tabs").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;
