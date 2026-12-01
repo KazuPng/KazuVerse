@@ -8,7 +8,7 @@
   // Discord tidak punya tautan DM lewat username. Isi DISCORD_ID dengan ID angka akun @kazu.alther
   // (Discord > Settings > Advanced > Developer Mode ON, lalu klik kanan profil > Copy User ID).
   // Kosong = membuka server Discord Kazu; pesanan tetap tersalin ke clipboard.
-  const DISCORD_USER = "@kazu.alther", DISCORD_ID = "", DISCORD_FALLBACK = "https://discord.gg/WdCn2dzGGP";
+  const DISCORD_USER = "@kazu.alther", DISCORD_ID = "1013407289044119613", DISCORD_FALLBACK = "https://discord.gg/WdCn2dzGGP";
   const IG = "https://www.instagram.com/kazu.png_";
   const KEY = "kv-cart";
   const safe = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
