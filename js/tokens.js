@@ -1,4 +1,4 @@
-// tokens.js v0.9 (admin: draw tak terbatas + tambah token)
+// v1.4: tag tier akun di panel + admin atur tier. tokens.js v0.9 (admin: draw tak terbatas + tambah token)
 // v0.8 — tombol Draw (token) di topbar: sisa draw + login harian dalam satu panel.
 // Satu sumber data (RPC get_draw_state) untuk seluruh situs, jadi angka selalu sinkron.
 (function () {
@@ -59,15 +59,16 @@
     if (st._err) { panel.innerHTML = `<div class="tk-box"><p>${esc(st._err)}</p></div>`; return; }
     const pips = Array.from({ length: 2 }, (_, i) => `<i class="${i < st.free_draws ? "on" : ""}"></i>`).join("") + Array.from({ length: Math.min(st.bonus_draws, 8) }, () => '<i class="bn"></i>').join("");
     panel.innerHTML =
-      `<div class="tk-box"><div class="tk-head"><span class="tk-coin"><span class="ico i-token"></span></span><div><span class="eyebrow">Draw tersisa</span><div class="tk-big">${label()}<small>${isAdm ? "Admin: tak terbatas" : st.free_draws + " gratis · " + st.bonus_draws + " bonus"}</small></div></div></div>` +
+      `<div class="tk-box"><div class="tk-tierrow"><span class="eyebrow">Akun &bull;</span>${KV.tierTag(window.KVLayout && KVLayout.me && KVLayout.me.profile, "lg")}</div><div class="tk-head"><span class="tk-coin"><span class="ico i-token"></span></span><div><span class="eyebrow">Draw tersisa</span><div class="tk-big">${label()}<small>${isAdm ? "Admin: tak terbatas" : st.free_draws + " gratis · " + st.bonus_draws + " bonus"}</small></div></div></div>` +
       `<div class="dr-pips">${pips}</div><small class="muted" id="tk-cd">${st.next_refill_at ? "" : "Draw gratis penuh."}</small>` +
       `<a class="btn lime tk-go" href="games#draw">Buka pack ${'<span class="ico i-arrow arr"></span>'}</a></div>` +
       `<div class="tk-box"><div class="tk-row"><div><h3>Login harian</h3><small class="muted">Klaim tiap hari tanpa putus. Hari ke-7 dapat bonus.</small></div>` +
       `<button class="btn lime sm" id="tk-claim"${st.can_claim ? "" : " disabled"}>${st.can_claim ? "Klaim hari " + st.next_day : "Sudah diklaim"}</button></div>` +
       `<div class="tk-week">${[1, 2, 3, 4, 5, 6, 7].map(dayTile).join("")}</div></div>`;
     if (isAdm) {
-      panel.insertAdjacentHTML("beforeend", `<div class="tk-box tk-adm"><h3>Tambah token (admin)</h3><small class="muted">Kosongkan email untuk akun sendiri. Angka negatif mengurangi.</small><div class="tk-add"><input type="email" id="ta-mail" placeholder="Email user (opsional)" autocomplete="off"><input type="number" id="ta-n" value="10" min="-1000" max="1000" step="1" aria-label="Jumlah token"><button class="btn lime sm" id="ta-go">Tambah</button></div></div>`);
-      $("#ta-go", panel).onclick = grant;
+      panel.insertAdjacentHTML("beforeend", `<div class="tk-box tk-adm"><h3>Tambah token (admin)</h3><small class="muted">Kosongkan email untuk akun sendiri. Angka negatif mengurangi.</small><div class="tk-add"><input type="email" id="ta-mail" placeholder="Email user (opsional)" autocomplete="off"><input type="number" id="ta-n" value="10" min="-1000" max="1000" step="1" aria-label="Jumlah token"><button class="btn lime sm" id="ta-go">Tambah</button></div>` +
+        `<h3 style="margin-top:.5rem">Atur tier (admin)</h3><small class="muted">Member, Premium (beli Pack Kazu), Legend (hak akses admin).</small><div class="tk-add"><input type="email" id="tt-mail" placeholder="Email user" autocomplete="off"><select id="tt-t" class="tk-sel" aria-label="Tier"><option value="member">Member</option><option value="premium">Premium</option><option value="legend">Legend</option></select><button class="btn lime sm" id="tt-go">Set</button></div></div>`);
+      $("#ta-go", panel).onclick = grant; $("#tt-go", panel).onclick = setTier;
     }
     $("#tk-claim", panel).onclick = claim;
     clearInterval(tick);
@@ -76,6 +77,16 @@
       const upd = () => { const ms = t - Date.now(); if (ms <= 0) { clearInterval(tick); KVDraw.refresh(); return; } const s = Math.floor(ms / 1000); el.textContent = `Isi ulang 1 draw dalam ${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
       upd(); tick = setInterval(upd, 1000);
     }
+  }
+
+  async function setTier() {
+    const b = $("#tt-go", panel), mail = $("#tt-mail", panel).value.trim(), t = $("#tt-t", panel).value;
+    if (!mail) { KV.toast("Isi email user."); return; }
+    b.disabled = true;
+    const { error } = await sb.rpc("admin_set_tier", { p_email: mail, p_tier: t });
+    b.disabled = false;
+    if (error) { KV.toast(/could not find the function|does not exist/i.test(error.message || "") ? "Jalankan docs/supabase_v1.4.sql di Supabase." : KV.err(error)); return; }
+    KV.toast("Tier " + mail + ": " + KV.TIERS[t]); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
   }
 
   async function grant() {

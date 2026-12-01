@@ -26,6 +26,16 @@ KV.requireLogin = async () => {
 // v0.7: admin hanya akun pemilik (role admin DAN email cocok). Keamanan asli tetap di RLS (is_admin()).
 KV.OWNER_EMAIL = "juliandoniel777@gmail.com";
 KV.isOwner = (user, profile) => !!(user && profile && profile.role === "admin" && String(user.email || "").toLowerCase() === KV.OWNER_EMAIL);
+// v1.4: tier akun. Member (login biasa), Premium (sudah beli Pack Kazu), Legend (hak akses admin). Kolom profiles.tier hanya bisa diubah admin/server.
+KV.TIERS = { member: "Member", premium: "Premium", legend: "Legend" };
+KV.tierOf = (p) => {
+  if (!p) return "member";
+  const t = String(p.tier || "").toLowerCase();
+  if (p.role === "admin" || t === "legend") return "legend";
+  if (t === "premium" || t === "vip") return p.vip_until && new Date(p.vip_until) < new Date() ? "member" : "premium";
+  return "member";
+};
+KV.tierTag = (p, cls) => { const k = KV.tierOf(p); return `<span class="tier t-${k}${cls ? " " + cls : ""}"><i>${KV.TIERS[k]}</i></span>`; };
 KV.requireAdmin = async () => {
   const user = await KV.getUser();
   const p = user ? await KV.getProfile() : null;
