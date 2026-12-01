@@ -1,4 +1,4 @@
-// draw.js v1.1 (tanpa tombol di ruang gacha: geser/scroll = putar, geser atas-bawah = balik pack, ketuk = pilih; pack flex berpegas; nomor produksi 001/005) — v1.0 (lebih ringan, panel + kapsul, gloss bergerak, desain belakang kartu per set) — v0.9: Gacha ala video referensi:
+// draw.js v1.1 (latar foil cerah pelangi + sarang lebah, tanpa efek kaca, satu pack penuh di panel depan; tanpa tombol di ruang gacha: geser/scroll = putar, geser atas-bawah = balik pack, ketuk = pilih; pack flex berpegas; nomor produksi 001/005) — v1.0 (lebih ringan, panel + kapsul, gloss bergerak, desain belakang kartu per set) — v0.9: Gacha ala video referensi:
 // pilih pack -> Draw 1x / Draw max -> pack bounce -> ruang glossy metalik -> pack melingkar 3D (putar, inspect depan/belakang)
 // -> pilih pack -> garis sobekan warna-warni -> bungkus jatuh -> kartu keluar (ketuk / geser atas = berikutnya, geser kiri-kanan = lihat belakang).
 // Peluang drop tetap ditentukan di SERVER (RPC open_packs / open_pack). Sisa draw & login harian ada di tombol token (tokens.js).
@@ -55,7 +55,7 @@
     if (!S.packs.length) { root.innerHTML = `<div class="card empty">Belum ada pack aktif.</div>`; return; }
     root.innerHTML = `<div class="dr-panel">` +
       `<div class="dr-bar"><span class="cap">${S.packs.length} pack</span><button class="btn ghost sm" id="dr-tk"><span class="ico i-token"></span><span id="dr-n">Draw: ${label()}</span></button></div>` +
-      `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}<i class="caps"></i></div>`).join("")}</div>` +
+      `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}</div>`).join("")}</div>` +
       `<div class="pnav"><button class="ibtn" id="pv" aria-label="Pack sebelumnya"><span class="ico i-arrow r180"></span></button><div class="pinfo" id="pinfo"></div><button class="ibtn" id="nx" aria-label="Pack berikutnya"><span class="ico i-arrow"></span></button></div>` +
       `<div class="row dr-go" style="justify-content:center"><button class="btn lime" id="d1"></button><button class="btn blue" id="dn"></button></div></div>`;
     const car = $("#car"), items = [...car.querySelectorAll(".pi")];
@@ -135,7 +135,7 @@
         const pw = Math.min(vw() * 0.36, vh() * 0.44 * a, 260), R = pw * 1.85;
         let resolve; const picked = new Promise((r) => (resolve = r));
         const art = p.wrapper_url ? `style="background-image:url('${esc(p.wrapper_url)}')"` : "";
-        const gk = (i) => `<div class="gk" data-i="${i}" style="--i:${i}"><div class="gk-i"><div class="gk-f${p.wrapper_url ? "" : " fb"}" ${art}>${p.wrapper_url ? "" : `<img src="assets/logo.png" alt=""><b>${esc(p.name)}</b>`}<i class="crimp t"></i><i class="crimp b"></i><i class="gloss"></i><i class="glass"></i></div><div class="gk-b"><img src="assets/logo.png" alt=""><i class="gloss"></i><i class="glass"></i></div></div></div>`;
+        const gk = (i) => `<div class="gk" data-i="${i}" style="--i:${i}"><div class="gk-i"><div class="gk-f${p.wrapper_url ? "" : " fb"}" ${art}>${p.wrapper_url ? "" : `<img src="assets/logo.png" alt=""><b>${esc(p.name)}</b>`}<i class="crimp t"></i><i class="crimp b"></i><i class="gloss"></i></div><div class="gk-b"><img src="assets/logo.png" alt=""><i class="gloss"></i></div></div></div>`;
         main.innerHTML = `<div class="gx-scene" style="--pw:${pw}px;--ph:${pw / a}px;--R:${R}px"><div class="gring enter drag" id="ring" style="--ang:0">${Array.from({ length: N }, (_, i) => gk(i)).join("")}</div><div class="gx-floor"></div></div>`;
         bar.innerHTML = "";
         hint((many ? `Kamu membuka ${lists.length} pack sekaligus. ` : "") + "Geser / scroll: putar. Geser atas-bawah: balik pack. Ketuk pack: pilih."); sfx("packfly", 1, 0.9);

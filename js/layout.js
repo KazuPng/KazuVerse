@@ -1,10 +1,11 @@
 // Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.0", EMAIL = "juliandoniel777@gmail.com";
+  const VERSION = "v1.1", EMAIL = "juliandoniel777@gmail.com";
   ["art", "sfx", "clock", "tokens"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
+    ["store.html", "cart", "Store", "Keranjang barang dari Kazu"], ["portal.html", "portal", "Portal", "Situs Kazu lainnya dan donasi"],
     ["community.html", "compass", "Community", "Kanal komunitas"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
   ];
   // URL bersih: / (beranda; /home dialihkan ke /), /games, /about, dst. tanpa .html. Di dalam kode, halaman tetap dikenal lewat nama berkas.
@@ -12,7 +13,7 @@
   const page = (rawPage === "home" || rawPage === "index" ? "index" : rawPage) + ".html";
   const cu = (h) => h.replace(/^index\.html/, "/").replace(/\.html/, "");
   const navPage = page === "book.html" ? "games.html" : page; // Book ikut menyorot Games
-  const SHOW_CTA = ["index.html", "gallery.html", "games.html", "tools.html", "community.html", "about.html", "book.html"].includes(page);
+  const SHOW_CTA = ["index.html", "gallery.html", "games.html", "tools.html", "store.html", "portal.html", "community.html", "about.html", "book.html"].includes(page);
   const root = document.documentElement, ls = localStorage;
   const set = (k, v) => { ls.setItem(k, v); };
   root.setAttribute("data-theme", ls.getItem("kv-theme") || "default");
@@ -133,7 +134,7 @@
       (SHOW_CTA ? `<div class="ft-cta"><div><h3>Punya proyek atau ide kolaborasi?</h3><p>Kirim pesan, setiap masukan dibaca.</p></div>` +
       `<a class="btn ghost" href="mailto:${EMAIL}">Hubungi kami ${ico("arrow", "arr")}</a></div>` : "") +
       `<div class="ft-body"><div><div class="ft-brand">${tile}KazuVerse</div><p>Wadah karya desain, mini-tools, dan game kartu koleksi oleh Kazu.Png_.</p></div>` +
-      `<div><h4>Jelajahi</h4><ul>${L("gallery", "Gallery")}${L("games", "Games")}${L("tools", "Tools")}</ul></div>` +
+      `<div><h4>Jelajahi</h4><ul>${L("gallery", "Gallery")}${L("games", "Games")}${L("tools", "Tools")}${L("store", "Store")}${L("portal", "Portal")}</ul></div>` +
       `<div><h4>Perusahaan</h4><ul>${L("about", "Tentang")}${L("about#changelog", "Changelog")}${L("about#roadmap", "Roadmap")}${L("terms", "Syarat Layanan")}${L("privacy", "Kebijakan Privasi")}</ul></div>` +
       `<div><h4>Community</h4><ul>` + social.map(([i, n, , u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("") + `</ul></div>` +
       `<div><h4>Kontak</h4><ul><li><a href="mailto:${EMAIL}">${EMAIL}</a></li>${L("login", "Masuk / Daftar")}${L("settings", "Pengaturan akun")}</ul></div></div>` +
