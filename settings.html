@@ -34,6 +34,12 @@
     <div class="field"><label>Tier akun</label><div id="tier-show"></div><small>Member: akun yang sudah login. Premium dan Legend: langganan bulanan, lihat menu Pricing.</small></div>
     <button class="btn lime" id="save">Simpan profil</button>
   </div>
+  <div class="card authed hidden" id="priv" style="margin-top:1rem">
+    <h3>Privasi</h3>
+    <div class="opt"><div><b>Tampilkan status online</b><small>Bila mati, namamu tidak muncul di daftar online dan ID Card tidak menampilkan lampu atau waktu terakhir online. Kamu tetap terhitung di jumlah online.</small></div><label class="sw"><input type="checkbox" id="p-on"><i></i></label></div>
+    <div class="opt"><div><b>Binder bisa dilihat orang lain</b><small>Bila mati, ID Card tidak menampilkan statistik koleksi dan binder-mu.</small></div><label class="sw"><input type="checkbox" id="p-bk"><i></i></label></div>
+    <button class="btn blue" id="p-card" type="button">Lihat ID Card-ku</button>
+  </div>
 </section>
 
 <section id="p-tampilan" class="hidden">
@@ -95,7 +101,12 @@ const setAv=(u)=>{$("av").style.backgroundImage=u?`url('${u}')`:"";$("av").inner
 document.addEventListener("kv-auth",(e)=>{me=e.detail;const on=!!me.user;
  document.querySelectorAll(".guest").forEach(x=>x.classList.toggle("hidden",on));document.querySelectorAll(".authed").forEach(x=>x.classList.toggle("hidden",!on));
  if(!on)return;const p=me.profile||{};avUrl=p.avatar_url||null;setAv(avUrl);
- $("nick").value=p.nickname||"";$("pron").value=p.pronoun||"";$("bio").value=p.bio||"";$("mail").value=me.user.email;$("tier-show").innerHTML=KV.tierTag(p,"lg");$("cnt").textContent=$("bio").value.length+"/160"});
+ $("nick").value=p.nickname||"";$("pron").value=p.pronoun||"";$("bio").value=p.bio||"";$("mail").value=me.user.email;$("tier-show").innerHTML=KV.tierTag(p,"lg");$("cnt").textContent=$("bio").value.length+"/160";
+ $("p-on").checked=p.show_online!==false;$("p-bk").checked=p.show_binder!==false;$("p-card").dataset.id=me.user.id});
+const savePriv=async(k,el)=>{el.disabled=true;const{error}=await KV.updateProfile({[k]:el.checked});el.disabled=false;
+ if(error){el.checked=!el.checked;KV.toast(KV.err(error))}else KV.toast("Privasi disimpan.")};
+$("p-on").onchange=()=>savePriv("show_online",$("p-on"));$("p-bk").onchange=()=>savePriv("show_binder",$("p-bk"));
+$("p-card").onclick=()=>window.KVCard?KVCard.open($("p-card").dataset.id):KV.toast("Tunggu sebentar lalu coba lagi.");
 $("bio").oninput=()=>$("cnt").textContent=$("bio").value.length+"/160";
 $("av-btn").onclick=()=>$("av-file").click();
 $("av-file").onchange=async()=>{const f=$("av-file").files[0];if(!f)return;

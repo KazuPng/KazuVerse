@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/(admin|settings|login)",
+      "source": "/(admin|settings|login|search)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }]
     },
     {
