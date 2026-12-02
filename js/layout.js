@@ -1,9 +1,9 @@
-// v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
+// v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.5", EMAIL = "kazuverse.support@gmail.com";
-  ["art", "sfx", "clock", "tokens", "notif"].forEach((n) => { const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
+  const VERSION = "v1.6", EMAIL = "kazuverse.support@gmail.com";
+  ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
-    ["index.html", "home", "Home", "Beranda"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
+    ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
     ["store.html", "cart", "Store", "Keranjang barang dari Kazu"], ["pricing.html", "dollar", "Pricing", "Paket tier dan harga"], ["portal.html", "portal", "Portal", "Situs Kazu lainnya dan donasi"],
     ["community.html", "compass", "Community", "Kanal komunitas"], ["information.html", "book", "Information", "Informasi tentang KazuVerse"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
@@ -43,13 +43,14 @@
     "about.html": [["Nilai kami", "about#nilai"], ["Pembuat", "about#pembuat"], ["Roadmap", "about#roadmap"], ["Changelog", "about#changelog"], ["Kontak", "about#kontak"], ["Syarat Layanan", "terms"], ["Kebijakan Privasi", "privacy"]],
     "settings.html": [["Profil", "settings#profil"], ["Tampilan", "settings#tampilan"], ["Akun", "settings#akun"]],
   };
+  window.KV_NAV = nav; window.KV_SUB = SUB;
   const subOpen = () => { try { return new Set(JSON.parse(ls.getItem("kv-sub") || "[]")); } catch (e) { return new Set(); } };
   const subHtml = (links) => links.map(([l, h, x]) => `<a href="${h}"${x ? ' target="_blank" rel="noopener"' : ""} data-h="${x ? "" : h}">${l}${x ? ico("arrow", "ext") : ""}</a>`).join("");
   const $ = (s, r = document) => r.querySelector(s);
   let me = { user: null, profile: null };
 
   function avatarHtml(p, big) {
-    const u = p && p.avatar_url;
+    const u = p && KV.safeUrl(p.avatar_url);
     return `<span class="avatar" ${u ? `style="background-image:url('${u}')"` : ""}>${u ? "" : ico("user")}</span>`;
   }
 
@@ -71,9 +72,9 @@
         `<a class="nav-link hidden" id="nav-admin" href="admin" title="Admin">${ico("admin")}<span>Admin</span></a><a class="nav-link nav-don" href="portal#donate" title="Donate us">${ico("heart")}<span>Donate us</span></a></nav>`;
       main.insertAdjacentHTML("afterbegin",
         `<div class="tb-wrap"><header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span><div class="tb-t"><b>${cur[2]}</b><small>${cur[3]}</small></div></div>` +
-        `<div class="tb-r"><button class="ibtn lime" id="tk-btn" aria-label="Draw dan login harian" aria-expanded="false" title="Draw"><span class="ico i-token"></span><b class="tk-n" id="tk-n" hidden>0</b></button><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="ico i-clock"></span></button><button class="ibtn violet" id="nt-btn" aria-label="Notifikasi" aria-expanded="false" title="Notifikasi"${ls.getItem("kv-notif") === "off" ? " hidden" : ""}><span class="ico i-bell"></span><b class="tk-n" id="nt-n" hidden>0</b></button><a class="ibtn blue" id="tb-acc" href="login" aria-label="Akun">${ico("user")}</a>` +
+        `<div class="tb-r"><button class="ibtn mint onbtn" id="on-btn" aria-label="Pengguna online" aria-expanded="false" title="Online"><i class="lamp" aria-hidden="true"></i><b class="on-n" id="on-n">-</b></button><button class="ibtn lime" id="tk-btn" aria-label="Draw dan login harian" aria-expanded="false" title="Draw"><span class="ico i-token"></span><b class="tk-n" id="tk-n" hidden>0</b></button><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="ico i-clock"></span></button><button class="ibtn violet" id="nt-btn" aria-label="Notifikasi" aria-expanded="false" title="Notifikasi"${ls.getItem("kv-notif") === "off" ? " hidden" : ""}><span class="ico i-bell"></span><b class="tk-n" id="nt-n" hidden>0</b></button><a class="ibtn blue" id="tb-acc" href="login" aria-label="Akun">${ico("user")}</a>` +
         `<button class="ibtn" id="tb-menu" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><span class="ico i-menu"></span></button>` +
-        `<div class="menu" id="menu" hidden></div></div></header><div class="clock" id="clock" hidden></div><div class="tkpanel" id="tk-panel" hidden></div><div class="tkpanel ntpanel" id="nt-panel" hidden></div></div>`);
+        `<div class="menu" id="menu" hidden></div></div></header><div class="clock" id="clock" hidden></div><div class="tkpanel" id="tk-panel" hidden></div><div class="tkpanel ntpanel" id="nt-panel" hidden></div><div class="tkpanel onpanel" id="on-panel" hidden></div></div>`);
       main.insertAdjacentHTML("beforeend", footer());
       main.parentNode.insertBefore(app, main);
       app.appendChild(main);
@@ -81,7 +82,7 @@
         `<nav class="bottombar" aria-label="Menu">` +
         nav.map(([h, i, l]) => `<a class="${navPage === h ? "active" : ""}" href="${cu(h)}">${ico(i)}${l}</a>`).join("") + `</nav>`);
       KVLayout.centerBottom();
-      KVLayout.mounted = true; window.KVClock && KVClock.init(); window.KVDraw && KVDraw.init(); window.KVNotif && KVNotif.init(); initSub();
+      KVLayout.mounted = true; window.KVClock && KVClock.init(); window.KVDraw && KVDraw.init(); window.KVNotif && KVNotif.init(); window.KVOnline && KVOnline.init(); initSub();
       $("#to-top").onclick = () => window.scrollTo({ top: 0, behavior: root.getAttribute("data-motion") === "reduced" ? "auto" : "smooth" });
       $("#tb-menu").onclick = (e) => { e.stopPropagation(); toggle(); };
       document.addEventListener("click", (e) => { if (!e.target.closest("#menu")) toggle(false); });
@@ -105,7 +106,8 @@
       if (me.user) {
         acc.href = "settings"; acc.classList.add("acc"); acc.setAttribute("aria-label", "Profil");
         const init = ((p && p.nickname) || me.user.email || "?").trim().charAt(0).toUpperCase();
-        acc.innerHTML = p && p.avatar_url ? `<img src="${p.avatar_url}" alt="">` : `<b>${init}</b>`;
+        const au = p && KV.safeUrl(p.avatar_url);
+        acc.innerHTML = au ? `<img src="${au}" alt="">` : `<b>${KV.esc(init)}</b>`;
       }
       // Admin hanya untuk akun pemilik (role admin + email cocok). Pengecekan asli ada di RLS.
       if (KV.isOwner(me.user, p)) {
@@ -133,7 +135,7 @@
     const m = $("#menu"), side = root.getAttribute("data-side"), p = me.profile, u = me.user;
     const sideBtn = (v, l) => `<button class="mi${side === v ? " on" : ""}" data-side="${v}">${l}</button>`;
     m.innerHTML =
-      (u ? `<div class="mi-user">${avatarHtml(p)}<div><b>${(p && p.nickname) || u.email.split("@")[0]}${window.KV ? KV.tierTag(p) : ""}</b><small>${u.email}</small></div></div>` : "") +
+      (u ? `<div class="mi-user">${avatarHtml(p)}<div><b>${KV.esc((p && p.nickname) || u.email.split("@")[0])}${window.KV ? KV.tierTag(p) : ""}</b><small>${KV.esc(u.email)}</small></div></div>` : "") +
       `<a class="mi mi-don" href="portal#donate">${ico("heart")}<span>Donate us<small>Dukung KazuVerse</small></span></a>` +
       `<h4>Tampilan menu</h4>` + sideBtn("full", "Sidebar penuh") + sideBtn("rail", "Sidebar ikon") + sideBtn("hidden", "Sembunyikan sidebar") +
       `<h4>Navigasi</h4><div class="mi-grid">` + nav.map(([h, i, l]) => `<a class="mi${navPage === h ? " on" : ""}" href="${cu(h)}">${ico(i)}${l}</a>`).join("") +
@@ -190,7 +192,7 @@
       (SHOW_CTA ? `<div class="ft-cta"><div><h3>Punya proyek atau ide kolaborasi?</h3><p>Kirim pesan, setiap masukan dibaca.</p></div>` +
       `<a class="btn ghost" href="mailto:${EMAIL}">Hubungi kami ${ico("arrow", "arr")}</a></div>` : "") +
       `<div class="ft-body"><div><div class="ft-brand">${tile}KazuVerse</div><p>Wadah karya desain, mini-tools, dan game kartu koleksi oleh Kazu.Png_.</p></div>` +
-      `<div><h4>Jelajahi</h4><ul>${L("gallery", "Gallery")}${L("games", "Games")}${L("tools", "Tools")}${L("store", "Store")}${L("portal", "Portal")}</ul></div>` +
+      `<div><h4>Jelajahi</h4><ul>${L("search", "Search All")}${L("gallery", "Gallery")}${L("games", "Games")}${L("tools", "Tools")}${L("store", "Store")}${L("portal", "Portal")}</ul></div>` +
       `<div><h4>Perusahaan</h4><ul>${L("about", "Tentang")}${L("about#changelog", "Changelog")}${L("about#roadmap", "Roadmap")}${L("terms", "Syarat Layanan")}${L("privacy", "Kebijakan Privasi")}</ul></div>` +
       `<div><h4>Community</h4><ul>` + social.map(([i, n, , u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join("") + `</ul></div>` +
       `<div><h4>Kontak</h4><ul><li><a href="mailto:${EMAIL}">${EMAIL}</a></li>${L("login", "Masuk / Daftar")}${L("settings", "Pengaturan akun")}</ul></div></div>` +

@@ -43,6 +43,17 @@ KV.requireAdmin = async () => {
   return p;
 };
 
+// v1.6: pelindung XSS untuk semua data yang berasal dari pengguna lain.
+KV.esc = (t) => String(t == null ? "" : t).replace(/[&<>"'`]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;", "`": "&#96;" }[c]));
+// URL gambar hanya boleh https dari bucket avatars/cards proyek ini; selain itu dibuang. Aman ditaruh di atribut dan url('...').
+KV.safeUrl = (u) => {
+  if (typeof u !== "string" || u.length > 600) return "";
+  let x; try { x = new URL(u); } catch (e) { return ""; }
+  if (x.protocol !== "https:" || x.hostname !== new URL(SUPABASE_URL).hostname || !/^\/storage\/v1\/object\/public\/(avatars|cards)\//.test(x.pathname)) return "";
+  return x.href.replace(/['"()\\<>\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
+};
+// RPC dengan pesan galat ramah. Mengembalikan data, atau melempar Error berpesan Indonesia.
+KV.rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(KV.err(error)); return data; };
 KV.toast = (msg) => {
   const t = document.createElement("div");
   t.className = "toast"; t.textContent = msg;
@@ -63,7 +74,7 @@ KV.ensureProfile = async () => {
 // Hanya kolom yang boleh diubah user. role/tier tidak pernah dikirim dari sini.
 KV.updateProfile = async (patch) => {
   const user = await KV.getUser();
-  const ok = ["nickname", "bio", "pronoun", "avatar_url", "theme"];
+  const ok = ["nickname", "bio", "pronoun", "avatar_url", "theme", "show_online", "show_binder"];
   const row = { id: user.id };
   ok.forEach((k) => { if (k in patch) row[k] = patch[k]; });
   return sb.from("profiles").upsert(row).select().maybeSingle();
@@ -91,6 +102,10 @@ KV.exportData = async () => {
 // Pesan galat yang ramah. Dipakai di toast.
 KV.err = (e) => {
   const m = (e && e.message) || String(e || "");
+  if (/rate_limited/i.test(m)) return "Terlalu sering. Tunggu sebentar lalu coba lagi.";
+  if (/not_authenticated/i.test(m)) return "Masuk dulu untuk memakai fitur ini.";
+  if (/kv_search_users|kv_profile_card|kv_user_binder|kv_online_list|kv_heartbeat|show_online|show_binder/i.test(m) && /(function|schema cache|does not exist|column)/i.test(m)) return "Fitur v1.6 belum aktif. Jalankan docs/supabase_v1.6.sql di Supabase.";
+  if (/profiles_(nick|bio|pron|avatar)_chk/i.test(m)) return "Isi profil tidak valid (panjang berlebih atau memuat karakter < >).";
   if (/schema cache|relation .*profiles|does not exist/i.test(m)) return "Database profil belum disiapkan. Jalankan SQL v0.4 di Supabase.";
   if (/permission denied/i.test(m)) return "Izin database kurang. Jalankan SQL v0.5 di Supabase.";
   if (/duplicate key|cards_set_number_uq/i.test(m)) return "Nomor kartu sudah dipakai di set ini.";

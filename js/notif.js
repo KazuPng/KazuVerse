@@ -5,6 +5,7 @@
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Kabar tetap. Tambah entri baru di paling atas tiap rilis.
   const FEED = [
+    { id: "upd-1.6", ic: "search", c: "var(--lime)", t: "KazuVerse v1.6", b: "Search All, ID Card pengguna, dan status Online dengan lampu hijau.", d: "2 Des 2026", h: "search" },
     { id: "upd-1.5", ic: "dollar", c: "var(--pink)", t: "KazuVerse v1.5", b: "Menu Information dan Pricing: paket tier Premium dan Legend kini tersedia.", d: "1 Des 2026", h: "pricing" },
     { id: "upd-1.4", ic: "about", c: "var(--lime)", t: "KazuVerse v1.4", b: "Notifikasi, submenu dropdown di sidebar, dan tag tier akun.", d: "1 Des 2026", h: "about#changelog" },
     { id: "upd-1.3", ic: "cart", c: "var(--accent)", t: "KazuVerse v1.3", b: "Kode diskon di Keranjang Store.", d: "1 Des 2026", h: "about#changelog" },
