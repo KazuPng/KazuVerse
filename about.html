@@ -31,10 +31,14 @@
 
 <script>
 const V=[
+{v:"v1.8",d:"2 Des 2026",n:"Admin Pro, Online Live & Skeleton",
+ Baru:["Admin Dashboard lebih lengkap: filter tier, urutan, dan pencarian pengguna; Cabut tier (kembali ke Member) dengan konfirmasi; Perpanjang cepat (+7 hari, +1 bulan, +3 bulan) dari tanggal berakhir; ekspor CSV pengguna dan log; kartu info akun (bergabung, terakhir aktif, aksi 30 hari)","Ringkasan admin memperbarui diri otomatis tiap 30 detik, ada kartu Sedang online live, dan filter kategori + rentang waktu di Log Aktivitas","Online User kini Live Realtime tanpa jeda memakai Supabase Presence: masuk dan keluar langsung terlihat di angka dan daftar","Skeleton loading beranimasi di daftar online, Ringkasan, Pengguna, dan Log","Popup langganan baru: banner berwarna, dekorasi bintang dan konfeti, kapsul tier, tanggal berakhir, dan kalimat yang lebih hangat"],
+ Diubah:["Panel Online lebih ringkas di HP dan tidak menabrak bar bawah","Daftar online tidak lagi menampilkan lingkaran status di foto profil"],
+ Perbaikan:["Submenu Changelog tidak bisa dibuka (galat saat memuat v1.7)","Ikon pada popup langganan tidak lagi keluar dari kartu sehingga tak terlihat","Kapsul tier Legend bersih, tanpa sudut kuning atau merah muda yang bocor"]},
 {v:"v1.7",d:"2 Des 2026",n:"Admin Dashboard & Tier Berjangka",
  Baru:["Admin Dashboard dengan ikon triquetra: Ringkasan pemakaian (pengguna, online, aktif, aksi harian, pemakaian per fitur, sebaran tier), Pengguna & Tier, Game Kartu, Store, dan Log Aktivitas","Tier berjangka: admin memilih akun, tier, dan masa berlangganan (7 hari, 1 bulan, 3 bulan, 6 bulan, 1 tahun, atau tanggal sendiri) sesuai tanggal hari ini; saat masa habis tier otomatis kembali ke Member","Notifikasi langganan: pemberitahuan saat mulai berlangganan, pengingat H-3, dan saat masa habis disertai tawaran berlangganan lagi","Pencatat pemakaian fitur untuk statistik admin"],
  Diubah:["Kartu, Set, dan Pack digabung dalam grup Game Kartu; Barang dan Kode Diskon dalam grup Store","Kapsul Status di beranda diganti Tier dengan ikon rank; tag tier dipindah ke sana dari kapsul Akun","Atur tier dan tambah token admin dipindah dari panel Draw ke Admin Dashboard"],
- Diperbaiki:["Lampu status online di bawah foto profil pada daftar online terlalu besar, kini proporsional"]},
+ Perbaikan:["Lampu status online di bawah foto profil pada daftar online terlalu besar, kini proporsional"]},
 {v:"v1.6",d:"2 Des 2026",n:"Search All, ID Card & Online",
  Baru:["Menu Search All (ikon kaca pembesar): cari menu, tools, dan panduan secara instan, serta cari pengguna lain lewat nickname atau kode ID (KV-XXXXXXXX); tekan / untuk langsung mengetik","ID Card pengguna: nickname, tier, status online, nomor ID, tanggal bergabung, bio, statistik koleksi per rarity dan set, serta Binder yang bisa dilihat (hanya baca)","Status Online: lampu hijau berdenyut di topbar dengan jumlah pengguna online; panel daftar online 5 orang per halaman dengan tombol berikutnya; lampu juga tampil di ID Card dan hasil pencarian","Privasi di Settings > Profil: sembunyikan status online dan sembunyikan binder dari orang lain","Ikon baru: bantuan (Information dan About), kaca pembesar (Search All), dan ikon di tab kategori beranda (Semua, Gallery, Games, Tools)"],
  Diubah:["Ikon Bantuan di Information dan Kontak di About memakai ikon tanda tanya","Tab kategori di beranda kini berikon","Data profil pengguna lain hanya diambil lewat fungsi server yang mengembalikan kolom publik (email dan peran tidak pernah ikut)"],
@@ -120,7 +124,7 @@ async function openT(k,fromHash){
 $("topics").onclick=(e)=>{const b=e.target.closest("button");if(b)openT(b.dataset.k)};
 function initCl(){let cur=0;
  const show=(i)=>{cur=i;const x=V[i];$("vlab").textContent=x.v+" · "+x.n;
-  $("vbody").innerHTML=`<span class="eyebrow">${x.d}</span><h2 style="margin:.1rem 0 0">${x.v} · ${x.n}</h2>`+["Baru","Diubah","Perbaikan"].filter(k=>x[k].length).map(k=>`<h3>${k}</h3><ul class="ul">${x[k].map(t=>`<li>${t}</li>`).join("")}</ul>`).join("");
+  $("vbody").innerHTML=`<span class="eyebrow">${x.d}</span><h2 style="margin:.1rem 0 0">${x.v} · ${x.n}</h2>`+["Baru","Diubah","Perbaikan"].filter(k=>(x[k]||[]).length).map(k=>`<h3>${k}</h3><ul class="ul">${x[k].map(t=>`<li>${t}</li>`).join("")}</ul>`).join("");
   $("vlist").innerHTML=V.map((y,j)=>`<button class="mi${j===i?" on":""}" role="option" data-i="${j}"><span><b>${y.v} · ${y.n}</b><small>${y.d}</small></span></button>`).join("")};
  $("vbtn").onclick=(e)=>{e.stopPropagation();const o=$("vlist").hidden;$("vlist").hidden=!o;$("vbtn").setAttribute("aria-expanded",o)};
  $("vlist").onclick=(e)=>{const b=e.target.closest("[data-i]");if(b){show(+b.dataset.i);$("vlist").hidden=true}};
