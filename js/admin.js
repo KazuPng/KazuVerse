@@ -1,4 +1,4 @@
-// Admin Dashboard v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Admin Dashboard v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -7,7 +7,7 @@
   const RAR = [["C", "Common"], ["U", "Uncommon"], ["R", "Rare"], ["SR", "Super Rare"], ["UR", "Ultra Rare"], ["LGND", "Legendary"], ["MYTH", "Mythical"]];
   const MECH = [["swipe", "Swipe Pack"], ["spin", "Spin Wheel"], ["tap", "Tap Rush"], ["hold", "Hold Charge"], ["mix", "Campuran (semua mekanik)"]];
   const DROP = { C: 50, U: 25, R: 12, SR: 7, UR: 3.5, LGND: 2, MYTH: 0.5 };
-  let S = { tab: "overview", g: "overview", gt: "cards", ov: null, ovErr: "", days: 7, us: { q: "", page: 0, data: null, err: "" }, logs: null, logQ: "", tab0: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
+  let S = { tab: "overview", g: "overview", gt: "cards", ov: null, ovErr: "", days: 7, us: { q: "", page: 0, data: null, err: "", tier: "all", sort: "recent" }, logs: null, logQ: "", logCat: "all", logDays: 0, ovAt: 0, tab0: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
   const dlg = $("#dlg");
 
   async function load() {
@@ -355,56 +355,90 @@
   // ---- Ringkasan ----
   async function loadOv() {
     S.ovErr = ""; const my = S.days;
-    try { const d = await KV.rpc("admin_stats", { p_days: my }); if (my === S.days) S.ov = d; } catch (e) { S.ovErr = e.message; }
+    try { const d = await KV.rpc("admin_stats", { p_days: my }); if (my === S.days) { S.ov = d; S.ovAt = Date.now(); } } catch (e) { S.ovErr = e.message; }
     if (S.tab === "overview") render();
   }
   const FEAT = { "page.index": "Beranda", "page.gallery": "Gallery", "page.games": "Games", "page.book": "Book", "page.tools": "Tools", "page.store": "Store", "page.pricing": "Pricing", "page.portal": "Portal", "page.community": "Community", "page.information": "Information", "page.about": "About", "page.settings": "Settings", "page.search": "Search All", "draw.open": "Buka pack (Draw)", "login.claim": "Klaim login harian", "store.checkout": "Checkout Store", "idcard.open": "Lihat ID Card" };
   const fname = (f) => FEAT[f] || f;
   function viewOverview(el) {
     const d = S.ov, seg = `<div class="seg" id="rng" style="margin-bottom:.9rem">${[7, 30, 90].map((n) => `<button data-d="${n}" class="${S.days === n ? "on" : ""}">${n} hari</button>`).join("")}</div>`;
-    const head = `<div class="sec-h"><h2>Ringkasan</h2><span class="cap">${S.days} hari terakhir</span></div>` + seg;
-    const bindR = () => { el.querySelectorAll("#rng button").forEach((b) => (b.onclick = () => { S.days = +b.dataset.d; S.ov = null; render(); loadOv(); })); };
+    const head = `<div class="sec-h"><h2>Ringkasan</h2><span class="cap">${S.days} hari terakhir</span></div><div class="adm-bar"><span class="adm-live"><i class="lamp"></i> Auto-refresh 30 dtk${S.ovAt ? " · " + new Date(S.ovAt).toLocaleTimeString("id-ID") : ""}</span><button class="btn blue sm" id="ovr" type="button">Muat ulang</button></div>` + seg;
+    const bindR = () => { const r = el.querySelector("#ovr"); if (r) r.onclick = () => { S.ov = null; render(); loadOv(); }; el.querySelectorAll("#rng button").forEach((b) => (b.onclick = () => { S.days = +b.dataset.d; S.ov = null; render(); loadOv(); })); };
     if (S.ovErr) { el.innerHTML = head + `<div class="card empty">${esc(S.ovErr)}</div>`; return bindR(); }
-    if (!d) { el.innerHTML = head + `<div class="card empty">Memuat statistik...</div>`; return bindR(); }
+    if (!d) { el.innerHTML = head + `<div class="sk-stats" aria-hidden="true">${Array.from({ length: 5 }, () => `<div class="sk-card"><i class="sk sk-l w60"></i><i class="sk sk-big"></i><i class="sk sk-l w40"></i></div>`).join("")}</div><div class="sk-card" aria-hidden="true"><i class="sk sk-l w40"></i><i class="sk sk-l w100" style="height:5rem"></i></div>`; return bindR(); }
     const t = d.tiers, mem = Math.max(0, t.total - t.premium - t.legend), tot = Math.max(1, t.total);
     const daily = d.daily || [], mx = Math.max(1, ...daily.map((x) => x.events));
     const feats = d.features || [], fm = Math.max(1, ...feats.map((f) => f.n));
-    const stat = (l, v, s) => `<div class="adm-st"><span>${l}</span><b>${v}</b><small>${s || "&nbsp;"}</small></div>`;
+    const stat = (l, v, s, id) => `<div class="adm-st"${id ? ` id="${id}"` : ""}><span>${l}</span><b>${v}</b><small>${s || "&nbsp;"}</small></div>`;
     const c = { m: "var(--mint)", p: "var(--accent)", l: "var(--violet)" };
     el.innerHTML = head +
-      `<div class="adm-stats">${stat("Total pengguna", d.users_total, "+" + d.users_new + " baru")}${stat("Online sekarang", d.online_now, "detak < 90 dtk")}${stat("Pengguna aktif", d.active_users, "dalam " + S.days + " hari")}${stat("Total aksi", d.events_total, "buka halaman & fitur")}${stat("Langganan aktif", d.grants_active, "Premium + Legend")}</div>` +
+      `<div class="adm-stats">${stat("Total pengguna", d.users_total, "+" + d.users_new + " baru")}${stat("Online sekarang", window.KVOnline && KVOnline.count != null ? KVOnline.count : d.online_now, "live realtime", "st-online")}${stat("Pengguna aktif", d.active_users, "dalam " + S.days + " hari")}${stat("Total aksi", d.events_total, "buka halaman & fitur")}${stat("Langganan aktif", d.grants_active, "Premium + Legend")}</div>` +
       `<div class="adm-2"><div class="card"><h3>Aktivitas harian</h3><small class="muted">Jumlah aksi per hari${S.days > 30 ? ", 30 hari terakhir" : ""}</small>` +
       (daily.length ? `<div class="adm-bars" role="img" aria-label="Grafik aktivitas harian">${daily.map((x) => `<i style="height:${Math.max(3, Math.round((x.events / mx) * 100))}%" title="${x.d}: ${x.events} aksi, ${x.users} pengguna"></i>`).join("")}</div><div class="adm-ax"><span>${fmtD(daily[0].d)}</span><span>${fmtD(daily[daily.length - 1].d)}</span></div>` : `<p class="muted">Belum ada data.</p>`) + `</div>` +
       `<div class="card"><h3>Sebaran tier</h3><small class="muted">${t.total} akun terdaftar</small><div class="adm-tier"><i style="width:${(mem / tot) * 100}%;background:${c.m}"></i><i style="width:${(t.premium / tot) * 100}%;background:${c.p}"></i><i style="width:${(t.legend / tot) * 100}%;background:${c.l}"></i></div><div class="adm-leg"><span style="--c:${c.m}">Member ${mem}</span><span style="--c:${c.p}">Premium ${t.premium}</span><span style="--c:${c.l}">Legend ${t.legend}</span></div>` +
       `<h3 style="margin-top:1rem">Segera berakhir (7 hari)</h3>` + ((d.expiring || []).length ? d.expiring.map((x) => `<button class="adm-urow" data-ex="${esc(x.email)}"><span class="ut"><b>${esc(x.nickname || x.email)}</b><small>${esc(x.email)}</small></span><span class="ur">${KV.tierTag({ tier: x.tier })}<small>${fmtD(x.ends_at)}</small></span></button>`).join("") : `<p class="muted" style="margin:.4rem 0 0">Tidak ada.</p>`) + `</div></div>` +
+      `<div class="card" id="ovon" style="margin-top:1rem;padding:.6rem"></div>` +
       `<div class="card"><h3>Pemakaian fitur</h3><small class="muted">Jumlah aksi per fitur dan pengguna unik, ${S.days} hari terakhir</small>` +
       (feats.length ? feats.map((f, i) => `<div class="adm-fr"><span>${esc(fname(f.feature))}</span><div class="tr"><i style="width:${Math.max(2, (f.n / fm) * 100)}%;--c:${COLS[i % COLS.length]}"></i></div><em>${f.n} · ${f.users} user</em></div>`).join("") : `<p class="muted">Belum ada pemakaian tercatat. Data terisi setelah pengguna membuka halaman.</p>`) + `</div>` +
       `<div class="adm-stats" style="margin-top:1rem">${stat("Kartu", S.cards.length, S.cards.filter((x) => x.is_active).length + " aktif")}${stat("Set", S.sets.length, S.sets.filter((x) => x.is_active).length + " aktif")}${stat("Pack", S.packs.length, S.packs.filter((x) => x.is_active).length + " aktif")}${stat("Barang Store", S.store.length, S.codes.length + " kode diskon")}</div>`;
-    bindR();
+    bindR(); if (window.KVOnline && $("#ovon")) KVOnline.listInto($("#ovon"), 5);
     el.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = async () => { S.us.q = b.dataset.ex; S.us.page = 0; S.g = "users"; S.tab = "users"; await loadUsers(); go("users"); const u = S.us.data && S.us.data.rows.find((r) => r.email === b.dataset.ex); if (u) tierForm(u); }));
   }
 
   // ---- Pengguna & Tier ----
   const PER = 15; let usT = 0;
+  const TIER_F = [["all", "Semua"], ["member", "Member"], ["premium", "Premium"], ["legend", "Legend"], ["soon", "Segera berakhir"], ["admin", "Admin"]];
+  const SORTS = [["recent", "Urutan server"], ["name", "Nama A-Z"], ["usage", "Paling aktif"], ["seen", "Terakhir online"], ["until", "Berakhir terdekat"]];
+  const localMode = () => S.us.tier !== "all" || S.us.sort !== "recent";
+  const skUsers = (n) => Array.from({ length: n }, () => `<div class="sk-urow" aria-hidden="true"><i class="sk sk-av"></i><span class="sk-t"><i class="sk sk-l w60"></i><i class="sk sk-l w80"></i></span><i class="sk sk-pill"></i></div>`).join("");
   async function loadUsers() {
-    S.us.err = ""; const my = ++usT;
-    try { const d = await KV.rpc("admin_users", { p_q: S.us.q, p_limit: PER, p_offset: S.us.page * PER }); if (my === usT) S.us.data = d; } catch (e) { S.us.err = e.message; }
+    S.us.err = ""; const my = ++usT, local = localMode();
+    try { const d = await KV.rpc("admin_users", { p_q: S.us.q, p_limit: local ? 500 : PER, p_offset: local ? 0 : S.us.page * PER }); if (my === usT) S.us.data = d; } catch (e) { S.us.err = e.message; }
     if (S.tab === "users") render();
   }
+  // ---- ekspor CSV (sel berawalan = + - @ diberi petik agar tidak dieksekusi sebagai rumus di Excel/Sheets) ----
+  function csvDownload(name, head, rows) {
+    const cell = (v) => { let t = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const body = [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob(["﻿" + body], { type: "text/csv;charset=utf-8" }));
+    a.href = url; a.download = name + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  async function exportUsers(btn) {
+    btn.disabled = true;
+    try {
+      const d = await KV.rpc("admin_users", { p_q: S.us.q, p_limit: 1000, p_offset: 0 });
+      csvDownload("kazuverse-pengguna", ["email", "nickname", "peran", "tier", "tier_berakhir", "terakhir_online", "aksi_30_hari"], d.rows.map((r) => [r.email, r.nickname, r.role, r.tier, r.tier_until || "", r.last_seen || "", r.usage_30d]));
+      KV.audit("export.users", d.rows.length + " baris"); KV.toast(d.rows.length + " pengguna diekspor.");
+    } catch (e) { KV.toast(KV.err(e)); }
+    btn.disabled = false;
+  }
+  const soonEnd = (r) => r.role !== "admin" && r.tier !== "member" && r.tier_until && new Date(r.tier_until) - Date.now() < 7 * 864e5;
   function viewUsers(el) {
-    const u = S.us, d = u.data, pages = d ? Math.max(1, Math.ceil(d.total / PER)) : 1;
-    el.innerHTML = `<div class="sec-h"><h2>Pengguna & Tier</h2><span class="cap">${d ? d.total : "-"} akun</span></div>` +
-      `<div class="tb2"><input id="uq" type="search" placeholder="Cari email atau nickname" value="${esc(u.q)}" aria-label="Cari pengguna" maxlength="80"></div>` +
-      (u.err ? `<div class="card empty">${esc(u.err)}</div>` : !d ? `<div class="card empty">Memuat...</div>` : d.rows.length ? d.rows.map((r) => {
+    const u = S.us, d = u.data, local = localMode();
+    let rows = d ? d.rows : [];
+    if (d && local) {
+      rows = rows.filter((r) => u.tier === "all" || (u.tier === "soon" ? soonEnd(r) : u.tier === "admin" ? r.role === "admin" : r.role !== "admin" && r.tier === u.tier));
+      const cmp = { name: (a, b) => String(a.nickname || a.email).localeCompare(String(b.nickname || b.email)), usage: (a, b) => (b.usage_30d || 0) - (a.usage_30d || 0), seen: (a, b) => new Date(b.last_seen || 0) - new Date(a.last_seen || 0), until: (a, b) => (a.tier_until ? new Date(a.tier_until) : 9e15) - (b.tier_until ? new Date(b.tier_until) : 9e15) }[u.sort];
+      if (cmp) rows = rows.slice().sort(cmp);
+    }
+    const total = d ? (local ? rows.length : d.total) : 0, pages = Math.max(1, Math.ceil(total / PER)); if (u.page > pages - 1) u.page = pages - 1;
+    const shown = local ? rows.slice(u.page * PER, u.page * PER + PER) : rows;
+    el.innerHTML = `<div class="sec-h"><h2>Pengguna & Tier</h2><span class="cap">${d ? total : "-"} akun</span></div>` +
+      `<div class="tb2"><input id="uq" type="search" placeholder="Cari email atau nickname" value="${esc(u.q)}" aria-label="Cari pengguna" maxlength="80"><select id="us" aria-label="Urutkan">${opt(SORTS, u.sort)}</select><button class="btn blue sm" id="ux" type="button">Ekspor CSV</button></div>` +
+      `<div class="adm-chips" id="uf" role="tablist" aria-label="Filter tier">${TIER_F.map(([k, l]) => `<button type="button" data-f="${k}" class="${u.tier === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
+      (u.err ? `<div class="card empty">${esc(u.err)}</div>` : !d ? skUsers(6) : shown.length ? shown.map((r) => {
         const au = KV.safeUrl(r.avatar_url);
         return `<button class="adm-urow" data-uid="${esc(r.id)}"><span class="avatar" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span><span class="ut"><b>${esc(r.nickname || r.email.split("@")[0])}</b><small>${esc(r.email)}</small></span><span class="ur">${KV.tierTag({ tier: r.tier })}<small>${r.role === "admin" ? "admin" : r.tier !== "member" && r.tier_until ? "sampai " + fmtD(r.tier_until) : ago(r.last_seen)} · ${r.usage_30d} aksi</small></span></button>`;
       }).join("") + `<div class="bk-nav" style="margin-top:.9rem"><button class="ibtn" data-prev aria-label="Sebelumnya"${u.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button><span class="cap">Halaman ${u.page + 1} / ${pages}</span><button class="ibtn" data-next aria-label="Berikutnya"${u.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button></div>` : `<div class="card empty">Tidak ada pengguna.</div>`);
     const q = $("#uq"); let t = 0;
     q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.us.q = q.value.trim(); S.us.page = 0; loadUsers().then(() => { const n = $("#uq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 350); };
-    el.querySelectorAll("[data-uid]").forEach((b) => (b.onclick = () => tierForm(d.rows.find((r) => r.id === b.dataset.uid))));
+    $("#us").onchange = (e) => { u.sort = e.target.value; u.page = 0; u.data = null; render(); loadUsers(); };
+    $("#uf").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b || b.dataset.f === u.tier) return; u.tier = b.dataset.f; u.page = 0; u.data = null; render(); loadUsers(); };
+    $("#ux").onclick = (e) => exportUsers(e.currentTarget);
+    el.querySelectorAll("[data-uid]").forEach((b) => (b.onclick = () => tierForm(shown.find((r) => r.id === b.dataset.uid))));
     const pv = el.querySelector("[data-prev]"), nx = el.querySelector("[data-next]");
-    if (pv) pv.onclick = () => { if (u.page > 0) { u.page--; loadUsers(); } };
-    if (nx) nx.onclick = () => { u.page++; loadUsers(); };
+    if (pv) pv.onclick = () => { if (u.page > 0) { u.page--; local ? render() : loadUsers(); } };
+    if (nx) nx.onclick = () => { u.page++; local ? render() : loadUsers(); };
   }
   // kalender realtime: tambah bulan dengan penjepit akhir bulan, berakhir 23:59 hari itu (waktu perangkat)
   const addMonths = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); x.setHours(23, 59, 0, 0); return x; };
@@ -417,13 +451,14 @@
     const endOf = () => { const now = new Date(); if (dur === "cu") { const v = $("#tu").value; if (!v) return null; const [y, m, dd] = v.split("-").map(Number); return new Date(y, m - 1, dd, 23, 59, 0, 0); } return DUR.find((x) => x[0] === dur)[2](now); };
     open("Atur akun: " + (u.nickname || u.email),
       `<div class="row" style="margin-bottom:.8rem">${KV.tierTag({ tier: u.tier }, "lg")}<small class="muted">${esc(u.email)}</small></div>` +
+      `<div class="adm-info"><div><small>Terakhir aktif</small><b>${esc(ago(u.last_seen))}</b></div><div><small>Aksi 30 hari</small><b>${u.usage_30d || 0}x</b></div><div><small>Masa tier</small><b>${isAdm ? "Selamanya" : u.tier === "member" ? "-" : u.tier_until ? "s/d " + fmtD(u.tier_until) : "Tanpa batas"}</b></div><div><small>Peran</small><b>${isAdm ? "Admin" : "Pengguna"}</b></div></div>` +
       (isAdm ? `<div class="card empty" style="margin-bottom:.8rem">Akun admin selalu Legend. Tier tidak bisa diubah.</div>` :
       fld("Tier", `<select id="tt"><option value="member">Member (Free, cabut langganan)</option><option value="premium">Premium</option><option value="legend">Legend</option></select>`, "tt") +
       `<div id="tw"><div class="field"><label>Masa berlangganan (mulai hari ini)</label><div class="adm-dur" id="td">${DUR.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === dur ? "on" : ""}">${l}</button>`).join("")}</div></div>` +
       fld("Tanggal berakhir sendiri", `<input id="tu" type="date" min="${ymd(addDays(new Date(), 1))}" disabled>`, "tu") +
       `<div class="adm-pv" id="tp"></div>` + fld("Catatan (opsional, mis. bukti bayar)", `<input id="tn" maxlength="200" placeholder="Contoh: transfer 25K via DM">`, "tn") + `</div>`) +
       `<div class="field"><label>Tambah token draw</label><div class="row2"><input id="tk" type="number" min="-1000" max="1000" step="1" placeholder="Contoh: 10"><button type="button" class="btn lime sm" id="tkg">Tambah token</button></div><small>Angka negatif mengurangi. Terpisah dari tombol Simpan.</small></div>` +
-      `<div id="th" class="muted"><small>Memuat riwayat...</small></div>`,
+      `<div class="adm-acts" id="ta"></div><div id="th" class="muted"><i class="sk sk-l w60"></i><i class="sk sk-l w80"></i><i class="sk sk-l w40"></i></div>`,
       {
         onOpen: () => {
           if (!isAdm) {
@@ -436,6 +471,18 @@
             };
             tt.onchange = upd; $("#td").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; dur = b.dataset.k; upd(); }; $("#tu").oninput = upd; upd();
           }
+          const ta = $("#ta"), done = async (msg) => { KV.toast(msg); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0); dlg.close(); S.ov = null; await loadUsers(); };
+          const grant = (t, e, note) => KV.rpc("admin_grant_tier", { p_user: u.id, p_tier: t, p_until: e ? e.toISOString() : null, p_note: note || null });
+          ta.innerHTML = `<button type="button" class="btn sm" id="tcp">Salin email</button>` + (!isAdm && u.tier !== "member" ? `<span class="cap" style="width:100%;margin:0">Perpanjang dari tanggal berakhir</span><button type="button" class="btn lime sm" data-ext="7d">+7 hari</button><button type="button" class="btn lime sm" data-ext="1m">+1 bulan</button><button type="button" class="btn lime sm" data-ext="3m">+3 bulan</button><button type="button" class="btn pink sm" id="trv" style="width:100%">Cabut tier (kembali ke Member)</button>` : "");
+          $("#tcp").onclick = async () => { try { await navigator.clipboard.writeText(u.email); KV.toast("Email disalin."); } catch (e) { KV.toast("Gagal menyalin."); } };
+          ta.querySelectorAll("[data-ext]").forEach((b) => (b.onclick = async () => {
+            const k = b.dataset.ext, cur = u.tier_until && new Date(u.tier_until) > new Date() ? new Date(u.tier_until) : new Date(), e = k === "7d" ? addDays(cur, 7) : addMonths(cur, k === "1m" ? 1 : 3);
+            b.disabled = true; try { await grant(u.tier, e, "Perpanjang " + b.textContent); KV.audit("tier.extend", u.email + " s/d " + ymd(e)); await done(KV.TIERS[u.tier] + " diperpanjang sampai " + fmtD(e, 1)); } catch (x) { KV.toast(KV.err(x)); b.disabled = false; }
+          }));
+          const rv = $("#trv"); if (rv) rv.onclick = async () => {
+            if (!rv.dataset.sure) { rv.dataset.sure = 1; rv.textContent = "Yakin cabut tier? Ketuk lagi"; setTimeout(() => { if (rv.isConnected) { delete rv.dataset.sure; rv.textContent = "Cabut tier (kembali ke Member)"; } }, 4000); return; }
+            rv.disabled = true; try { await grant("member", null, null); KV.audit("tier.revoke", u.email); await done("Tier dicabut, " + u.email + " kembali ke Member."); } catch (x) { KV.toast(KV.err(x)); rv.disabled = false; }
+          };
           $("#tk").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#tkg").click(); } };
           $("#tkg").onclick = async () => {
             const n = parseInt($("#tk").value, 10); if (!n || Math.abs(n) > 1000) return KV.toast("Jumlah 1 sampai 1000.");
@@ -464,17 +511,27 @@
 
   // ---- Log aktivitas ----
   async function loadLogs() {
-    const r = await sb.from("audit_log").select("*").order("created_at", { ascending: false }).limit(150);
+    const r = await sb.from("audit_log").select("*").order("created_at", { ascending: false }).limit(500);
     S.logs = r.error ? { err: KV.err(r.error), rows: [] } : { rows: r.data }; if (S.tab === "log") render();
   }
+  const catOf = (a) => String(a || "lain").split(".")[0] || "lain";
+  const RANGES = [[0, "Semua waktu"], [1, "24 jam"], [7, "7 hari"], [30, "30 hari"]];
   function viewLog(el) {
-    const L = S.logs, q = S.logQ.toLowerCase(), rows = L ? L.rows.filter((x) => !q || String(x.action).toLowerCase().includes(q) || String(x.target || "").toLowerCase().includes(q)) : [];
-    el.innerHTML = `<div class="sec-h"><h2>Log Aktivitas</h2><span class="cap">${L ? rows.length : "-"} entri</span></div><div class="tb2"><input id="lq" type="search" placeholder="Cari tindakan atau target" value="${esc(S.logQ)}" aria-label="Cari log"><button class="btn blue sm" id="lr">Muat ulang</button></div>` +
-      (!L ? `<div class="card empty">Memuat...</div>` : L.err ? `<div class="card empty">${esc(L.err)}</div>` : rows.length ? `<div class="card">${rows.map((x) => `<div class="adm-log"><code>${esc(x.action)}</code><span>${esc(x.target || "")}</span><em>${fmtT(x.created_at)}</em></div>`).join("")}</div>` : `<div class="card empty">Belum ada log.</div>`);
+    const L = S.logs, q = S.logQ.toLowerCase(), since = S.logDays ? Date.now() - S.logDays * 864e5 : 0;
+    const base = L ? L.rows.filter((x) => !since || new Date(x.created_at) >= since) : [], cats = [...new Set(base.map((x) => catOf(x.action)))].sort();
+    const rows = base.filter((x) => (S.logCat === "all" || catOf(x.action) === S.logCat) && (!q || String(x.action).toLowerCase().includes(q) || String(x.target || "").toLowerCase().includes(q)));
+    el.innerHTML = `<div class="sec-h"><h2>Log Aktivitas</h2><span class="cap">${L ? rows.length : "-"} entri</span></div><div class="tb2"><input id="lq" type="search" placeholder="Cari tindakan atau target" value="${esc(S.logQ)}" aria-label="Cari log"><select id="lt" aria-label="Rentang waktu">${opt(RANGES.map(([v, l]) => [String(v), l]), String(S.logDays))}</select><button class="btn blue sm" id="lr">Muat ulang</button><button class="btn sm" id="lx" type="button"${rows.length ? "" : " disabled"}>Ekspor CSV</button></div>` +
+      (L && cats.length ? `<div class="adm-chips" id="lc">${["all", ...cats].map((c) => `<button type="button" data-c="${esc(c)}" class="${S.logCat === c ? "on" : ""}">${c === "all" ? "Semua" : esc(c)}</button>`).join("")}</div>` : "") +
+      (!L ? `<div class="card">${Array.from({ length: 6 }, () => `<div class="adm-log" aria-hidden="true"><i class="sk sk-pill" style="width:4rem"></i><i class="sk sk-l w60" style="flex:1"></i></div>`).join("")}</div>` : L.err ? `<div class="card empty">${esc(L.err)}</div>` : rows.length ? `<div class="card">${rows.map((x) => `<div class="adm-log"><code>${esc(x.action)}</code><span>${esc(x.target || "")}</span><em>${fmtT(x.created_at)}</em></div>`).join("")}</div>` : `<div class="card empty">Belum ada log.</div>`);
     $("#lq").oninput = (e) => { S.logQ = e.target.value; const p = e.target.selectionStart; render(); const n = $("#lq"); n.focus(); n.setSelectionRange(p, p); };
+    $("#lt").onchange = (e) => { S.logDays = +e.target.value; render(); };
+    const lc = $("#lc"); if (lc) lc.onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { S.logCat = b.dataset.c; render(); } };
     $("#lr").onclick = () => { S.logs = null; render(); loadLogs(); };
+    $("#lx").onclick = () => { csvDownload("kazuverse-log", ["waktu", "tindakan", "target"], rows.map((x) => [x.created_at, x.action, x.target || ""])); KV.audit("export.log", rows.length + " baris"); };
   }
 
+  document.addEventListener("kv-online", (e) => { const n = document.querySelector("#st-online b"); if (n && e.detail && e.detail.count != null) n.textContent = e.detail.count; });
+  setInterval(() => { if (S.tab === "overview" && !document.hidden && !dlg.open) loadOv(); }, 30000);
   try { const r = JSON.parse(sessionStorage.getItem("kv-adm") || "null"); if (r && GROUPS.some((g) => g.k === r[0])) { S.g = r[0]; S.tab = r[1]; S.sub = r[2] || "items"; if (S.g === "game") S.gt = S.tab; } } catch (e) {}
   $("#app").hidden = false;
   load();

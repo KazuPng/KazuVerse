@@ -5,6 +5,7 @@
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Kabar tetap. Tambah entri baru di paling atas tiap rilis.
   const FEED = [
+    { id: "upd-1.8", ic: "triquetra", c: "var(--lime)", t: "KazuVerse v1.8", b: "Admin Dashboard lebih lengkap, online live realtime, skeleton loading, dan perbaikan tampilan.", d: "2 Des 2026", h: "about#changelog" },
     { id: "upd-1.7", ic: "triquetra", c: "var(--violet)", t: "KazuVerse v1.7", b: "Admin Dashboard, tier berjangka, dan notifikasi langganan.", d: "2 Des 2026", h: "about#changelog" },
     { id: "upd-1.6", ic: "search", c: "var(--lime)", t: "KazuVerse v1.6", b: "Search All, ID Card pengguna, dan status Online dengan lampu hijau.", d: "2 Des 2026", h: "search" },
     { id: "upd-1.5", ic: "dollar", c: "var(--pink)", t: "KazuVerse v1.5", b: "Menu Information dan Pricing: paket tier Premium dan Legend kini tersedia.", d: "1 Des 2026", h: "pricing" },
@@ -60,19 +61,25 @@
   const sdate = (v) => new Date(v).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
   function mk(n) {
     const T = TN[n.tier] || "Member";
-    if (n.kind === "tier_start") return { id: "ntc-" + n.id, sid: n.id, ic: "rank", c: "var(--accent)", t: "Kamu berlangganan " + T, b: "Tier " + T + " aktif sampai " + fdate(n.ends_at) + ". Selamat menikmati!", d: sdate(n.created_at), h: "settings", pb: "Oke", pi: "rank" };
-    if (n.kind === "tier_revoked") return { id: "ntc-" + n.id, sid: n.id, ic: "rank", c: "var(--pink)", t: "Tier dikembalikan ke Member", b: "Admin mengembalikan tier akunmu ke Member. Mau berlangganan lagi?", d: sdate(n.created_at), h: "pricing", cta: "Berlangganan lagi", pb: "Berlangganan lagi", ph: "pricing" };
-    return { id: "ntc-" + n.id, sid: n.id, ic: "rank", c: "var(--pink)", t: "Langganan " + T + " berakhir", b: "Masa langgananmu habis pada " + fdate(n.ends_at) + " dan akunmu kembali ke Member. Mau berlangganan lagi?", d: sdate(n.created_at), h: "pricing", cta: "Berlangganan lagi", pb: "Berlangganan lagi", ph: "pricing" };
+    if (n.kind === "tier_start") return { id: "ntc-" + n.id, sid: n.id, ic: "rank", c: "var(--lime)", t: "Selamat, kamu resmi jadi " + T + "!", b: "Langgananmu sudah aktif. Semua benefit tier " + T + " bisa dipakai sekarang. Terima kasih sudah mendukung KazuVerse!", d: sdate(n.created_at), h: "settings", pb: "Mantap, lanjut!", pi: "rank", pk: "Langganan aktif", chips: [["tier", n.tier], ["Sampai " + fdate(n.ends_at)]], party: 1 };
+    if (n.kind === "tier_revoked") return { id: "ntc-" + n.id, sid: n.id, ic: "rank", c: "var(--pink)", t: "Tier kembali ke Member", b: "Admin mengembalikan tier akunmu ke Member. Mau berlangganan lagi dan buka semua benefit-nya?", d: sdate(n.created_at), h: "pricing", cta: "Berlangganan lagi", pb: "Lihat paket", ph: "pricing", pk: "Info akun", chips: [["tier", "member"]] };
+    return { id: "ntc-" + n.id, sid: n.id, ic: "rank", c: "var(--pink)", t: "Langganan " + T + " berakhir", b: "Masa langgananmu habis pada " + fdate(n.ends_at) + " dan akunmu kembali ke Member. Perpanjang untuk membuka lagi semua benefit-nya.", d: sdate(n.created_at), h: "pricing", cta: "Berlangganan lagi", pb: "Perpanjang sekarang", ph: "pricing", pk: "Masa berakhir", chips: [["tier", "member"], ["Berakhir " + sdate(n.ends_at)]] };
   }
+  const DECO = [["st", "--s:1.3rem;left:9%;top:16%;--k:#fff;--d:2.6s"], ["st", "--s:.9rem;left:22%;top:62%;--k:var(--yellow,#ffd93d);--d:3.1s;--w:.4s"], ["ci", "--s:.7rem;left:14%;top:38%;--k:var(--pink);--d:2.8s;--w:.2s"], ["sq", "--s:.7rem;left:30%;top:12%;--k:var(--blue);--d:3.4s;--w:.7s"],
+    ["st", "--s:1.2rem;right:10%;top:20%;--k:#fff;--d:2.9s;--w:.3s"], ["ci", "--s:.8rem;right:22%;top:66%;--k:var(--yellow,#ffd93d);--d:2.7s"], ["sq", "--s:.75rem;right:14%;top:42%;--k:var(--violet);--d:3.2s;--w:.5s"], ["st", "--s:.8rem;right:31%;top:12%;--k:var(--mint);--d:3s;--w:.9s"]];
   function popup(list) {
     const n = list.shift(); if (!n) return;
     const o = document.createElement("div"); o.className = "nt-pop"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
-    o.innerHTML = `<div class="box" style="--c:${n.c}"><span class="pi"><span class="ico i-${n.pi || "rank"}"></span></span><h3>${esc(n.t)}</h3><p>${esc(n.b)}</p><div class="row"><button class="btn lime" data-go>${esc(n.pb)}</button>${n.ph ? `<button class="btn ghost" data-x>Nanti saja</button>` : ""}</div></div>`;
+    const chips = (n.chips || []).map((c) => c[0] === "tier" ? `<span>${KV.tierTag({ tier: c[1] }, "lg")}</span>` : `<span class="chip">${esc(c[0])}</span>`).join("");
+    o.innerHTML = `<div class="box" style="--c:${n.c}"><div class="pb">${DECO.map((d) => `<i class="dc ${d[0]}" style="${d[1]}"></i>`).join("")}<span class="pi"><span class="ico i-${n.pi || "rank"}"></span></span></div>` +
+      `<span class="pk">${esc(n.pk || "Info")}</span><h3>${esc(n.t)}</h3><p>${esc(n.b)}</p>${chips ? `<div class="pchips">${chips}</div>` : ""}` +
+      `<div class="row"><button class="btn lime" data-go>${esc(n.pb)}</button>${n.ph ? `<button class="btn ghost" data-x>Nanti saja</button>` : ""}</div></div>`;
     const done = (go) => { o.remove(); if (go && n.ph) location.href = n.ph; else popup(list); };
     o.querySelector("[data-go]").onclick = () => done(true);
     const x = o.querySelector("[data-x]"); if (x) x.onclick = () => done(false);
     o.addEventListener("click", (e) => { if (e.target === o) done(false); });
     document.body.appendChild(o); o.querySelector("[data-go]").focus();
+    if (n.party && window.KVConfetti) try { KVConfetti(); } catch (e) {}
   }
   async function syncServer(me) {
     if (Date.now() - syncAt < 30000) return; syncAt = Date.now();
