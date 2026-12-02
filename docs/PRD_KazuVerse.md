@@ -440,3 +440,8 @@ KazuVerse/
 - Tier berjangka: `profiles.tier_until`, tabel `tier_grants` (riwayat), fungsi `admin_grant_tier`. Habis masa: `_kv_expire` mengembalikan ke Member dan membuat notifikasi (`kv_notices`: tier_start, tier_end, tier_revoked) dengan tawaran berlangganan lagi. Klien juga menganggap tier habis lewat `KV.tierOf`.
 - Statistik: tabel `usage_events` diisi `KV.track(fitur)` (`kv_track`, dibatasi laju); dibaca admin lewat `admin_stats`, `admin_users`, `admin_user_detail`. Semua tabel baru tertutup dari browser (RLS tanpa policy), fungsi admin memeriksa `is_admin()`.
 - SQL: `docs/supabase_v1.7.sql`.
+
+## Update v1.8: Admin Pro, Online Live, Skeleton
+- Admin: filter tier, urutan, cari; Cabut tier (balik ke Member + notifikasi); Perpanjang cepat; ekspor CSV pengguna dan log; Ringkasan auto-refresh 30 dtk + kartu online live; Log berfilter kategori dan rentang waktu.
+- Online: Supabase Presence (live tanpa jeda), cadangan polling. Panel ringkas di HP.
+- Popup langganan didesain ulang; Changelog v1.7 diperbaiki (kunci `Perbaikan`); kapsul tier Legend dibersihkan; skeleton loading.
