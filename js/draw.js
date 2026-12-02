@@ -89,7 +89,7 @@
   // ---------- langkah 2: Draw ditekan -> pack bounce + tarik hasil dari server ----------
   async function pull(p, n) {
     const r = await sb.rpc("open_packs", { p_pack_id: p.id, p_count: n });
-    if (!r.error) { const d = r.data; KVDraw.apply(d.free_draws, d.bonus_draws); return d.packs.map((x) => x.cards); }
+    if (!r.error) { KV.track("draw.open"); const d = r.data; KVDraw.apply(d.free_draws, d.bonus_draws); return d.packs.map((x) => x.cards); }
     if (!/could not find the function|does not exist|schema cache/i.test(r.error.message || "")) throw r.error;
     // cadangan (SQL v0.9 belum dijalankan): panggil open_pack berulang
     const out = []; let last = null;

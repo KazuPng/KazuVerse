@@ -31,7 +31,7 @@
   async function show(id) {
     if (typeof id !== "string" || !UUID.test(id)) return;
     if (!window.sb || !(await KV.getUser())) { KV.toast("Masuk dulu untuk melihat ID Card."); return; }
-    close();
+    KV.track("idcard.open"); close();
     const back = document.activeElement;
     const ov = document.createElement("div");
     ov.className = "idc-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "ID Card pengguna");

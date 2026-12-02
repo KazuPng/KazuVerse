@@ -31,10 +31,14 @@ KV.TIERS = { member: "Member", premium: "Premium", legend: "Legend" };
 KV.tierOf = (p) => {
   if (!p) return "member";
   const t = String(p.tier || "").toLowerCase();
-  if (p.role === "admin" || t === "legend") return "legend";
-  if (t === "premium" || t === "vip") return p.vip_until && new Date(p.vip_until) < new Date() ? "member" : "premium";
+  if (p.role === "admin") return "legend";
+  // v1.7: tier berjangka. tier_until (diatur admin) habis = otomatis Member. Tanpa tier_until = tidak berakhir (data lama).
+  const until = p.tier_until || (t === "premium" || t === "vip" ? p.vip_until : null);
+  if (t === "legend" || t === "premium" || t === "vip") return until && new Date(until) < new Date() ? "member" : t === "legend" ? "legend" : "premium";
   return "member";
 };
+// v1.7: catat pemakaian fitur (server membatasi laju). Diam bila belum login atau SQL v1.7 belum dijalankan.
+KV.track = (f) => { try { if (window.sb && /^[a-z0-9_.-]{1,40}$/.test(f)) sb.rpc("kv_track", { p_feature: f }).then(() => {}, () => {}); } catch (e) {} };
 KV.tierTag = (p, cls) => { const k = KV.tierOf(p); return `<span class="tier t-${k}${cls ? " " + cls : ""}"><i>${KV.TIERS[k]}</i></span>`; };
 KV.requireAdmin = async () => {
   const user = await KV.getUser();
@@ -102,6 +106,10 @@ KV.exportData = async () => {
 // Pesan galat yang ramah. Dipakai di toast.
 KV.err = (e) => {
   const m = (e && e.message) || String(e || "");
+  if (/admin_grant_tier|admin_users|admin_stats|admin_user_detail/i.test(m) && /(function|schema cache|does not exist)/i.test(m)) return "Fitur v1.7 belum aktif. Jalankan docs/supabase_v1.7.sql di Supabase.";
+  if (/until_invalid/i.test(m)) return "Tanggal berakhir tidak valid (harus di masa depan, maks 5 tahun).";
+  if (/admin_account/i.test(m)) return "Akun admin selalu Legend, tidak perlu diatur.";
+  if (/user_not_found/i.test(m)) return "Pengguna tidak ditemukan.";
   if (/rate_limited/i.test(m)) return "Terlalu sering. Tunggu sebentar lalu coba lagi.";
   if (/not_authenticated/i.test(m)) return "Masuk dulu untuk memakai fitur ini.";
   if (/kv_search_users|kv_profile_card|kv_user_binder|kv_online_list|kv_heartbeat|show_online|show_binder/i.test(m) && /(function|schema cache|does not exist|column)/i.test(m)) return "Fitur v1.6 belum aktif. Jalankan docs/supabase_v1.6.sql di Supabase.";

@@ -1,4 +1,4 @@
-// Panel admin v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Admin Dashboard v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -7,7 +7,7 @@
   const RAR = [["C", "Common"], ["U", "Uncommon"], ["R", "Rare"], ["SR", "Super Rare"], ["UR", "Ultra Rare"], ["LGND", "Legendary"], ["MYTH", "Mythical"]];
   const MECH = [["swipe", "Swipe Pack"], ["spin", "Spin Wheel"], ["tap", "Tap Rush"], ["hold", "Hold Charge"], ["mix", "Campuran (semua mekanik)"]];
   const DROP = { C: 50, U: 25, R: 12, SR: 7, UR: 3.5, LGND: 2, MYTH: 0.5 };
-  let S = { tab: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
+  let S = { tab: "overview", g: "overview", gt: "cards", ov: null, ovErr: "", days: 7, us: { q: "", page: 0, data: null, err: "" }, logs: null, logQ: "", tab0: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
   const dlg = $("#dlg");
 
   async function load() {
@@ -48,8 +48,11 @@
   const chip = (p) => `<button class="pk-chip arow${p.is_active ? "" : " off"}" data-pid="${p.id}"><span class="wr-prev" ${p.wrapper_url ? `style="background-image:url('${esc(p.wrapper_url)}')"` : ""}>${p.wrapper_url ? "" : "Tanpa desain"}</span><span class="grow"><b>${esc(p.name)}</b><small class="muted">${esc(mechName(p.mechanic))} · ${p.cards_per_pack} kartu${p.is_active ? "" : " · nonaktif"}</small></span></button>`;
 
   function render() {
-    document.querySelectorAll("#atabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === S.tab));
+    nav();
     const el = $("#panel");
+    if (S.tab === "overview") return viewOverview(el);
+    if (S.tab === "users") return viewUsers(el);
+    if (S.tab === "log") return viewLog(el);
     if (S.tab === "cards") {
       const q = S.q.toLowerCase(), searching = !!(q || S.frar);
       const match = (c) => (!S.frar || c.rarity === S.frar) && (!q || c.name.toLowerCase().includes(q) || String(c.number) === q);
@@ -268,8 +271,9 @@
   }
 
   // ---- v1.3: kode diskon (tabel store_codes) ----
-  const subSeg = () => `<div class="seg" id="ssub" style="margin-bottom:.8rem"><button data-s="items" class="${S.sub === "items" ? "on" : ""}">Barang</button><button data-s="codes" class="${S.sub === "codes" ? "on" : ""}">Kode Diskon</button></div>`;
-  const bindSub = (el) => el.querySelectorAll("#ssub button").forEach((b) => (b.onclick = () => { S.sub = b.dataset.s; render(); }));
+  const subSeg = () => "";
+  const subSegOld = () => `<div class="seg" id="ssub" style="margin-bottom:.8rem"><button data-s="items" class="${S.sub === "items" ? "on" : ""}">Barang</button><button data-s="codes" class="${S.sub === "codes" ? "on" : ""}">Kode Diskon</button></div>`;
+  const bindSub = () => {};
   function codeForm(c) {
     const isNew = !c;
     open(isNew ? "Tambah kode diskon" : "Edit kode diskon",
@@ -318,7 +322,161 @@
       });
   }
 
-  $("#atabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.tab = b.dataset.t; render(); } };
+  // ---- v1.7: grup menu (Ringkasan, Pengguna, Game Kartu, Store, Log) ----
+  const GROUPS = [
+    { k: "overview", l: "Ringkasan", s: "Statistik pemakaian", ic: "home", c: "var(--lime)" },
+    { k: "users", l: "Pengguna & Tier", s: "Akun, tier, token", ic: "rank", c: "var(--accent)" },
+    { k: "game", l: "Game Kartu", s: "Kartu · Set · Pack", ic: "cards", c: "var(--pink)", tabs: [["cards", "Kartu", "cards"], ["sets", "Set", "book"], ["packs", "Pack", "games"]] },
+    { k: "store", l: "Store", s: "Barang · Kode Diskon", ic: "cart", c: "var(--blue)", tabs: [["items", "Barang", "cart"], ["codes", "Kode Diskon", "dollar"]] },
+    { k: "log", l: "Log Aktivitas", s: "Jejak tindakan admin", ic: "clock", c: "var(--violet)" },
+  ];
+  const fmtD = (v, long) => new Date(v).toLocaleDateString("id-ID", { day: "numeric", month: long ? "long" : "short", year: "numeric" });
+  const fmtT = (v) => new Date(v).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const ago = (v) => { if (!v) return "belum pernah"; const s = Math.max(0, (Date.now() - new Date(v)) / 1000); return s < 90 ? "online" : s < 3600 ? Math.floor(s / 60) + " mnt lalu" : s < 86400 ? Math.floor(s / 3600) + " jam lalu" : Math.floor(s / 86400) + " hari lalu"; };
+  function nav() {
+    const ge = $("#agroups"), se = $("#asub");
+    ge.innerHTML = GROUPS.map((g) => `<button type="button" class="adm-g${g.k === S.g ? " on" : ""}" role="tab" aria-selected="${g.k === S.g}" data-g="${g.k}" style="--c:${g.c}"><span class="gi"><span class="ico i-${g.ic}"></span></span><span class="gt"><b>${g.l}</b><small>${g.s}</small></span></button>`).join("");
+    const g = GROUPS.find((x) => x.k === S.g), cur = g.k === "game" ? S.tab : S.sub;
+    se.innerHTML = g.tabs ? `<div class="seg adm-sub" id="ssub">${g.tabs.map(([k, l, i]) => `<button type="button" data-s="${k}" class="${k === cur ? "on" : ""}"><span class="ico i-${i}"></span>${l}</button>`).join("")}</div>` : "";
+  }
+  function go(g, t) {
+    S.g = g;
+    if (g === "game") { S.tab = t || S.gt || "cards"; S.gt = S.tab; }
+    else if (g === "store") { S.tab = "store"; if (t) S.sub = t; }
+    else S.tab = g;
+    try { sessionStorage.setItem("kv-adm", JSON.stringify([S.g, S.tab, S.sub])); } catch (e) {}
+    render();
+    if (g === "overview" && !S.ov) loadOv(); if (g === "users" && !S.us.data) loadUsers(); if (g === "log" && !S.logs) loadLogs();
+  }
+  $("#agroups").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) go(b.dataset.g); };
+  $("#asub").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) go(S.g, b.dataset.s); };
+
+  const rpcErr = (e) => KV.err(e);
+  // ---- Ringkasan ----
+  async function loadOv() {
+    S.ovErr = ""; const my = S.days;
+    try { const d = await KV.rpc("admin_stats", { p_days: my }); if (my === S.days) S.ov = d; } catch (e) { S.ovErr = e.message; }
+    if (S.tab === "overview") render();
+  }
+  const FEAT = { "page.index": "Beranda", "page.gallery": "Gallery", "page.games": "Games", "page.book": "Book", "page.tools": "Tools", "page.store": "Store", "page.pricing": "Pricing", "page.portal": "Portal", "page.community": "Community", "page.information": "Information", "page.about": "About", "page.settings": "Settings", "page.search": "Search All", "draw.open": "Buka pack (Draw)", "login.claim": "Klaim login harian", "store.checkout": "Checkout Store", "idcard.open": "Lihat ID Card" };
+  const fname = (f) => FEAT[f] || f;
+  function viewOverview(el) {
+    const d = S.ov, seg = `<div class="seg" id="rng" style="margin-bottom:.9rem">${[7, 30, 90].map((n) => `<button data-d="${n}" class="${S.days === n ? "on" : ""}">${n} hari</button>`).join("")}</div>`;
+    const head = `<div class="sec-h"><h2>Ringkasan</h2><span class="cap">${S.days} hari terakhir</span></div>` + seg;
+    const bindR = () => { el.querySelectorAll("#rng button").forEach((b) => (b.onclick = () => { S.days = +b.dataset.d; S.ov = null; render(); loadOv(); })); };
+    if (S.ovErr) { el.innerHTML = head + `<div class="card empty">${esc(S.ovErr)}</div>`; return bindR(); }
+    if (!d) { el.innerHTML = head + `<div class="card empty">Memuat statistik...</div>`; return bindR(); }
+    const t = d.tiers, mem = Math.max(0, t.total - t.premium - t.legend), tot = Math.max(1, t.total);
+    const daily = d.daily || [], mx = Math.max(1, ...daily.map((x) => x.events));
+    const feats = d.features || [], fm = Math.max(1, ...feats.map((f) => f.n));
+    const stat = (l, v, s) => `<div class="adm-st"><span>${l}</span><b>${v}</b><small>${s || "&nbsp;"}</small></div>`;
+    const c = { m: "var(--mint)", p: "var(--accent)", l: "var(--violet)" };
+    el.innerHTML = head +
+      `<div class="adm-stats">${stat("Total pengguna", d.users_total, "+" + d.users_new + " baru")}${stat("Online sekarang", d.online_now, "detak < 90 dtk")}${stat("Pengguna aktif", d.active_users, "dalam " + S.days + " hari")}${stat("Total aksi", d.events_total, "buka halaman & fitur")}${stat("Langganan aktif", d.grants_active, "Premium + Legend")}</div>` +
+      `<div class="adm-2"><div class="card"><h3>Aktivitas harian</h3><small class="muted">Jumlah aksi per hari${S.days > 30 ? ", 30 hari terakhir" : ""}</small>` +
+      (daily.length ? `<div class="adm-bars" role="img" aria-label="Grafik aktivitas harian">${daily.map((x) => `<i style="height:${Math.max(3, Math.round((x.events / mx) * 100))}%" title="${x.d}: ${x.events} aksi, ${x.users} pengguna"></i>`).join("")}</div><div class="adm-ax"><span>${fmtD(daily[0].d)}</span><span>${fmtD(daily[daily.length - 1].d)}</span></div>` : `<p class="muted">Belum ada data.</p>`) + `</div>` +
+      `<div class="card"><h3>Sebaran tier</h3><small class="muted">${t.total} akun terdaftar</small><div class="adm-tier"><i style="width:${(mem / tot) * 100}%;background:${c.m}"></i><i style="width:${(t.premium / tot) * 100}%;background:${c.p}"></i><i style="width:${(t.legend / tot) * 100}%;background:${c.l}"></i></div><div class="adm-leg"><span style="--c:${c.m}">Member ${mem}</span><span style="--c:${c.p}">Premium ${t.premium}</span><span style="--c:${c.l}">Legend ${t.legend}</span></div>` +
+      `<h3 style="margin-top:1rem">Segera berakhir (7 hari)</h3>` + ((d.expiring || []).length ? d.expiring.map((x) => `<button class="adm-urow" data-ex="${esc(x.email)}"><span class="ut"><b>${esc(x.nickname || x.email)}</b><small>${esc(x.email)}</small></span><span class="ur">${KV.tierTag({ tier: x.tier })}<small>${fmtD(x.ends_at)}</small></span></button>`).join("") : `<p class="muted" style="margin:.4rem 0 0">Tidak ada.</p>`) + `</div></div>` +
+      `<div class="card"><h3>Pemakaian fitur</h3><small class="muted">Jumlah aksi per fitur dan pengguna unik, ${S.days} hari terakhir</small>` +
+      (feats.length ? feats.map((f, i) => `<div class="adm-fr"><span>${esc(fname(f.feature))}</span><div class="tr"><i style="width:${Math.max(2, (f.n / fm) * 100)}%;--c:${COLS[i % COLS.length]}"></i></div><em>${f.n} · ${f.users} user</em></div>`).join("") : `<p class="muted">Belum ada pemakaian tercatat. Data terisi setelah pengguna membuka halaman.</p>`) + `</div>` +
+      `<div class="adm-stats" style="margin-top:1rem">${stat("Kartu", S.cards.length, S.cards.filter((x) => x.is_active).length + " aktif")}${stat("Set", S.sets.length, S.sets.filter((x) => x.is_active).length + " aktif")}${stat("Pack", S.packs.length, S.packs.filter((x) => x.is_active).length + " aktif")}${stat("Barang Store", S.store.length, S.codes.length + " kode diskon")}</div>`;
+    bindR();
+    el.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = async () => { S.us.q = b.dataset.ex; S.us.page = 0; S.g = "users"; S.tab = "users"; await loadUsers(); go("users"); const u = S.us.data && S.us.data.rows.find((r) => r.email === b.dataset.ex); if (u) tierForm(u); }));
+  }
+
+  // ---- Pengguna & Tier ----
+  const PER = 15; let usT = 0;
+  async function loadUsers() {
+    S.us.err = ""; const my = ++usT;
+    try { const d = await KV.rpc("admin_users", { p_q: S.us.q, p_limit: PER, p_offset: S.us.page * PER }); if (my === usT) S.us.data = d; } catch (e) { S.us.err = e.message; }
+    if (S.tab === "users") render();
+  }
+  function viewUsers(el) {
+    const u = S.us, d = u.data, pages = d ? Math.max(1, Math.ceil(d.total / PER)) : 1;
+    el.innerHTML = `<div class="sec-h"><h2>Pengguna & Tier</h2><span class="cap">${d ? d.total : "-"} akun</span></div>` +
+      `<div class="tb2"><input id="uq" type="search" placeholder="Cari email atau nickname" value="${esc(u.q)}" aria-label="Cari pengguna" maxlength="80"></div>` +
+      (u.err ? `<div class="card empty">${esc(u.err)}</div>` : !d ? `<div class="card empty">Memuat...</div>` : d.rows.length ? d.rows.map((r) => {
+        const au = KV.safeUrl(r.avatar_url);
+        return `<button class="adm-urow" data-uid="${esc(r.id)}"><span class="avatar" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span><span class="ut"><b>${esc(r.nickname || r.email.split("@")[0])}</b><small>${esc(r.email)}</small></span><span class="ur">${KV.tierTag({ tier: r.tier })}<small>${r.role === "admin" ? "admin" : r.tier !== "member" && r.tier_until ? "sampai " + fmtD(r.tier_until) : ago(r.last_seen)} · ${r.usage_30d} aksi</small></span></button>`;
+      }).join("") + `<div class="bk-nav" style="margin-top:.9rem"><button class="ibtn" data-prev aria-label="Sebelumnya"${u.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button><span class="cap">Halaman ${u.page + 1} / ${pages}</span><button class="ibtn" data-next aria-label="Berikutnya"${u.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button></div>` : `<div class="card empty">Tidak ada pengguna.</div>`);
+    const q = $("#uq"); let t = 0;
+    q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.us.q = q.value.trim(); S.us.page = 0; loadUsers().then(() => { const n = $("#uq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 350); };
+    el.querySelectorAll("[data-uid]").forEach((b) => (b.onclick = () => tierForm(d.rows.find((r) => r.id === b.dataset.uid))));
+    const pv = el.querySelector("[data-prev]"), nx = el.querySelector("[data-next]");
+    if (pv) pv.onclick = () => { if (u.page > 0) { u.page--; loadUsers(); } };
+    if (nx) nx.onclick = () => { u.page++; loadUsers(); };
+  }
+  // kalender realtime: tambah bulan dengan penjepit akhir bulan, berakhir 23:59 hari itu (waktu perangkat)
+  const addMonths = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); x.setHours(23, 59, 0, 0); return x; };
+  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 23, 59, 0, 0); return x; };
+  const DUR = [["d7", "7 hari", (n) => addDays(n, 7)], ["m1", "1 bulan", (n) => addMonths(n, 1)], ["m3", "3 bulan", (n) => addMonths(n, 3)], ["m6", "6 bulan", (n) => addMonths(n, 6)], ["y1", "1 tahun", (n) => addMonths(n, 12)], ["cu", "Pilih tanggal", null]];
+  async function tierForm(u) {
+    if (!u) return;
+    let dur = "m1", detail = null;
+    const isAdm = u.role === "admin", pad = (x) => String(x).padStart(2, "0"), ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const endOf = () => { const now = new Date(); if (dur === "cu") { const v = $("#tu").value; if (!v) return null; const [y, m, dd] = v.split("-").map(Number); return new Date(y, m - 1, dd, 23, 59, 0, 0); } return DUR.find((x) => x[0] === dur)[2](now); };
+    open("Atur akun: " + (u.nickname || u.email),
+      `<div class="row" style="margin-bottom:.8rem">${KV.tierTag({ tier: u.tier }, "lg")}<small class="muted">${esc(u.email)}</small></div>` +
+      (isAdm ? `<div class="card empty" style="margin-bottom:.8rem">Akun admin selalu Legend. Tier tidak bisa diubah.</div>` :
+      fld("Tier", `<select id="tt"><option value="member">Member (Free, cabut langganan)</option><option value="premium">Premium</option><option value="legend">Legend</option></select>`, "tt") +
+      `<div id="tw"><div class="field"><label>Masa berlangganan (mulai hari ini)</label><div class="adm-dur" id="td">${DUR.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === dur ? "on" : ""}">${l}</button>`).join("")}</div></div>` +
+      fld("Tanggal berakhir sendiri", `<input id="tu" type="date" min="${ymd(addDays(new Date(), 1))}" disabled>`, "tu") +
+      `<div class="adm-pv" id="tp"></div>` + fld("Catatan (opsional, mis. bukti bayar)", `<input id="tn" maxlength="200" placeholder="Contoh: transfer 25K via DM">`, "tn") + `</div>`) +
+      `<div class="field"><label>Tambah token draw</label><div class="row2"><input id="tk" type="number" min="-1000" max="1000" step="1" placeholder="Contoh: 10"><button type="button" class="btn lime sm" id="tkg">Tambah token</button></div><small>Angka negatif mengurangi. Terpisah dari tombol Simpan.</small></div>` +
+      `<div id="th" class="muted"><small>Memuat riwayat...</small></div>`,
+      {
+        onOpen: () => {
+          if (!isAdm) {
+            const tt = $("#tt"), pv = $("#tp"); tt.value = u.tier === "legend" ? "legend" : u.tier === "premium" ? "premium" : "premium";
+            const upd = () => {
+              $("#tw").hidden = tt.value === "member";
+              $("#td").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === dur)); $("#tu").disabled = dur !== "cu";
+              const e = tt.value === "member" ? null : endOf(), now = new Date();
+              pv.innerHTML = tt.value === "member" ? "Tier kembali ke Member sekarang." : e ? `Mulai: ${fmtD(now, 1)}<br>Berakhir: ${fmtD(e, 1)} (${Math.max(1, Math.round((e - now) / 864e5))} hari)<small>Setelah itu tier otomatis kembali ke Member dan pengguna diberi notifikasi tawaran berlangganan.</small>` : "Pilih tanggal berakhir.";
+            };
+            tt.onchange = upd; $("#td").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; dur = b.dataset.k; upd(); }; $("#tu").oninput = upd; upd();
+          }
+          $("#tk").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); $("#tkg").click(); } };
+          $("#tkg").onclick = async () => {
+            const n = parseInt($("#tk").value, 10); if (!n || Math.abs(n) > 1000) return KV.toast("Jumlah 1 sampai 1000.");
+            const b = $("#tkg"); b.disabled = true;
+            const { error } = await sb.rpc("admin_grant_draws", { p_email: u.email, p_amount: n }); b.disabled = false;
+            if (error) return KV.toast(/could not find the function|does not exist/i.test(error.message || "") ? "Jalankan docs/supabase_v0.9.sql di Supabase." : KV.err(error));
+            KV.audit("token.grant", u.email + " " + (n > 0 ? "+" : "") + n); KV.toast((n > 0 ? "+" : "") + n + " token untuk " + u.email); $("#tk").value = "";
+          };
+          sb.rpc("admin_user_detail", { p_user: u.id }).then(({ data, error }) => {
+            const h = $("#th"); if (!h) return; if (error || !data) { h.innerHTML = ""; return; }
+            const SN = { active: "aktif", expired: "habis", revoked: "dicabut", replaced: "diganti" };
+            h.innerHTML = `<h3 style="margin:.2rem 0 .3rem">Riwayat tier</h3>` + (data.grants.length ? data.grants.map((g) => `<div class="adm-log"><code>${esc(g.tier)}</code><span>${fmtD(g.starts_at)} → ${fmtD(g.ends_at)}${g.note ? " · " + esc(g.note) : ""}</span><em>${SN[g.status] || esc(g.status)}</em></div>`).join("") : `<small>Belum ada.</small>`) +
+              `<h3 style="margin:.8rem 0 .3rem">Pemakaian 30 hari</h3>` + (data.usage.length ? data.usage.map((x) => `<div class="adm-log"><span>${esc(fname(x.feature))}</span><em>${x.n}x</em></div>`).join("") : `<small>Belum ada.</small>`);
+          });
+        },
+        save: async () => {
+          if (isAdm) throw new Error("Akun admin selalu Legend.");
+          const t = $("#tt").value, e = t === "member" ? null : endOf();
+          if (t !== "member" && (!e || e <= new Date())) throw new Error("Pilih tanggal berakhir di masa depan.");
+          await KV.rpc("admin_grant_tier", { p_user: u.id, p_tier: t, p_until: e ? e.toISOString() : null, p_note: t === "member" ? null : $("#tn").value.trim() || null });
+          KV.audit("tier." + t, u.email + (e ? " s/d " + ymd(e) : "")); KV.toast(t === "member" ? "Tier dicabut: " + u.email : KV.TIERS[t] + " aktif sampai " + fmtD(e, 1));
+          window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0); await loadUsers(); S.ov = null;
+        },
+      });
+  }
+
+  // ---- Log aktivitas ----
+  async function loadLogs() {
+    const r = await sb.from("audit_log").select("*").order("created_at", { ascending: false }).limit(150);
+    S.logs = r.error ? { err: KV.err(r.error), rows: [] } : { rows: r.data }; if (S.tab === "log") render();
+  }
+  function viewLog(el) {
+    const L = S.logs, q = S.logQ.toLowerCase(), rows = L ? L.rows.filter((x) => !q || String(x.action).toLowerCase().includes(q) || String(x.target || "").toLowerCase().includes(q)) : [];
+    el.innerHTML = `<div class="sec-h"><h2>Log Aktivitas</h2><span class="cap">${L ? rows.length : "-"} entri</span></div><div class="tb2"><input id="lq" type="search" placeholder="Cari tindakan atau target" value="${esc(S.logQ)}" aria-label="Cari log"><button class="btn blue sm" id="lr">Muat ulang</button></div>` +
+      (!L ? `<div class="card empty">Memuat...</div>` : L.err ? `<div class="card empty">${esc(L.err)}</div>` : rows.length ? `<div class="card">${rows.map((x) => `<div class="adm-log"><code>${esc(x.action)}</code><span>${esc(x.target || "")}</span><em>${fmtT(x.created_at)}</em></div>`).join("")}</div>` : `<div class="card empty">Belum ada log.</div>`);
+    $("#lq").oninput = (e) => { S.logQ = e.target.value; const p = e.target.selectionStart; render(); const n = $("#lq"); n.focus(); n.setSelectionRange(p, p); };
+    $("#lr").onclick = () => { S.logs = null; render(); loadLogs(); };
+  }
+
+  try { const r = JSON.parse(sessionStorage.getItem("kv-adm") || "null"); if (r && GROUPS.some((g) => g.k === r[0])) { S.g = r[0]; S.tab = r[1]; S.sub = r[2] || "items"; if (S.g === "game") S.gt = S.tab; } } catch (e) {}
   $("#app").hidden = false;
   load();
+  if (S.g === "overview") loadOv(); else if (S.g === "users") loadUsers(); else if (S.g === "log") loadLogs();
 })();

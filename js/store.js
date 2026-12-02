@@ -143,6 +143,7 @@
     const go = m.querySelector("#ct-go"); if (go) go.onclick = () => checkout(rows, total, ask.length);
   }
   function checkout(rows, total, askN) {
+    KV.track("store.checkout");
     const code = S.code && S.code.pct ? `\nKode diskon: ${S.code.code} (-${S.code.pct}%)` : "";
     const lines = rows.map((r, n) => `${n + 1}. ${r.it.name} x${r.q} - ${fin(r.it) == null ? "tanya harga" : rp(fin(r.it) * r.q)}`);
     const txt = "Halo Kazu, aku mau pesan dari KazuVerse Store:\n" + lines.join("\n") + `${code}\nTotal: ${rp(total)}${askN ? " + barang tanya harga" : ""}`;

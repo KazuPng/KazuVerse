@@ -1,4 +1,4 @@
-// v1.4: tag tier akun di panel + admin atur tier. tokens.js v0.9 (admin: draw tak terbatas + tambah token)
+// v1.7: atur tier & token admin dipindah ke Admin Dashboard. v1.4: tag tier akun di panel. tokens.js v0.9 (admin: draw tak terbatas + tambah token)
 // v0.8 — tombol Draw (token) di topbar: sisa draw + login harian dalam satu panel.
 // Satu sumber data (RPC get_draw_state) untuk seluruh situs, jadi angka selalu sinkron.
 (function () {
@@ -65,11 +65,7 @@
       `<div class="tk-box"><div class="tk-row"><div><h3>Login harian</h3><small class="muted">Klaim tiap hari tanpa putus. Hari ke-7 dapat bonus.</small></div>` +
       `<button class="btn lime sm" id="tk-claim"${st.can_claim ? "" : " disabled"}>${st.can_claim ? "Klaim hari " + st.next_day : "Sudah diklaim"}</button></div>` +
       `<div class="tk-week">${[1, 2, 3, 4, 5, 6, 7].map(dayTile).join("")}</div></div>`;
-    if (isAdm) {
-      panel.insertAdjacentHTML("beforeend", `<div class="tk-box tk-adm"><h3>Tambah token (admin)</h3><small class="muted">Kosongkan email untuk akun sendiri. Angka negatif mengurangi.</small><div class="tk-add"><input type="email" id="ta-mail" placeholder="Email user (opsional)" autocomplete="off"><input type="number" id="ta-n" value="10" min="-1000" max="1000" step="1" aria-label="Jumlah token"><button class="btn lime sm" id="ta-go">Tambah</button></div>` +
-        `<h3 style="margin-top:.5rem">Atur tier (admin)</h3><small class="muted">Member, Premium (beli Pack Kazu), Legend (hak akses admin).</small><div class="tk-add"><input type="email" id="tt-mail" placeholder="Email user" autocomplete="off"><select id="tt-t" class="tk-sel" aria-label="Tier"><option value="member">Member</option><option value="premium">Premium</option><option value="legend">Legend</option></select><button class="btn lime sm" id="tt-go">Set</button></div></div>`);
-      $("#ta-go", panel).onclick = grant; $("#tt-go", panel).onclick = setTier;
-    }
+    if (isAdm) panel.insertAdjacentHTML("beforeend", `<div class="tk-box tk-adm"><h3>Admin</h3><small class="muted">Tambah token dan atur tier kini ada di Admin Dashboard.</small><a class="btn lime sm" href="admin">Buka Admin Dashboard <span class="ico i-arrow arr"></span></a></div>`);
     $("#tk-claim", panel).onclick = claim;
     clearInterval(tick);
     if (st.next_refill_at) {
@@ -79,32 +75,11 @@
     }
   }
 
-  async function setTier() {
-    const b = $("#tt-go", panel), mail = $("#tt-mail", panel).value.trim(), t = $("#tt-t", panel).value;
-    if (!mail) { KV.toast("Isi email user."); return; }
-    b.disabled = true;
-    const { error } = await sb.rpc("admin_set_tier", { p_email: mail, p_tier: t });
-    b.disabled = false;
-    if (error) { KV.toast(/could not find the function|does not exist/i.test(error.message || "") ? "Jalankan docs/supabase_v1.4.sql di Supabase." : KV.err(error)); return; }
-    KV.toast("Tier " + mail + ": " + KV.TIERS[t]); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
-  }
-
-  async function grant() {
-    const b = $("#ta-go", panel), mail = $("#ta-mail", panel).value.trim(), n = parseInt($("#ta-n", panel).value, 10);
-    if (!n || Math.abs(n) > 1000) { KV.toast("Jumlah 1 sampai 1000."); return; }
-    b.disabled = true;
-    const { data, error } = await sb.rpc("admin_grant_draws", { p_email: mail, p_amount: n });
-    b.disabled = false;
-    if (error) { KV.toast(/could not find the function|does not exist/i.test(error.message || "") ? "Jalankan docs/supabase_v0.9.sql di Supabase." : KV.err(error)); return; }
-    KV.toast((n > 0 ? "+" : "") + n + " token" + (mail ? " untuk " + mail : "")); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
-    if (!mail) await KVDraw.refresh();
-  }
-
   async function claim() {
     const b = $("#tk-claim", panel); b.disabled = true;
     const { data, error } = await sb.rpc("claim_daily_login");
     if (error) { KV.toast(KV.err(error)); return KVDraw.refresh(); }
-    KV.toast(`Hari ${data.day}: +${data.reward} draw`); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
+    KV.track("login.claim"); KV.toast(`Hari ${data.day}: +${data.reward} draw`); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
     btn.classList.add("pop"); setTimeout(() => btn.classList.remove("pop"), 700);
     await KVDraw.refresh();
   }
