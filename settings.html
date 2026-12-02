@@ -101,7 +101,7 @@ const setAv=(u)=>{$("av").style.backgroundImage=u?`url('${u}')`:"";$("av").inner
 document.addEventListener("kv-auth",(e)=>{me=e.detail;const on=!!me.user;
  document.querySelectorAll(".guest").forEach(x=>x.classList.toggle("hidden",on));document.querySelectorAll(".authed").forEach(x=>x.classList.toggle("hidden",!on));
  if(!on)return;const p=me.profile||{};avUrl=p.avatar_url||null;setAv(avUrl);
- $("nick").value=p.nickname||"";$("pron").value=p.pronoun||"";$("bio").value=p.bio||"";$("mail").value=me.user.email;$("tier-show").innerHTML=KV.tierTag(p,"lg");$("cnt").textContent=$("bio").value.length+"/160";
+ $("nick").value=p.nickname||"";$("pron").value=p.pronoun||"";$("bio").value=p.bio||"";$("mail").value=me.user.email;$("tier-show").innerHTML=KV.tierTag(p,"lg")+(KV.tierOf(p)!=="member"&&p.role!=="admin"&&p.tier_until?` <small class="muted">sampai ${new Date(p.tier_until).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</small>`:"");$("cnt").textContent=$("bio").value.length+"/160";
  $("p-on").checked=p.show_online!==false;$("p-bk").checked=p.show_binder!==false;$("p-card").dataset.id=me.user.id});
 const savePriv=async(k,el)=>{el.disabled=true;const{error}=await KV.updateProfile({[k]:el.checked});el.disabled=false;
  if(error){el.checked=!el.checked;KV.toast(KV.err(error))}else KV.toast("Privasi disimpan.")};
