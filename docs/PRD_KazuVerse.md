@@ -215,6 +215,26 @@ KazuVerse/
 - Tetap sesuai Non-Tujuan: tidak ada pembayaran otomatis di situs; transaksi dikonfirmasi langsung dengan admin.
 - Data di tabel store_items (RLS: semua orang baca yang aktif, hanya admin menulis). Gambar disimpan di bucket cards.
 
+### 6.12 Search All dan ID Card (v1.6)
+
+*Status v1.6: selesai. Halaman `search.html`, `js/search.js`, `js/idcard.js`. SQL: `docs/supabase_v1.6.sql`.*
+
+- Menu Search All (ikon kaca pembesar) di sidebar, bottom bar, dan menu titik tiga. Tekan `/` untuk langsung mengetik.
+- Dua sumber hasil: (1) indeks menu, tools, panduan, dan tautan komunitas di browser (tanpa server, toleran huruf besar dan aksen); (2) pengguna lewat fungsi `kv_search_users` (nickname mengandung kata kunci, atau kode ID `KV-XXXXXXXX`). Pencarian pengguna hanya untuk akun yang login. Email tidak pernah dicari atau ditampilkan.
+- Filter hasil: Semua, Menu, Pengguna. Kueri 2 sampai 30 karakter, jeda ketik 280 ms, hasil pengguna maksimal 12. `?q=` di URL mengisi kolom pencarian.
+- ID Card (modal): nickname, foto, tier, pronoun, status online (lampu hijau atau waktu terakhir online), bio, nomor ID, tanggal bergabung, statistik koleksi (jumlah, persen, per rarity, per set), dan Binder hanya baca (6 kartu per halaman, ketuk kartu untuk memperbesar). Dapat dibuka dari hasil pencarian, daftar online, dan tombol Lihat ID Card-ku di Settings.
+- Privasi (Settings > Profil > Privasi): Tampilkan status online, Binder bisa dilihat orang lain. Bila binder disembunyikan, ID Card hanya menampilkan identitas dasar. Pemilik dan admin selalu bisa melihat binder miliknya.
+- Nomor ID = `KV-` + 8 karakter hex dari hash id akun (tidak dapat dipakai membalik id).
+
+### 6.13 Status Online (v1.6)
+
+*Status v1.6: selesai. `js/online.js`; tabel `presence`.*
+
+- Tombol di topbar: lampu hijau berdenyut + jumlah pengguna online (abu-abu bila 0). Tamu melihat angkanya; daftar nama hanya untuk akun login.
+- Panel daftar: 5 pengguna per halaman, tombol sebelumnya dan berikutnya, label jumlah yang menyembunyikan status. Daftar yang sama tampil di bawah hasil Search All.
+- Cara kerja: browser mengirim detak `kv_heartbeat` tiap 45 detik hanya saat tab terlihat dan akun login; server menyimpan `last_seen` (penulisan paling cepat sekali per 20 detik). Online = detak terakhir kurang dari 90 detik. Pengguna yang menyembunyikan status tetap terhitung di angka tetapi tidak muncul namanya.
+- Dibatasi seperlunya: tidak memakai Realtime/websocket, hanya polling ringan, sehingga hemat kuota Supabase gratis.
+
 ## 7. Sistem Kartu
 
 - Rarity final: Common {C}, Uncommon {U}, Rare {R}, Super Rare {SR}, Ultra Rare {UR}, Legendary {LGND}, Mythical {MYTH}. Setiap rarity punya warna di panel admin; frame dan efek reveal dikerjakan di v0.7. Drop table awal (persen, bisa diubah per pack): C 50, U 25, R 12, SR 7, UR 3.5, LGND 2, MYTH 0.5.
@@ -229,7 +249,7 @@ KazuVerse/
 
 | Tabel | Isi utama |
 | --- | --- |
-| profiles | id (= auth user), nickname, bio, pronoun, avatar\_url, role (user/admin), tier (free/vip), vip\_until, theme, created\_at |
+| profiles | id (= auth user), nickname, bio, pronoun, avatar\_url, role (user/admin), tier (free/vip), vip\_until, theme, show\_online, show\_binder (v1.6), created\_at |
 | cards | id, number, name, rarity (C/U/R/SR/UR/LGND/MYTH), set\_id, image\_url, description, is\_active |
 | user\_draw\_state (baru) | user\_id, free\_draws, last\_refill\_at, login\_streak, last\_login\_claim |
 | sets | id, name, cover\_url, is\_active |
@@ -243,6 +263,8 @@ KazuVerse/
 | announcements | id, text, active\_from, active\_to |
 | gallery\_items | id, title, image\_url, tags, link, sort\_order |
 | audit\_log | id, admin\_id, action, target, created\_at |
+| presence (v1.6) | user\_id, last\_seen. Tertutup dari browser, hanya lewat fungsi `kv_heartbeat`, `kv_online_count`, `kv_online_list` |
+| kv\_rate (v1.6) | user\_id, k, at. Pembatas laju internal untuk fungsi pencarian, ID Card, binder |
 | store\_items (v1.1) | id, name, description, category, price, stock, image\_url, buy\_url, sort\_order, is\_active, created\_at |
 
 *Status v0.6: tabel profiles, sets, cards, packs, audit\_log dan bucket avatars + cards sudah dibuat (RLS: semua orang membaca data aktif, hanya admin menulis). Lihat docs/supabase\_v0.4.sql sampai v0.6.sql. Sisanya (user\_cards, draw\_history, user\_draw\_state, tools, tool\_usage, vip\_requests, changelog, announcements, gallery\_items) belum. Catatan lama: baru tabel profiles (RLS, trigger pelindung role/tier, trigger profil otomatis) dan bucket avatars yang dibuat, lewat docs/supabase\_v0.4.sql dan docs/supabase\_v0.5.sql. Tabel lain belum.*
@@ -252,6 +274,7 @@ KazuVerse/
 - profiles: user baca/ubah miliknya sendiri; admin akses semua. Role dan tier tidak boleh diubah user sendiri.
 - user\_cards, draw\_history, tool\_usage: user hanya baca miliknya; penulisan hanya lewat fungsi server (RPC/Edge Function), bukan insert langsung dari browser.
 - cards, sets, packs, tools, changelog, gallery\_items, store\_items: semua orang baca yang aktif; hanya admin yang menulis.
+- Profil orang lain (v1.6): browser tidak membaca tabel profiles milik orang lain. Semua lewat fungsi security definer (`kv_search_users`, `kv_profile_card`, `kv_user_binder`, `kv_online_list`) yang hanya mengembalikan kolom publik, wajib login, dan dibatasi laju (`kv_rl`). `presence` dan `kv_rate` memakai RLS tanpa policy dan hak akses dicabut.
 - Storage: bucket avatar (user menulis miliknya), bucket kartu/galeri (hanya admin menulis, publik membaca).
 
 ## 9. Saran Tambahan (agar lebih enak dipakai)
@@ -304,7 +327,9 @@ KazuVerse/
 | v0.8 Book | Binder per akun, siluet, inspect 3D, sort/filter | Selesai |
 | v0.9 Gacha Baru | Pack melingkar 3D, sobekan glow, kartu keluar, Draw max, token admin | Selesai |
 | v1.0 Draw Pack dan Binder | Draw Pack lebih ringan dan mulus, gloss bergerak, panel dan kapsul, kartu isi penuh (cover), binder 6 kartu per halaman, inspect dari binder, desain belakang kartu per set | Selesai. Jalankan docs/supabase_v1.0.sql |
-| v1.1 Gacha Pelangi, Portal dan Store | Foil pelangi cerah + sarang lebah di gacha, satu pack penuh di panel depan, tanpa efek kaca, Book compact di HP, menu Portal (situs lain + Donate us), menu Store dengan barang dari panel admin | Selesai (saat ini). Jalankan docs/supabase_v1.1.sql |
+| v1.1 Gacha Pelangi, Portal dan Store | Foil pelangi cerah + sarang lebah di gacha, satu pack penuh di panel depan, tanpa efek kaca, Book compact di HP, menu Portal (situs lain + Donate us), menu Store dengan barang dari panel admin | Selesai. Jalankan docs/supabase_v1.1.sql |
+| v1.2 sampai v1.5 | Donate us dan menu tiga garis, diskon Store, kode diskon, tier akun (Member, Premium, Legend), notifikasi, submenu sidebar, menu Information dan Pricing | Selesai. SQL v1.2 sampai v1.4 |
+| v1.6 Search All, ID Card dan Online | Menu Search All (menu + pengguna), ID Card dengan binder, status Online lampu hijau + daftar per halaman, privasi, penguatan keamanan, ikon bantuan, tab beranda berikon | Selesai (saat ini). Jalankan docs/supabase_v1.6.sql |
 | v? Tools dan VIP | Remove BG, Pose Prompt, kuota Free/VIP, alur VIP | Belum (nomor versi menyusul) |
 | v? Rilis | Gallery, changelog/pengumuman dari admin, SEO, mobile QA, pengumuman di Instagram | Belum (nomor versi menyusul) |
 
@@ -396,3 +421,16 @@ KazuVerse/
 - Portal: portal.html (statis). Store: store.html + js/store.js + tab Store di admin; SQL docs/supabase_v1.1.sql membuat tabel store_items beserta RLS (memakai fungsi public.is_admin() dari v0.7).
 - Asumsi (konfirmasi bila perlu): harga dalam Rupiah bilangan bulat; tidak ada keranjang checkout multi-barang, hanya daftar barang dengan tombol Beli per barang; kategori Store bebas diketik admin.
 
+## 20. Catatan v1.6
+
+- Fitur: Search All, ID Card, Online (bagian 6.12 dan 6.13). Ikon baru: `assets/icons/help.png` (Information > Bantuan, About > Kontak), `assets/icons/search.png` (Search All). Tab kategori beranda memakai ikon menu, painting, game-controller, tool.
+- Keamanan (ringkasan, daftar lengkap di bawah):
+  - SQL injection: input pencarian tidak pernah disambung ke string SQL. Fungsi memakai parameter terikat, karakter `%`, `_`, `\` di-escape untuk LIKE, panjang 2 sampai 30, hasil maksimal 12.
+  - Enumerasi dan scraping: semua fungsi wajib login, dibatasi laju per akun (pencarian 30 per menit, ID Card dan binder 60 per menit), tabel tidak bisa dibaca langsung, tidak ada pencarian lewat email, id dikirim sebagai UUID tervalidasi.
+  - XSS: setiap teks dari pengguna lain lewat `KV.esc`; URL foto dan gambar lewat `KV.safeUrl` (hanya https, host proyek, bucket avatars atau cards, karakter berbahaya di-encode); `layout.js` kini juga meng-escape nickname dan email milik sendiri. Di database, nickname, bio, pronoun dibatasi panjang dan tanpa `<` `>`, avatar_url harus cocok pola bucket avatars (constraint `NOT VALID`: baris lama tidak diperiksa, baris baru wajib lolos).
+  - Kebocoran data: email, role, vip_until tidak pernah dikembalikan; tier dihitung di server; binder dan status online mengikuti pilihan privasi pemilik.
+  - Online: tabel presence tertutup dari browser, penulisan dibatasi sekali per 20 detik, pengguna hanya bisa menulis detak untuk dirinya sendiri (`auth.uid()`).
+  - Header: `/search` memakai `noindex` dan `no-store`. CSP tidak berubah (tidak ada sumber baru).
+- Batasan yang diketahui: presence memakai polling 45 detik sehingga status offline baru terdeteksi dalam sampai 90 detik setelah tab ditutup. Nama pengguna belum unik; pembeda adalah nomor ID. Tidak ada fitur blokir atau laporan pengguna (rencana).
+- Asumsi (konfirmasi bila perlu): pengguna yang login boleh mencari dan melihat ID Card semua pengguna dengan nickname terisi; pengguna tanpa nickname tidak muncul di pencarian. Admin selalu bisa melihat binder semua akun. Tamu hanya melihat jumlah online.
+- Migrasi: jalankan `docs/supabase_v1.6.sql` sekali. Sebelum itu, fitur v1.6 menampilkan pesan "Jalankan docs/supabase_v1.6.sql di Supabase." dan bagian lain situs tetap normal.
