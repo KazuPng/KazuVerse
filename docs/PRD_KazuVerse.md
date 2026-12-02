@@ -434,3 +434,9 @@ KazuVerse/
 - Batasan yang diketahui: presence memakai polling 45 detik sehingga status offline baru terdeteksi dalam sampai 90 detik setelah tab ditutup. Nama pengguna belum unik; pembeda adalah nomor ID. Tidak ada fitur blokir atau laporan pengguna (rencana).
 - Asumsi (konfirmasi bila perlu): pengguna yang login boleh mencari dan melihat ID Card semua pengguna dengan nickname terisi; pengguna tanpa nickname tidak muncul di pencarian. Admin selalu bisa melihat binder semua akun. Tamu hanya melihat jumlah online.
 - Migrasi: jalankan `docs/supabase_v1.6.sql` sekali. Sebelum itu, fitur v1.6 menampilkan pesan "Jalankan docs/supabase_v1.6.sql di Supabase." dan bagian lain situs tetap normal.
+
+## Update v1.7: Admin Dashboard
+- `admin.html` + `js/admin.js`: grup menu Ringkasan, Pengguna & Tier, Game Kartu (Kartu, Set, Pack), Store (Barang, Kode Diskon), Log Aktivitas.
+- Tier berjangka: `profiles.tier_until`, tabel `tier_grants` (riwayat), fungsi `admin_grant_tier`. Habis masa: `_kv_expire` mengembalikan ke Member dan membuat notifikasi (`kv_notices`: tier_start, tier_end, tier_revoked) dengan tawaran berlangganan lagi. Klien juga menganggap tier habis lewat `KV.tierOf`.
+- Statistik: tabel `usage_events` diisi `KV.track(fitur)` (`kv_track`, dibatasi laju); dibaca admin lewat `admin_stats`, `admin_users`, `admin_user_detail`. Semua tabel baru tertutup dari browser (RLS tanpa policy), fungsi admin memeriksa `is_admin()`.
+- SQL: `docs/supabase_v1.7.sql`.
