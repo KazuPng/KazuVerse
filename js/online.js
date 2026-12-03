@@ -205,7 +205,7 @@
     init() {
       btn = $("#on-btn"); panel = $("#on-panel"); nEl = $("#on-n"); reqEl = $("#on-req"); if (!btn || ready) return; ready = true;
       btn.onclick = (e) => { e.stopPropagation(); toggle(); };
-      document.addEventListener("click", (e) => { if (e.isTrusted && !e.target.closest("#on-panel,#on-btn,.idc-ov")) toggle(false); });
+      document.addEventListener("click", (e) => { if (e.isTrusted && !KV.inside(e, "#on-panel,#on-btn,.idc-ov")) toggle(false); });
       document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) { if (chan && chanOk) try { chan.untrack(); } catch (e) {} return; }

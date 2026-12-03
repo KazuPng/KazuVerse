@@ -1,4 +1,4 @@
-// Admin Dashboard v1.9 (Broadcast ke Notifikasi) v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Admin Dashboard v1.9.1 (jam berakhir langganan otomatis/manual) v1.9 (Broadcast ke Notifikasi) v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -378,7 +378,7 @@
       `<div class="adm-2"><div class="card"><h3>Aktivitas harian</h3><small class="muted">Jumlah aksi per hari${S.days > 30 ? ", 30 hari terakhir" : ""}</small>` +
       (daily.length ? `<div class="adm-bars" role="img" aria-label="Grafik aktivitas harian">${daily.map((x) => `<i style="height:${Math.max(3, Math.round((x.events / mx) * 100))}%" title="${x.d}: ${x.events} aksi, ${x.users} pengguna"></i>`).join("")}</div><div class="adm-ax"><span>${fmtD(daily[0].d)}</span><span>${fmtD(daily[daily.length - 1].d)}</span></div>` : `<p class="muted">Belum ada data.</p>`) + `</div>` +
       `<div class="card"><h3>Sebaran tier</h3><small class="muted">${t.total} akun terdaftar</small><div class="adm-tier"><i style="width:${(mem / tot) * 100}%;background:${c.m}"></i><i style="width:${(t.premium / tot) * 100}%;background:${c.p}"></i><i style="width:${(t.legend / tot) * 100}%;background:${c.l}"></i></div><div class="adm-leg"><span style="--c:${c.m}">Member ${mem}</span><span style="--c:${c.p}">Premium ${t.premium}</span><span style="--c:${c.l}">Legend ${t.legend}</span></div>` +
-      `<h3 style="margin-top:1rem">Segera berakhir (7 hari)</h3>` + ((d.expiring || []).length ? d.expiring.map((x) => `<button class="adm-urow" data-ex="${esc(x.email)}"><span class="ut"><b>${esc(x.nickname || x.email)}</b><small>${esc(x.email)}</small></span><span class="ur">${KV.tierTag({ tier: x.tier })}<small>${fmtD(x.ends_at)}</small></span></button>`).join("") : `<p class="muted" style="margin:.4rem 0 0">Tidak ada.</p>`) + `</div></div>` +
+      `<h3 style="margin-top:1rem">Segera berakhir (7 hari)</h3>` + ((d.expiring || []).length ? d.expiring.map((x) => `<button class="adm-urow" data-ex="${esc(x.email)}"><span class="ut"><b>${esc(x.nickname || x.email)}</b><small>${esc(x.email)}</small></span><span class="ur">${KV.tierTag({ tier: x.tier })}<small>${KV.fdt(x.ends_at, 1)}</small></span></button>`).join("") : `<p class="muted" style="margin:.4rem 0 0">Tidak ada.</p>`) + `</div></div>` +
       `<div class="card" id="ovon" style="margin-top:1rem;padding:.6rem"></div>` +
       `<div class="card"><h3>Pemakaian fitur</h3><small class="muted">Jumlah aksi per fitur dan pengguna unik, ${S.days} hari terakhir</small>` +
       (feats.length ? feats.map((f, i) => `<div class="adm-fr"><span>${esc(fname(f.feature))}</span><div class="tr"><i style="width:${Math.max(2, (f.n / fm) * 100)}%;--c:${COLS[i % COLS.length]}"></i></div><em>${f.n} · ${f.users} user</em></div>`).join("") : `<p class="muted">Belum ada pemakaian tercatat. Data terisi setelah pengguna membuka halaman.</p>`) + `</div>` +
@@ -430,7 +430,7 @@
       `<div class="adm-chips" id="uf" role="tablist" aria-label="Filter tier">${TIER_F.map(([k, l]) => `<button type="button" data-f="${k}" class="${u.tier === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
       (u.err ? `<div class="card empty">${esc(u.err)}</div>` : !d ? skUsers(6) : shown.length ? shown.map((r) => {
         const au = KV.safeUrl(r.avatar_url);
-        return `<button class="adm-urow" data-uid="${esc(r.id)}"><span class="avatar" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span><span class="ut"><b>${esc(r.nickname || r.email.split("@")[0])}</b><small>${esc(r.email)}</small></span><span class="ur">${KV.tierTag({ tier: r.tier })}<small>${r.role === "admin" ? "admin" : r.tier !== "member" && r.tier_until ? "sampai " + fmtD(r.tier_until) : ago(r.last_seen)} · ${r.usage_30d} aksi</small></span></button>`;
+        return `<button class="adm-urow" data-uid="${esc(r.id)}"><span class="avatar" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span><span class="ut"><b>${esc(r.nickname || r.email.split("@")[0])}</b><small>${esc(r.email)}</small></span><span class="ur">${KV.tierTag({ tier: r.tier })}<small>${r.role === "admin" ? "admin" : r.tier !== "member" && r.tier_until ? "sampai " + KV.fdt(r.tier_until, 1) : ago(r.last_seen)} · ${r.usage_30d} aksi</small></span></button>`;
       }).join("") + `<div class="bk-nav" style="margin-top:.9rem"><button class="ibtn" data-prev aria-label="Sebelumnya"${u.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button><span class="cap">Halaman ${u.page + 1} / ${pages}</span><button class="ibtn" data-next aria-label="Berikutnya"${u.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button></div>` : `<div class="card empty">Tidak ada pengguna.</div>`);
     const q = $("#uq"); let t = 0;
     q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.us.q = q.value.trim(); S.us.page = 0; loadUsers().then(() => { const n = $("#uq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 350); };
@@ -442,22 +442,31 @@
     if (pv) pv.onclick = () => { if (u.page > 0) { u.page--; local ? render() : loadUsers(); } };
     if (nx) nx.onclick = () => { u.page++; local ? render() : loadUsers(); };
   }
-  // kalender realtime: tambah bulan dengan penjepit akhir bulan, berakhir 23:59 hari itu (waktu perangkat)
-  const addMonths = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); x.setHours(23, 59, 0, 0); return x; };
-  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 23, 59, 0, 0); return x; };
+  // kalender realtime: tambah bulan dengan penjepit akhir bulan; jam berakhir = jam aktivasi (otomatis) atau jam yang diatur manual (waktu perangkat)
+  const addMonths = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); x.setHours(d.getHours(), d.getMinutes(), 0, 0); return x; };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes(), 0, 0);
   const DUR = [["d7", "7 hari", (n) => addDays(n, 7)], ["m1", "1 bulan", (n) => addMonths(n, 1)], ["m3", "3 bulan", (n) => addMonths(n, 3)], ["m6", "6 bulan", (n) => addMonths(n, 6)], ["y1", "1 tahun", (n) => addMonths(n, 12)], ["cu", "Pilih tanggal", null]];
   async function tierForm(u) {
     if (!u) return;
-    let dur = "m1", detail = null;
+    let dur = "m1", detail = null, cm = "auto";
     const isAdm = u.role === "admin", pad = (x) => String(x).padStart(2, "0"), ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    const endOf = () => { const now = new Date(); if (dur === "cu") { const v = $("#tu").value; if (!v) return null; const [y, m, dd] = v.split("-").map(Number); return new Date(y, m - 1, dd, 23, 59, 0, 0); } return DUR.find((x) => x[0] === dur)[2](now); };
+    const endOf = () => {
+      const now = new Date(); let e;
+      if (dur === "cu") { const v = $("#tu").value; if (!v) return null; const [y, m, dd] = v.split("-").map(Number); e = new Date(y, m - 1, dd, now.getHours(), now.getMinutes(), 0, 0); }
+      else e = DUR.find((x) => x[0] === dur)[2](now);
+      const tm = cm === "manual" ? $("#tm").value : "";
+      if (cm === "manual" && !tm) return null;
+      if (tm) { const [h, mi] = tm.split(":").map(Number); e.setHours(h, mi, 0, 0); }
+      return e;
+    };
     open("Atur akun: " + (u.nickname || u.email),
       `<div class="row" style="margin-bottom:.8rem">${KV.tierTag({ tier: u.tier }, "lg")}<small class="muted">${esc(u.email)}</small></div>` +
-      `<div class="adm-info"><div><small>Terakhir aktif</small><b>${esc(ago(u.last_seen))}</b></div><div><small>Aksi 30 hari</small><b>${u.usage_30d || 0}x</b></div><div><small>Masa tier</small><b>${isAdm ? "Selamanya" : u.tier === "member" ? "-" : u.tier_until ? "s/d " + fmtD(u.tier_until) : "Tanpa batas"}</b></div><div><small>Peran</small><b>${isAdm ? "Admin" : "Pengguna"}</b></div></div>` +
+      `<div class="adm-info"><div><small>Terakhir aktif</small><b>${esc(ago(u.last_seen))}</b></div><div><small>Aksi 30 hari</small><b>${u.usage_30d || 0}x</b></div><div><small>Masa tier</small><b>${isAdm ? "Selamanya" : u.tier === "member" ? "-" : u.tier_until ? "s/d " + KV.fdt(u.tier_until, 1) : "Tanpa batas"}</b></div><div><small>Peran</small><b>${isAdm ? "Admin" : "Pengguna"}</b></div></div>` +
       (isAdm ? `<div class="card empty" style="margin-bottom:.8rem">Akun admin selalu Legend. Tier tidak bisa diubah.</div>` :
       fld("Tier", `<select id="tt"><option value="member">Member (Free, cabut langganan)</option><option value="premium">Premium</option><option value="legend">Legend</option></select>`, "tt") +
       `<div id="tw"><div class="field"><label>Masa berlangganan (mulai hari ini)</label><div class="adm-dur" id="td">${DUR.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === dur ? "on" : ""}">${l}</button>`).join("")}</div></div>` +
-      fld("Tanggal berakhir sendiri", `<input id="tu" type="date" min="${ymd(addDays(new Date(), 1))}" disabled>`, "tu") +
+      fld("Tanggal berakhir sendiri", `<input id="tu" type="date" min="${ymd(new Date())}" disabled>`, "tu") +
+      `<div class="field"><label>Jam berakhir</label><div class="adm-dur" id="tc"><button type="button" data-m="auto" class="on">Otomatis (jam aktivasi)</button><button type="button" data-m="manual">Atur manual</button></div><input id="tm" type="time" disabled style="margin-top:.4rem"><small>Otomatis: berakhir pada jam yang sama saat diaktifkan sekarang. Zona waktu mengikuti perangkat admin.</small></div>` +
       `<div class="adm-pv" id="tp"></div>` + fld("Catatan (opsional, mis. bukti bayar)", `<input id="tn" maxlength="200" placeholder="Contoh: transfer 25K via DM">`, "tn") + `</div>`) +
       `<div class="field"><label>Tambah token draw</label><div class="row2"><input id="tk" type="number" min="-1000" max="1000" step="1" placeholder="Contoh: 10"><button type="button" class="btn lime sm" id="tkg">Tambah token</button></div><small>Angka negatif mengurangi. Terpisah dari tombol Simpan.</small></div>` +
       `<div class="adm-acts" id="ta"></div><div id="th" class="muted"><i class="sk sk-l w60"></i><i class="sk sk-l w80"></i><i class="sk sk-l w40"></i></div>`,
@@ -468,9 +477,12 @@
             const upd = () => {
               $("#tw").hidden = tt.value === "member";
               $("#td").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === dur)); $("#tu").disabled = dur !== "cu";
+              $("#tc").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === cm)); $("#tm").disabled = cm !== "manual";
               const e = tt.value === "member" ? null : endOf(), now = new Date();
-              pv.innerHTML = tt.value === "member" ? "Tier kembali ke Member sekarang." : e ? `Mulai: ${fmtD(now, 1)}<br>Berakhir: ${fmtD(e, 1)} (${Math.max(1, Math.round((e - now) / 864e5))} hari)<small>Setelah itu tier otomatis kembali ke Member dan pengguna diberi notifikasi tawaran berlangganan.</small>` : "Pilih tanggal berakhir.";
+              const dl = e ? Math.floor((e - now) / 864e5) : 0, hl = e ? Math.floor(((e - now) % 864e5) / 36e5) : 0;
+              pv.innerHTML = tt.value === "member" ? "Tier kembali ke Member sekarang." : e ? `Mulai: ${KV.fdt(now)}<br>Berakhir: ${KV.fdt(e)} (${dl} hari ${hl} jam)${e <= now ? '<br><b style="color:#e5234b">Waktu berakhir sudah lewat.</b>' : ""}<small>Pengguna diberi pengingat 3 hari, 1 hari, dan 1 jam sebelum habis. Setelah itu tier otomatis kembali ke Member dan pengguna diberi tawaran berlangganan.</small>` : cm === "manual" && dur !== "cu" || cm === "manual" ? "Isi jam berakhir (dan tanggal bila memilih tanggal sendiri)." : "Pilih tanggal berakhir.";
             };
+            $("#tc").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; cm = b.dataset.m; if (cm === "manual" && !$("#tm").value) { const n = new Date(); $("#tm").value = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0"); } upd(); }; $("#tm").oninput = upd;
             tt.onchange = upd; $("#td").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; dur = b.dataset.k; upd(); }; $("#tu").oninput = upd; upd();
           }
           const ta = $("#ta"), done = async (msg) => { KV.toast(msg); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0); dlg.close(); S.ov = null; await loadUsers(); };
@@ -479,7 +491,7 @@
           $("#tcp").onclick = async () => { try { await navigator.clipboard.writeText(u.email); KV.toast("Email disalin."); } catch (e) { KV.toast("Gagal menyalin."); } };
           ta.querySelectorAll("[data-ext]").forEach((b) => (b.onclick = async () => {
             const k = b.dataset.ext, cur = u.tier_until && new Date(u.tier_until) > new Date() ? new Date(u.tier_until) : new Date(), e = k === "7d" ? addDays(cur, 7) : addMonths(cur, k === "1m" ? 1 : 3);
-            b.disabled = true; try { await grant(u.tier, e, "Perpanjang " + b.textContent); KV.audit("tier.extend", u.email + " s/d " + ymd(e)); await done(KV.TIERS[u.tier] + " diperpanjang sampai " + fmtD(e, 1)); } catch (x) { KV.toast(KV.err(x)); b.disabled = false; }
+            b.disabled = true; try { await grant(u.tier, e, "Perpanjang " + b.textContent); KV.audit("tier.extend", u.email + " s/d " + ymd(e) + " " + String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0")); await done(KV.TIERS[u.tier] + " diperpanjang sampai " + KV.fdt(e)); } catch (x) { KV.toast(KV.err(x)); b.disabled = false; }
           }));
           const rv = $("#trv"); if (rv) rv.onclick = async () => {
             if (!rv.dataset.sure) { rv.dataset.sure = 1; rv.textContent = "Yakin cabut tier? Ketuk lagi"; setTimeout(() => { if (rv.isConnected) { delete rv.dataset.sure; rv.textContent = "Cabut tier (kembali ke Member)"; } }, 4000); return; }
@@ -503,9 +515,9 @@
         save: async () => {
           if (isAdm) throw new Error("Akun admin selalu Legend.");
           const t = $("#tt").value, e = t === "member" ? null : endOf();
-          if (t !== "member" && (!e || e <= new Date())) throw new Error("Pilih tanggal berakhir di masa depan.");
+          if (t !== "member" && (!e || e <= new Date())) throw new Error("Pilih tanggal dan jam berakhir di masa depan.");
           await KV.rpc("admin_grant_tier", { p_user: u.id, p_tier: t, p_until: e ? e.toISOString() : null, p_note: t === "member" ? null : $("#tn").value.trim() || null });
-          KV.audit("tier." + t, u.email + (e ? " s/d " + ymd(e) : "")); KV.toast(t === "member" ? "Tier dicabut: " + u.email : KV.TIERS[t] + " aktif sampai " + fmtD(e, 1));
+          KV.audit("tier." + t, u.email + (e ? " s/d " + ymd(e) + " " + String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0") : "")); KV.toast(t === "member" ? "Tier dicabut: " + u.email : KV.TIERS[t] + " aktif sampai " + KV.fdt(e));
           window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0); await loadUsers(); S.ov = null;
         },
       });

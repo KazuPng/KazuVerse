@@ -14,7 +14,7 @@
     init() {
       btn = $("#tk-btn"); panel = $("#tk-panel"); badge = $("#tk-n"); if (!btn || ready) return; ready = true;
       btn.onclick = (e) => { e.stopPropagation(); toggle(); };
-      document.addEventListener("click", (e) => { if (!e.target.closest("#tk-panel,#tk-btn,#clk-btn")) toggle(false); });
+      document.addEventListener("click", (e) => { if (!KV.inside(e, "#tk-panel,#tk-btn,#clk-btn")) toggle(false); });
       const cb = $("#clk-btn"); if (cb) cb.addEventListener("click", (e) => { if (e.isTrusted) toggle(false); });
       document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
       document.addEventListener("visibilitychange", () => { if (!document.hidden && user) KVDraw.refresh(); });
@@ -59,7 +59,7 @@
     if (st._err) { panel.innerHTML = `<div class="tk-box"><p>${esc(st._err)}</p></div>`; return; }
     const pips = Array.from({ length: 2 }, (_, i) => `<i class="${i < st.free_draws ? "on" : ""}"></i>`).join("") + Array.from({ length: Math.min(st.bonus_draws, 8) }, () => '<i class="bn"></i>').join("");
     panel.innerHTML =
-      `<div class="tk-box"><div class="tk-tierrow"><span class="eyebrow">Akun &bull;</span>${KV.tierTag(window.KVLayout && KVLayout.me && KVLayout.me.profile, "lg")}</div><div class="tk-head"><span class="tk-coin"><span class="ico i-token"></span></span><div><span class="eyebrow">Draw tersisa</span><div class="tk-big">${label()}<small>${isAdm ? "Admin: tak terbatas" : st.free_draws + " gratis · " + st.bonus_draws + " bonus"}</small></div></div></div>` +
+      `<div class="tk-box"><div class="tk-tierrow"><span class="eyebrow">Akun &bull;</span>${KV.tierTag(window.KVLayout && KVLayout.me && KVLayout.me.profile, "lg")}</div>${KV.tierLeft(window.KVLayout && KVLayout.me && KVLayout.me.profile)}<div class="tk-head"><span class="tk-coin"><span class="ico i-token"></span></span><div><span class="eyebrow">Draw tersisa</span><div class="tk-big">${label()}<small>${isAdm ? "Admin: tak terbatas" : st.free_draws + " gratis · " + st.bonus_draws + " bonus"}</small></div></div></div>` +
       `<div class="dr-pips">${pips}</div><small class="muted" id="tk-cd">${st.next_refill_at ? "" : "Draw gratis penuh."}</small>` +
       `<a class="btn lime tk-go" href="games#draw">Buka pack ${'<span class="ico i-arrow arr"></span>'}</a></div>` +
       `<div class="tk-box"><div class="tk-row"><div><h3>Login harian</h3><small class="muted">Klaim tiap hari tanpa putus. Hari ke-7 dapat bonus.</small></div>` +

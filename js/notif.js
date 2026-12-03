@@ -16,7 +16,7 @@
     { id: "upd-1.4", ic: "about", c: "var(--lime)", t: "KazuVerse v1.4", b: "Notifikasi, submenu dropdown di sidebar, dan tag tier akun.", d: "1 Des 2026", h: "about#changelog" },
     { id: "upd-1.3", ic: "cart", c: "var(--accent)", t: "KazuVerse v1.3", b: "Kode diskon di Keranjang Store.", d: "1 Des 2026", h: "about#changelog" },
   ];
-  let btn, panel, badge, dyn = [], srv = [], inb = [], loc = [], ready = false, syncAt = 0, tab = "all", inbAt = 0;
+  let soon = null, btn, panel, badge, dyn = [], srv = [], inb = [], loc = [], ready = false, syncAt = 0, tab = "all", inbAt = 0;
   const LOC = "kv-notif-local", ORD = ["MYTH", "LGND", "UR", "SR", "R", "U", "C"];
   const on = () => ls.getItem("kv-notif") !== "off";
   const readSet = () => { try { return new Set(JSON.parse(ls.getItem("kv-notif-read") || "[]")); } catch (e) { return new Set(); } };
@@ -25,7 +25,7 @@
   const saveLoc = () => { try { ls.setItem(LOC, JSON.stringify(loc.slice(0, 40))); } catch (e) {} };
   loc = loadLoc();
   const ago = (ts) => { const s = Math.max(0, (Date.now() - ts) / 1000); return s < 60 ? "Baru saja" : s < 3600 ? Math.floor(s / 60) + " mnt lalu" : s < 86400 ? Math.floor(s / 3600) + " jam lalu" : Math.floor(s / 86400) + " hari lalu"; };
-  const items = () => dyn.concat(loc.concat(srv, inb).sort((a, b) => (b.ts || 0) - (a.ts || 0)), FEED);
+  const items = () => dyn.concat(soon ? [soon] : [], loc.concat(srv, inb).sort((a, b) => (b.ts || 0) - (a.ts || 0)), FEED);
   const unread = () => { const r = readSet(); return items().filter((x) => !r.has(x.id)).length; };
 
   function paintBtn() {
@@ -92,14 +92,14 @@
 
   // ---- v1.7: notifikasi langganan dari server (mulai, berakhir, dicabut) + popup sekali tampil ----
   const TN = { premium: "Premium", legend: "Legend", member: "Member" };
-  const fdate = (v) => new Date(v).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const fdate = (v) => KV.fdt(v);
   const sdate = (v) => new Date(v).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
   function mk(n, nick) {
     const T = TN[n.tier] || "Member", ts = Date.parse(n.created_at) || Date.now(), nm = nick || "Sobat Kazu";
     const base = { id: "ntc-" + n.id, sid: n.id, ic: "rank", ts, d: sdate(n.created_at) };
-    if (n.kind === "tier_start") return { ...base, c: "var(--lime)", t: "Langganan " + T + " aktif", b: "Aktif sampai " + fdate(n.ends_at) + ". Semua benefit " + T + " sudah terbuka.", h: "settings", pb: "Lihat benefit", ph: "information", px: "Tutup", pk: "Langganan aktif", pt: "Selamat bergabung di " + T + ", " + nm + "!", pbody: "Langgananmu sudah aktif sampai " + fdate(n.ends_at) + ". Semua benefit " + T + " kini terbuka. Terima kasih sudah mendukung KazuVerse!", chips: [["tier", n.tier], ["Sampai " + sdate(n.ends_at)]], party: 1 };
+    if (n.kind === "tier_start") return { ...base, c: "var(--lime)", t: "Langganan " + T + " aktif", b: "Aktif sampai " + fdate(n.ends_at) + ". Semua benefit " + T + " sudah terbuka.", h: "settings", pb: "Lihat benefit", ph: "information", px: "Tutup", pk: "Langganan aktif", pt: "Selamat bergabung di " + T + ", " + nm + "!", pbody: "Langgananmu sudah aktif sampai " + fdate(n.ends_at) + ". Semua benefit " + T + " kini terbuka. Terima kasih sudah mendukung KazuVerse!", chips: [["tier", n.tier], ["Sampai " + KV.fdt(n.ends_at, 1)]], party: 1 };
     if (n.kind === "tier_revoked") return { ...base, c: "var(--pink)", t: "Tier dikembalikan ke Member", b: "Admin mengembalikan tier akunmu ke Member.", h: "pricing", cta: "Berlangganan lagi", pb: "Lihat paket", ph: "pricing", px: "Nanti saja", pk: "Perubahan tier", pt: "Tier akunmu kembali ke Member", pbody: "Halo " + nm + ", admin telah mengembalikan tier akunmu ke Member. Koleksi dan datamu tetap aman. Kamu bisa berlangganan lagi kapan saja, atau hubungi admin bila ada yang keliru.", chips: [["tier", "member"]] };
-    return { ...base, c: "var(--pink)", t: "Langganan " + T + " berakhir", b: "Habis pada " + fdate(n.ends_at) + ". Akunmu kembali ke Member.", h: "pricing", cta: "Berlangganan lagi", pb: "Perpanjang sekarang", ph: "pricing", px: "Nanti saja", pk: "Masa langganan berakhir", pt: "Langgananmu " + T + " telah berakhir", pbody: "Terima kasih sudah bersama KazuVerse, " + nm + ". Akunmu kembali ke Member sejak " + fdate(n.ends_at) + ". Perpanjang kapan saja untuk membuka lagi semua benefit " + T + ".", chips: [["tier", "member"], ["Berakhir " + sdate(n.ends_at)]] };
+    return { ...base, c: "var(--pink)", t: "Langganan " + T + " berakhir", b: "Habis pada " + fdate(n.ends_at) + ". Akunmu kembali ke Member.", h: "pricing", cta: "Berlangganan lagi", pb: "Perpanjang sekarang", ph: "pricing", px: "Nanti saja", pk: "Masa langganan berakhir", pt: "Langgananmu " + T + " telah berakhir", pbody: "Terima kasih sudah bersama KazuVerse, " + nm + ". Akunmu kembali ke Member sejak " + fdate(n.ends_at) + ". Perpanjang kapan saja untuk membuka lagi semua benefit " + T + ".", chips: [["tier", "member"], ["Berakhir " + KV.fdt(n.ends_at, 1)]] };
   }
   const DECO = [["st", "--s:1.3rem;left:9%;top:16%;--k:#fff;--d:2.6s"], ["st", "--s:.9rem;left:22%;top:66%;--k:#ffd93d;--d:3.1s;--w:.4s"], ["ci", "--s:.7rem;left:14%;top:42%;--k:var(--pink);--d:2.8s;--w:.2s"], ["sq", "--s:.7rem;left:30%;top:12%;--k:var(--blue);--d:3.4s;--w:.7s"],
     ["st", "--s:1.2rem;right:10%;top:20%;--k:#fff;--d:2.9s;--w:.3s"], ["ci", "--s:.8rem;right:22%;top:70%;--k:#ffd93d;--d:2.7s"], ["sq", "--s:.75rem;right:14%;top:46%;--k:var(--violet);--d:3.2s;--w:.5s"], ["st", "--s:.8rem;right:31%;top:12%;--k:var(--mint);--d:3s;--w:.9s"]];
@@ -118,6 +118,15 @@
     o.addEventListener("click", (e) => { if (e.target === o) done(false); });
     document.body.appendChild(o); o.querySelector("[data-go]").focus();
   }
+  // pengingat langganan hampir habis, berdasarkan jam berakhir sebenarnya: tahap 3 hari, 1 hari, 1 jam (id berubah per tahap sehingga muncul lagi sebagai belum dibaca)
+  function calcSoon(me) {
+    const p = me && me.profile; soon = null;
+    if (!p || p.role === "admin" || !p.tier_until || KV.tierOf(p) === "member") return;
+    const u = new Date(p.tier_until), ms = u - Date.now(); if (!(ms > 0) || ms > 3 * 864e5) return;
+    const stage = ms <= 36e5 ? "1h" : ms <= 864e5 ? "1d" : "3d", id = "soon-" + u.toISOString() + "-" + stage;
+    soon = { id, ic: "clock", c: stage === "3d" ? "var(--accent)" : "#ffb300", t: stage === "1h" ? "Langgananmu berakhir kurang dari 1 jam lagi" : "Langgananmu segera berakhir", b: TN[KV.tierOf(p)] + " · " + KV.leftText(p.tier_until) + ". Perpanjang agar tidak turun ke Member.", d: "Segera", ts: Date.now(), h: "pricing", cta: "Perpanjang", src: "srv" };
+    try { const seen = JSON.parse(ls.getItem("kv-soon-seen") || "[]"); if (!seen.includes(id)) { seen.push(id); ls.setItem("kv-soon-seen", JSON.stringify(seen.slice(-20))); KV.toast("Langgananmu berakhir " + KV.fdt(u, 1)); } } catch (e) {}
+  }
   async function syncServer(me) {
     if (Date.now() - syncAt < 30000) return; syncAt = Date.now();
     const nick = me && me.profile && me.profile.nickname;
@@ -125,8 +134,7 @@
       await sb.rpc("kv_tier_sync");
       const { data, error } = await sb.rpc("kv_my_notices"); if (error || !Array.isArray(data)) return;
       srv = data.map((n) => ({ ...mk(n, nick), src: "srv" }));
-      const p = me && me.profile, u = p && p.role !== "admin" && p.tier_until && KV.tierOf(p) !== "member" ? new Date(p.tier_until) : null;
-      if (u && u - Date.now() < 3 * 864e5) srv.unshift({ id: "soon-" + u.toISOString().slice(0, 10), ic: "rank", c: "var(--accent)", t: "Langgananmu segera berakhir", b: "Tier " + TN[KV.tierOf(p)] + " berakhir " + fdate(u) + ". Perpanjang agar tidak turun ke Member.", d: "Segera", ts: Date.now(), h: "pricing", cta: "Perpanjang", src: "srv" });
+      calcSoon(me);
       paintBtn(); paintPanel();
       const fresh = data.filter((n) => !n.seen);
       if (fresh.length) { popup(fresh.map((n) => mk(n, nick)).reverse(), me); try { await sb.rpc("kv_notice_seen", { p_ids: fresh.map((n) => n.id) }); } catch (e) {} }
@@ -165,7 +173,7 @@
     init() {
       btn = $("#nt-btn"); panel = $("#nt-panel"); badge = $("#nt-n"); if (!btn || ready) return; ready = true;
       btn.onclick = (e) => { e.stopPropagation(); toggle(); };
-      document.addEventListener("click", (e) => { if (e.isTrusted && !e.target.closest("#nt-panel,#nt-btn")) toggle(false); });
+      document.addEventListener("click", (e) => { if (e.isTrusted && !KV.inside(e, "#nt-panel,#nt-btn")) toggle(false); });
       document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
       document.addEventListener("kv-draw", (e) => fromDraw(e.detail));
       document.addEventListener("kv-auth", (e) => { if (!(e.detail && e.detail.user)) { srv = []; inb = []; fromDraw(null); } else { syncServer(e.detail); loadInbox(true); } });
@@ -173,7 +181,7 @@
       addEventListener("storage", (e) => { if (e.key === "kv-notif" || e.key === "kv-notif-read" || e.key === LOC) { if (e.key === LOC) loc = loadLoc(); paintBtn(); paintPanel(); } });
       if (window.KVDraw && KVDraw.state) fromDraw(KVDraw.state);
       if (window.KVLayout && KVLayout.me && KVLayout.me.user) { syncServer(KVLayout.me); loadInbox(true); }
-      setInterval(() => { if (!document.hidden) loadInbox(); }, 60000);
+      setInterval(() => { if (document.hidden) return; loadInbox(); if (window.KVLayout && KVLayout.me && KVLayout.me.user) { const o = soon && soon.id; calcSoon(KVLayout.me); if ((soon && soon.id) !== o) { paintBtn(); paintPanel(); } } }, 60000);
       paintBtn();
     },
     // dipanggil Settings setelah saklar notifikasi diubah
