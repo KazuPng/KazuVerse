@@ -111,6 +111,7 @@
     catch (e) { KV.toast(KV.err(e)); S.busy = false; upd(); if (el) el.classList.remove("bounce"); return; }
     let again = false;
     try { again = (await stage(p, lists)) === "again"; } finally { S.busy = false; if (el) el.classList.remove("bounce"); upd(); }
+    try { window.KVNotif && KVNotif.drawSummary(p.name, lists); } catch (e) {}
     if (again) startDraw(Math.min(S.last, total()));
   }
 

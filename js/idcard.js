@@ -46,10 +46,25 @@
     let d;
     try { d = await KV.rpc("kv_profile_card", { p_id: id }); } catch (e) { body.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
     if (!d) { body.innerHTML = `<div class="card empty">Pengguna tidak ditemukan.</div>`; return; }
-    card(body, d);
+    card(body, d, id);
   }
 
-  function card(body, d) {
+  // v1.9: tombol teman (wajib login). Status dari KVOnline (kv_friend_list); aksi lewat KVOnline.friendAct.
+  function friendBtn(body, d, fid) {
+    const slot = body.querySelector("#idc-fr"); if (!slot || d.me) return;
+    if (!(window.KVLayout && KVLayout.me && KVLayout.me.user)) { slot.outerHTML = '<a class="btn mint" href="login" data-fr>Masuk untuk berteman</a>'; return; }
+    if (!window.KVOnline || !/^[0-9a-f-]{36}$/i.test(String(fid))) { slot.remove(); return; }
+    const L = { none: ["Tambah Teman", "add"], outgoing: ["Terkirim · Batalkan", "can"], incoming: ["Terima Teman", "acc"], friends: ["Berteman ✓ · Hapus", "rm"] };
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn mint"; b.setAttribute("data-fr", ""); slot.replaceWith(b);
+    const paint = () => { const s = KVOnline.stateOf(fid), l = L[s]; b.textContent = l[0]; b.dataset.k = l[1]; b.disabled = false; b.classList.toggle("lime", s === "incoming"); };
+    paint();
+    b.onclick = async () => {
+      if (b.dataset.k === "rm" && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Ketuk lagi untuk hapus"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; paint(); } }, 3000); return; }
+      b.disabled = true; await KVOnline.friendAct(b.dataset.k, fid); delete b.dataset.sure; paint();
+    };
+  }
+
+  function card(body, d, fid) {
     const au = KV.safeUrl(d.avatar_url), st = d.stats, tier = ["member", "premium", "legend"].includes(d.tier) ? d.tier : "member";
     const status = d.online ? `${lampHtml(true)}<b>Online sekarang</b>` : d.last_seen ? `${lampHtml(false)}<span>Terakhir online ${esc(ago(d.last_seen))}</span>` : `${lampHtml(false)}<span>Offline</span>`;
     const pct = st && st.total ? Math.round((st.owned / st.total) * 100) : 0;
@@ -67,7 +82,8 @@
       `<div class="idc-meta"><div><span class="eyebrow">Nomor ID</span><b class="mono">${esc(d.code)}</b></div><div><span class="eyebrow">Bergabung</span><b>${esc(fmtDate(d.joined))}</b></div></div>` +
       stats +
       `<footer class="idc-foot"><span class="idc-bars">${bars(d.code)}</span><span class="mono">${esc(d.code)}</span></footer></article>` +
-      `<div class="idc-act">${d.binder_ok ? '<button class="btn lime" id="idc-bk">Lihat Binder</button>' : ""}<button class="btn" id="idc-cp">Salin ID</button>${d.me ? '<a class="btn blue" href="settings">Atur profil</a>' : ""}</div><div id="idc-bv"></div>`;
+      `<div class="idc-act">${d.binder_ok ? '<button class="btn lime" id="idc-bk">Lihat Binder</button>' : ""}<button class="btn" id="idc-cp">Salin ID</button>${d.me ? '<a class="btn blue" href="settings">Atur profil</a>' : '<span id="idc-fr"></span>'}</div><div id="idc-bv"></div>`;
+    friendBtn(body, d, fid);
     const cp = body.querySelector("#idc-cp");
     cp.onclick = async () => { try { await navigator.clipboard.writeText(d.code); KV.toast("ID disalin: " + d.code); } catch (e) { KV.toast(d.code); } };
     const bk = body.querySelector("#idc-bk");
@@ -78,7 +94,7 @@
     let page = 0, busy = false;
     async function go() {
       if (busy) return; busy = true;
-      box.innerHTML = `<div class="card empty">Memuat binder...</div>`;
+      box.innerHTML = `${KV.skel("card", 2)}`;
       let r;
       try { r = await KV.rpc("kv_user_binder", { p_id: d.id, p_limit: PER, p_offset: page * PER }); } catch (e) { box.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; busy = false; return; }
       busy = false;

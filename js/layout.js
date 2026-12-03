@@ -1,6 +1,32 @@
-// v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
+// v1.9: loader global. Bar progres di atas halaman untuk setiap permintaan jaringan (fetch), skeleton shimmer untuk gambar yang belum termuat,
+// dan KV.skel(jenis, jumlah) untuk placeholder daftar. Hormati pengaturan gerak berkurang (html[data-motion="reduced"]).
 (function () {
-  const VERSION = "v1.8", EMAIL = "kazuverse.support@gmail.com";
+  if (window.__kvLoader) return; window.__kvLoader = 1;
+  let n = 0, bar, t0 = 0, hideT = 0, rafT = 0, pct = 0;
+  const mk = () => { if (bar || !document.body) return; bar = document.createElement("div"); bar.className = "gload"; bar.setAttribute("aria-hidden", "true"); bar.innerHTML = "<i></i>"; document.body.appendChild(bar); };
+  const set = (v) => { pct = v; if (bar) bar.firstChild.style.transform = "scaleX(" + v + ")"; };
+  function start() {
+    mk(); if (!bar) return; clearTimeout(hideT); cancelAnimationFrame(rafT); bar.classList.add("on"); if (pct === 0 || pct >= 1) set(0.08); t0 = performance.now();
+    (function step() { if (n <= 0) return; set(pct + (0.92 - pct) * 0.04); rafT = requestAnimationFrame(step); })();
+  }
+  function end() { if (!bar) return; cancelAnimationFrame(rafT); set(1); hideT = setTimeout(() => { bar.classList.remove("on"); set(0); }, 260); }
+  const f = window.fetch;
+  if (f) window.fetch = function () {
+    const slow = setTimeout(() => { n++; start(); slow.on = 1; }, 120), done = () => { clearTimeout(slow); if (slow.on) { slow.on = 0; if (--n <= 0) { n = 0; end(); } } };
+    const p = f.apply(this, arguments); p.then(done, done); return p;
+  };
+  // gambar: shimmer sampai termuat
+  const arm = (img) => { if (img.complete || img.dataset.sk) return; img.dataset.sk = 1; img.classList.add("sk-img"); const off = () => img.classList.remove("sk-img"); img.addEventListener("load", off, { once: true }); img.addEventListener("error", off, { once: true }); };
+  const scan = (r) => (r.querySelectorAll ? r.querySelectorAll("img") : []).forEach(arm);
+  const boot = () => { scan(document); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType !== 1) return; x.tagName === "IMG" ? arm(x) : scan(x); }))).observe(document.body, { childList: true, subtree: true }); };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
+  // placeholder daftar: row (baris avatar + teks), card (kotak), line (teks)
+  window.KV = window.KV || {};
+  KV.skel = (kind, c) => { c = Math.max(1, c || 3); const one = { row: '<div class="sk-urow"><i class="sk sk-av"></i><span class="sk-t"><i class="sk sk-l w60"></i><i class="sk sk-l w80"></i></span><i class="sk sk-pill"></i></div>', card: '<div class="sk-card"><i class="sk sk-l w60"></i><i class="sk sk-big"></i><i class="sk sk-l w40"></i></div>', line: '<i class="sk sk-l w100"></i>' }[kind || "row"]; return '<div class="sk-wrap" aria-busy="true" aria-label="Memuat">' + one.repeat(c) + "</div>"; };
+})();
+// v1.9: tombol Online User melayang kanan bawah, loader global. v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
+(function () {
+  const VERSION = "v1.9", EMAIL = "kazuverse.support@gmail.com";
   ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -72,9 +98,10 @@
         `<a class="nav-link hidden" id="nav-admin" href="admin" title="Admin">${ico("admin")}<span>Admin</span></a><a class="nav-link nav-don" href="portal#donate" title="Donate us">${ico("heart")}<span>Donate us</span></a></nav>`;
       main.insertAdjacentHTML("afterbegin",
         `<div class="tb-wrap"><header class="topbar"><div class="tb-l"><span class="tb-ico">${ico(cur[1])}</span><div class="tb-t"><b>${cur[2]}</b><small>${cur[3]}</small></div></div>` +
-        `<div class="tb-r"><button class="ibtn mint onbtn" id="on-btn" aria-label="Pengguna online" aria-expanded="false" title="Online"><i class="lamp" aria-hidden="true"></i><b class="on-n" id="on-n">-</b></button><button class="ibtn lime" id="tk-btn" aria-label="Draw dan login harian" aria-expanded="false" title="Draw"><span class="ico i-token"></span><b class="tk-n" id="tk-n" hidden>0</b></button><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="ico i-clock"></span></button><button class="ibtn violet" id="nt-btn" aria-label="Notifikasi" aria-expanded="false" title="Notifikasi"${ls.getItem("kv-notif") === "off" ? " hidden" : ""}><span class="ico i-bell"></span><b class="tk-n" id="nt-n" hidden>0</b></button><a class="ibtn blue" id="tb-acc" href="login" aria-label="Akun">${ico("user")}</a>` +
+        `<div class="tb-r"><button class="ibtn lime" id="tk-btn" aria-label="Draw dan login harian" aria-expanded="false" title="Draw"><span class="ico i-token"></span><b class="tk-n" id="tk-n" hidden>0</b></button><button class="ibtn mint" id="clk-btn" aria-label="Tampilkan jam" aria-pressed="false" title="Jam"><span class="ico i-clock"></span></button><button class="ibtn violet" id="nt-btn" aria-label="Notifikasi" aria-expanded="false" title="Notifikasi"${ls.getItem("kv-notif") === "off" ? " hidden" : ""}><span class="ico i-bell"></span><b class="tk-n" id="nt-n" hidden>0</b></button><a class="ibtn blue" id="tb-acc" href="login" aria-label="Akun">${ico("user")}</a>` +
         `<button class="ibtn" id="tb-menu" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><span class="ico i-menu"></span></button>` +
-        `<div class="menu" id="menu" hidden></div></div></header><div class="clock" id="clock" hidden></div><div class="tkpanel" id="tk-panel" hidden></div><div class="tkpanel ntpanel" id="nt-panel" hidden></div><div class="tkpanel onpanel" id="on-panel" hidden></div></div>`);
+        `<div class="menu" id="menu" hidden></div></div></header><div class="clock" id="clock" hidden></div><div class="tkpanel" id="tk-panel" hidden></div><div class="tkpanel ntpanel" id="nt-panel" hidden></div></div>`);
+      document.body.insertAdjacentHTML("beforeend", `<button class="ibtn mint onfab" id="on-btn" type="button" aria-label="Online User" aria-expanded="false" aria-controls="on-panel" title="Online User"><span class="ico i-friend"></span><span class="on-pill"><i class="lamp" aria-hidden="true"></i><b class="on-n" id="on-n">-</b></span><b class="tk-n" id="on-req" hidden>0</b></button><div class="tkpanel onpanel" id="on-panel" role="dialog" aria-label="Online User" hidden></div>`);
       main.insertAdjacentHTML("beforeend", footer());
       main.parentNode.insertBefore(app, main);
       app.appendChild(main);

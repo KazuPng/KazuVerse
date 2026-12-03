@@ -1,4 +1,4 @@
-// Admin Dashboard v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Admin Dashboard v1.9 (Broadcast ke Notifikasi) v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -7,7 +7,7 @@
   const RAR = [["C", "Common"], ["U", "Uncommon"], ["R", "Rare"], ["SR", "Super Rare"], ["UR", "Ultra Rare"], ["LGND", "Legendary"], ["MYTH", "Mythical"]];
   const MECH = [["swipe", "Swipe Pack"], ["spin", "Spin Wheel"], ["tap", "Tap Rush"], ["hold", "Hold Charge"], ["mix", "Campuran (semua mekanik)"]];
   const DROP = { C: 50, U: 25, R: 12, SR: 7, UR: 3.5, LGND: 2, MYTH: 0.5 };
-  let S = { tab: "overview", g: "overview", gt: "cards", ov: null, ovErr: "", days: 7, us: { q: "", page: 0, data: null, err: "", tier: "all", sort: "recent" }, logs: null, logQ: "", logCat: "all", logDays: 0, ovAt: 0, tab0: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
+  let S = { tab: "overview", g: "overview", gt: "cards", ov: null, ovErr: "", days: 7, us: { q: "", page: 0, data: null, err: "", tier: "all", sort: "recent" }, logs: null, logQ: "", logCat: "all", logDays: 0, bc: null, bcErr: "", bcDraft: { level: "info", title: "", body: "", link: "", popup: false, days: "14" }, ovAt: 0, tab0: "cards", sets: [], cards: [], packs: [], store: [], storeErr: "", codes: [], codesErr: "", sub: "items", q: "", fset: "", frar: "" };
   const dlg = $("#dlg");
 
   async function load() {
@@ -52,6 +52,7 @@
     const el = $("#panel");
     if (S.tab === "overview") return viewOverview(el);
     if (S.tab === "users") return viewUsers(el);
+    if (S.tab === "broadcast") return viewBroadcast(el);
     if (S.tab === "log") return viewLog(el);
     if (S.tab === "cards") {
       const q = S.q.toLowerCase(), searching = !!(q || S.frar);
@@ -328,6 +329,7 @@
     { k: "users", l: "Pengguna & Tier", s: "Akun, tier, token", ic: "rank", c: "var(--accent)" },
     { k: "game", l: "Game Kartu", s: "Kartu · Set · Pack", ic: "cards", c: "var(--pink)", tabs: [["cards", "Kartu", "cards"], ["sets", "Set", "book"], ["packs", "Pack", "games"]] },
     { k: "store", l: "Store", s: "Barang · Kode Diskon", ic: "cart", c: "var(--blue)", tabs: [["items", "Barang", "cart"], ["codes", "Kode Diskon", "dollar"]] },
+    { k: "broadcast", l: "Broadcast", s: "Kirim ke Notifikasi semua", ic: "bell", c: "var(--blue)" },
     { k: "log", l: "Log Aktivitas", s: "Jejak tindakan admin", ic: "clock", c: "var(--violet)" },
   ];
   const fmtD = (v, long) => new Date(v).toLocaleDateString("id-ID", { day: "numeric", month: long ? "long" : "short", year: "numeric" });
@@ -346,7 +348,7 @@
     else S.tab = g;
     try { sessionStorage.setItem("kv-adm", JSON.stringify([S.g, S.tab, S.sub])); } catch (e) {}
     render();
-    if (g === "overview" && !S.ov) loadOv(); if (g === "users" && !S.us.data) loadUsers(); if (g === "log" && !S.logs) loadLogs();
+    if (g === "overview" && !S.ov) loadOv(); if (g === "users" && !S.us.data) loadUsers(); if (g === "log" && !S.logs) loadLogs(); if (g === "broadcast" && !S.bc) loadBc();
   }
   $("#agroups").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) go(b.dataset.g); };
   $("#asub").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) go(S.g, b.dataset.s); };
@@ -509,6 +511,49 @@
       });
   }
 
+  // ---- Broadcast (v1.9): pesan ke Notifikasi semua pengguna, bisa tampil sebagai popup ----
+  const BC_LV = [["info", "Pengumuman"], ["update", "Update"], ["promo", "Promo"], ["warning", "Penting"]];
+  const BC_DAYS = [["1", "1 hari"], ["7", "7 hari"], ["14", "14 hari"], ["30", "30 hari"], ["0", "Tanpa batas"]];
+  const bcLink = (v) => !v || (/^[a-z0-9_./#?=&-]{1,120}$/i.test(v) && !/^\/\//.test(v) && !/^\./.test(v));
+  async function loadBc() {
+    S.bcErr = ""; try { S.bc = await KV.rpc("admin_broadcast_list"); } catch (e) { S.bcErr = /could not find the function|does not exist|schema cache/i.test(e.message || "") ? "Fitur Broadcast belum aktif. Jalankan docs/supabase_v1.9.sql di Supabase SQL Editor." : e.message; S.bc = S.bc || []; }
+    if (S.tab === "broadcast") render();
+  }
+  function viewBroadcast(el) {
+    const D = S.bcDraft, list = S.bc;
+    el.innerHTML = `<div class="sec-h"><h2>Broadcast</h2><span class="cap">${list ? list.length : "-"} terkirim</span></div>` +
+      `<form class="card adm-bc" id="bcf" autocomplete="off"><div class="field"><label for="bl">Jenis</label><select id="bl">${opt(BC_LV, D.level)}</select></div>` +
+      fld("Judul", `<input id="bt" maxlength="120" required placeholder="Contoh: Maintenance malam ini" value="${esc(D.title)}">`, "bt") +
+      fld("Isi pesan (opsional)", `<textarea id="bb" maxlength="500" placeholder="Tulis detail singkat. Maks 500 karakter.">${esc(D.body)}</textarea>`, "bb") +
+      fld("Tautan tujuan (opsional, relatif)", `<input id="bk" maxlength="120" placeholder="Contoh: pricing atau about#changelog" value="${esc(D.link)}">`, "bk") +
+      `<div class="row2"><div class="field"><label for="bd">Berlaku</label><select id="bd">${opt(BC_DAYS, D.days)}</select></div></div>` +
+      sw("bp", D.popup, "Tampilkan juga sebagai popup (sekali per pengguna)") +
+      `<div class="adm-bcprev" id="bv"></div><div class="row"><button class="btn lime" id="bs" type="submit">Kirim ke semua pengguna</button></div></form>` +
+      `<h3 style="margin:1.2rem 0 .3rem">Riwayat</h3>` +
+      (S.bcErr ? `<div class="card empty">${esc(S.bcErr)}</div>` : !list ? KV.skel("row", 3) : list.length ? list.map((x) => `<div class="adm-bcrow"><b>${esc(x.title)}</b><small>${esc((BC_LV.find((l) => l[0] === x.level) || [])[1] || x.level)} · ${fmtT(x.created_at)} · dibaca ${x.reads}x${x.expires_at ? " · sampai " + fmtD(x.expires_at) : ""}${x.popup ? " · popup" : ""}${x.link ? " · " + esc(x.link) : ""}</small>${x.body ? `<p style="margin:.3rem 0 0">${esc(x.body)}</p>` : ""}<div class="row" style="margin-top:.4rem"><button class="btn pink sm" data-del="${x.id}" type="button">Hapus</button></div></div>`).join("") : `<div class="card empty">Belum ada broadcast.</div>`);
+    const f = (id) => $("#" + id), pv = () => {
+      D.level = f("bl").value; D.title = f("bt").value; D.body = f("bb").value; D.link = f("bk").value.trim(); D.days = f("bd").value; D.popup = f("bp").checked;
+      const l = BC_LV.find((x) => x[0] === D.level)[1];
+      f("bv").innerHTML = `<small class="muted">Pratinjau di Notifikasi</small><div class="nt-i" style="--c:var(--blue);margin-top:.4rem;cursor:default"><span class="nt-ic"><span class="ico i-bell"></span></span><span><b>${esc(D.title || "Judul broadcast")}</b>${D.body ? `<small>${esc(D.body)}</small>` : ""}<em>${esc(l)} · Baru saja</em></span></div>` + (bcLink(D.link) ? "" : `<small style="color:#e5234b">Tautan harus relatif, mis. pricing atau about#changelog.</small>`);
+    };
+    ["bl", "bt", "bb", "bk", "bd", "bp"].forEach((id) => (f(id).oninput = f(id).onchange = pv)); pv();
+    f("bcf").onsubmit = async (e) => {
+      e.preventDefault(); pv();
+      if (!D.title.trim()) return KV.toast("Judul wajib diisi."); if (!bcLink(D.link)) return KV.toast("Tautan harus relatif (tanpa http).");
+      const b = f("bs"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yakin kirim ke SEMUA pengguna? Ketuk lagi"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Kirim ke semua pengguna"; } }, 4000); return; }
+      b.disabled = true;
+      try {
+        await KV.rpc("admin_broadcast", { p_title: D.title.trim(), p_body: D.body.trim(), p_level: D.level, p_link: D.link || null, p_popup: D.popup, p_days: parseInt(D.days, 10) || 0 });
+        KV.audit("broadcast.send", D.title.trim().slice(0, 100)); KV.toast("Broadcast terkirim."); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
+        S.bcDraft = { level: "info", title: "", body: "", link: "", popup: false, days: "14" }; S.bc = null; render(); loadBc();
+      } catch (x) { KV.toast(KV.err(x)); b.disabled = false; }
+    };
+    el.querySelectorAll("[data-del]").forEach((d) => (d.onclick = async () => {
+      if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = "Yakin hapus?"; return; }
+      d.disabled = true; try { await KV.rpc("admin_broadcast_delete", { p_id: Number(d.dataset.del) }); KV.audit("broadcast.delete", d.dataset.del); KV.toast("Broadcast dihapus."); S.bc = null; render(); loadBc(); } catch (x) { KV.toast(KV.err(x)); d.disabled = false; }
+    }));
+  }
+
   // ---- Log aktivitas ----
   async function loadLogs() {
     const r = await sb.from("audit_log").select("*").order("created_at", { ascending: false }).limit(500);
@@ -535,5 +580,5 @@
   try { const r = JSON.parse(sessionStorage.getItem("kv-adm") || "null"); if (r && GROUPS.some((g) => g.k === r[0])) { S.g = r[0]; S.tab = r[1]; S.sub = r[2] || "items"; if (S.g === "game") S.gt = S.tab; } } catch (e) {}
   $("#app").hidden = false;
   load();
-  if (S.g === "overview") loadOv(); else if (S.g === "users") loadUsers(); else if (S.g === "log") loadLogs();
+  if (S.g === "overview") loadOv(); else if (S.g === "users") loadUsers(); else if (S.g === "log") loadLogs(); else if (S.g === "broadcast") loadBc();
 })();

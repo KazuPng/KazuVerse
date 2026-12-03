@@ -55,7 +55,7 @@
     btn.setAttribute("aria-label", user ? `Draw: ${label()} tersisa` + (st && st.can_claim ? ", hadiah harian siap diklaim" : "") : "Draw dan login harian");
     if (panel.hidden) return;
     if (!user) { panel.innerHTML = `<div class="tk-box"><h3>Draw &amp; Login Harian</h3><p class="muted">Masuk untuk mendapat 2 draw gratis per hari dan hadiah login 7 hari.</p><a class="btn lime" href="login">Masuk / Daftar</a></div>`; return; }
-    if (!st) { panel.innerHTML = `<div class="tk-box"><p class="muted">Memuat...</p></div>`; return; }
+    if (!st) { panel.innerHTML = `<div class="tk-box">${KV.skel("line", 3)}</div>`; return; }
     if (st._err) { panel.innerHTML = `<div class="tk-box"><p>${esc(st._err)}</p></div>`; return; }
     const pips = Array.from({ length: 2 }, (_, i) => `<i class="${i < st.free_draws ? "on" : ""}"></i>`).join("") + Array.from({ length: Math.min(st.bonus_draws, 8) }, () => '<i class="bn"></i>').join("");
     panel.innerHTML =
@@ -79,7 +79,7 @@
     const b = $("#tk-claim", panel); b.disabled = true;
     const { data, error } = await sb.rpc("claim_daily_login");
     if (error) { KV.toast(KV.err(error)); return KVDraw.refresh(); }
-    KV.track("login.claim"); KV.toast(`Hari ${data.day}: +${data.reward} draw`); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
+    KV.track("login.claim"); KV.toast(`Hari ${data.day}: +${data.reward} draw`); try { window.KVNotif && KVNotif.push({ ic: "token", c: "var(--lime)", t: `Hadiah login hari ${data.day} diklaim`, b: `+${data.reward} draw ditambahkan ke akunmu.`, h: "games" }); } catch (e) {} window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0);
     btn.classList.add("pop"); setTimeout(() => btn.classList.remove("pop"), 700);
     await KVDraw.refresh();
   }
