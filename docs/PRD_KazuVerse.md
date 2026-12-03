@@ -445,3 +445,10 @@ KazuVerse/
 - Admin: filter tier, urutan, cari; Cabut tier (balik ke Member + notifikasi); Perpanjang cepat; ekspor CSV pengguna dan log; Ringkasan auto-refresh 30 dtk + kartu online live; Log berfilter kategori dan rentang waktu.
 - Online: Supabase Presence (live tanpa jeda), cadangan polling. Panel ringkas di HP.
 - Popup langganan didesain ulang; Changelog v1.7 diperbaiki (kunci `Perbaikan`); kapsul tier Legend dibersihkan; skeleton loading.
+
+## Update v1.9: Teman, Notifikasi Pro, Loading Global
+- Online User: tombol melayang kanan bawah, tab Semua dan Teman Anda. Add Friend wajib login; permintaan, terima, tolak, batal, hapus. Status online teman hanya bila tidak disembunyikan.
+- Notifikasi: hasil Draw (satu notifikasi per sesi), klaim login, teman, broadcast admin; tab Belum dibaca.
+- Admin > Broadcast: jenis, judul, isi, tautan relatif, masa berlaku, popup; riwayat dan hapus.
+- Loader global: bar progres fetch, shimmer gambar, KV.skel.
+- SQL: `docs/supabase_v1.9.sql`.
