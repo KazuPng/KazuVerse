@@ -1,6 +1,6 @@
 # PRD KazuVerse
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 4 Desember 2026 · Versi situs saat ini: v1.9.3
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 4 Desember 2026 · Versi situs saat ini: v1.9.4
 
 ## 1. Ringkasan
 
@@ -474,3 +474,12 @@ KazuVerse/
 - Form upload kini form lengkap per karya (judul, deskripsi, teks alternatif, album, tag, status, unggulan) dengan pratinjau dan progres. Dialog tambah/edit/hapus didesain ulang. Ikon hapus baru `assets/icons/trash.png` (kelas `.i-trash`, warna lewat CSS).
 - Perbaikan: tumpang tindih UI Mode Admin lama, pita putih lightbox, tombol form edit terpotong.
 - SQL: `docs/supabase_v1.9.3.sql` (kolom `gallery_items.like_count`, tabel `gallery_likes` dengan RLS baca-milik-sendiri, fungsi `gal_toggle_like`). Jalankan setelah v1.9.2.
+
+## Update v1.9.4: Panel Anti-Tabrak, Legend Hologram, Tombol Suka Kristal
+- `js/layout.js`: listener klik (fase capture) pada tombol panel (#tb-menu, #tk-btn, #nt-btn, #on-btn). Setelah panel baru terbuka, panel lain yang persegi-nya beririsan (getBoundingClientRect) ditutup; yang tidak beririsan dibiarkan.
+- Kartu menu: label Segera/Main menjadi BUKA (`index.html`, `games.html`, `tools.html`).
+- Lightbox Gallery: latar blur (`backdrop-filter`), tanpa gradien hitam-ungu.
+- Tier Legend (`.tier.t-legend`, `.pr-card.top`): hologram dengan tekstur potongan berlian (dua repeating-linear-gradient), foil pelangi beranimasi, kilau bergerak (`::before`), kilap kristal berkedip (`::after`); animasi dimatikan pada mode gerak berkurang.
+- Ikon baru `assets/icons/close.png` (`.i-close`, `.xx`) dan `like.png` (`.i-like`). Tombol suka `.gl-like`: kristal berfacet + foil berputar pada ikon dan angka.
+- Perbaikan `KV.updateProfile`: UPDATE langsung (upsert hanya bila baris belum ada) sehingga toggle privasi online/binder tersimpan.
+- Tanpa SQL baru.
