@@ -13,7 +13,20 @@ KV.getProfile = async () => {
 KV.signUp = (email, password) => sb.auth.signUp({ email, password });
 KV.signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
 KV.signInGoogle = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/", queryParams: { prompt: "select_account" } } });
-KV.signOut = async () => { await sb.auth.signOut(); location.href = "login"; };
+// v1.9.2: scope "local" = keluar hanya di perangkat ini. Default Supabase ("global") mencabut sesi di SEMUA perangkat,
+// itu penyebab login HP ikut terlempar saat akun diganti/keluar di web lain.
+KV.signOut = async () => { try { await sb.auth.signOut({ scope: "local" }); } catch (e) {} location.href = "login"; };
+// v1.9.2: tab lain di browser yang sama berganti akun/keluar -> halaman ini ikut dimuat ulang, tidak lagi menampilkan akun lama.
+(() => {
+  if (!window.sb || KV.__authWatch) return; KV.__authWatch = 1;
+  let uid; // undefined = belum diketahui
+  sb.auth.onAuthStateChange((ev, session) => {
+    const id = session && session.user ? session.user.id : null;
+    if (uid === undefined) { uid = id; return; }
+    if (ev === "TOKEN_REFRESHED" || ev === "USER_UPDATED") return;
+    if (id !== uid) { uid = id; if (!/\/login$/.test(location.pathname)) location.reload(); }
+  });
+})();
 KV.resetPassword = (email) =>
   sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/settings" });
 
@@ -53,7 +66,7 @@ KV.esc = (t) => String(t == null ? "" : t).replace(/[&<>"'`]/g, (c) => ({ "&": "
 KV.safeUrl = (u) => {
   if (typeof u !== "string" || u.length > 600) return "";
   let x; try { x = new URL(u); } catch (e) { return ""; }
-  if (x.protocol !== "https:" || x.hostname !== new URL(SUPABASE_URL).hostname || !/^\/storage\/v1\/object\/public\/(avatars|cards)\//.test(x.pathname)) return "";
+  if (x.protocol !== "https:" || x.hostname !== new URL(SUPABASE_URL).hostname || !/^\/storage\/v1\/object\/public\/(avatars|cards|gallery)\//.test(x.pathname)) return "";
   return x.href.replace(/['"()\\<>\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
 };
 // RPC dengan pesan galat ramah. Mengembalikan data, atau melempar Error berpesan Indonesia.

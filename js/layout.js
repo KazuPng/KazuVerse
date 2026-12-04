@@ -1,33 +1,66 @@
-// v1.9.1: loader global bergaya skeleton (blok abu-abu berkilau seperti situs profesional): kerangka halaman saat dibuka, gambar, dan KV.skel(jenis, jumlah) untuk daftar. Bar pelangi di atas dihapus. Hormati pengaturan gerak berkurang (html[data-motion="reduced"]).
+// v1.9.2: skeleton memakai LAYOUT ASLI halaman yang dibuka (bukan kerangka tiruan). Saat memuat, setiap teks di isi halaman dibungkus <span class="skw"> yang digambar sebagai batang abu-abu berkilau, gambar/ikon/tombol/input jadi kapsul abu-abu lewat CSS (html.kv-ld). Karena DOM, ukuran, dan grid-nya asli, hasilnya sama persis di mobile dan desktop. Selesai saat akun termuat dan jaringan tenang (maks 8 detik), lalu bungkusan dilepas. Sidebar, topbar, footer tidak diubah.
 (function () {
   if (window.__kvLoader) return; window.__kvLoader = 1;
   window.KV = window.KV || {};
+  const R = document.documentElement; R.classList.add("kv-ld");
   // KV.inside(e, selector): klik terjadi di dalam elemen yang cocok? Memakai composedPath() (dihitung saat klik) sehingga tetap benar
   // walau elemen yang diklik sudah dibuang dari DOM oleh render ulang panel (penyebab panel menutup sendiri saat ganti tab).
   KV.inside = (e, sel) => { const path = e.composedPath ? e.composedPath() : []; return path.some((n) => n && n.matches && n.matches(sel)) || (!path.length && !!(e.target && e.target.closest && e.target.closest(sel))); };
   // gambar: shimmer abu-abu sampai termuat
   const arm = (img) => { if (img.complete || img.dataset.sk) return; img.dataset.sk = 1; img.classList.add("sk-img"); const off = () => img.classList.remove("sk-img"); img.addEventListener("load", off, { once: true }); img.addEventListener("error", off, { once: true }); };
   const scan = (r) => (r.querySelectorAll ? r.querySelectorAll("img") : []).forEach(arm);
-  // placeholder daftar: row (avatar + teks), card (kartu), line (teks), feed (avatar + judul + isi)
+  // placeholder daftar yang dimuat belakangan: row (avatar + teks), card (kartu), line (teks), feed (avatar + judul + isi)
   const L = (w) => `<i class="sk sk-l w${w}"></i>`;
   const BLK = { row: '<div class="sk-urow"><i class="sk sk-av"></i><span class="sk-t">' + L(40) + L(80) + '</span><i class="sk sk-pill"></i></div>', card: '<div class="sk-card">' + L(40) + '<i class="sk sk-big"></i>' + L(80) + "</div>", line: L(100), feed: '<div class="sk-card"><div class="sk-hd"><i class="sk sk-av lg"></i><span class="sk-t">' + L(40) + L(60) + "</span></div>" + L(100) + L(80) + "</div>" };
   KV.skel = (kind, c) => '<div class="sk-wrap" aria-busy="true" aria-label="Memuat">' + (BLK[kind || "row"] || BLK.row).repeat(Math.max(1, c || 3)) + "</div>";
-  // skeleton satu halaman penuh (profil kiri, kartu tengah, daftar kanan) saat halaman baru dibuka, sampai akun selesai dimuat
-  const page = () => '<div class="pgsk-in"><aside class="pgsk-side"><div class="sk-card nopad"><i class="sk sk-cover"></i><i class="sk sk-av xl pg-av"></i><div class="sk-ctr">' + L(60) + L(40) + "</div></div></aside>" +
-    '<div class="pgsk-main"><div class="sk-card"><div class="sk-hd"><i class="sk sk-sq"></i><span class="sk-t">' + L(40) + L(60) + '</span><i class="sk sk-ci"></i><i class="sk sk-ci"></i><i class="sk sk-ci"></i></div></div>' +
-    '<div class="sk-card nopad"><i class="sk sk-hero"></i></div>' + BLK.feed + BLK.feed + "</div>" +
-    '<aside class="pgsk-right">' + ["", "", "", ""].map(() => '<div class="sk-hd"><i class="sk sk-sq"></i><span class="sk-t">' + L(40) + L(80) + "</span></div>").join("") + "</aside></div>";
+
+  // hitung permintaan jaringan halaman (permintaan rutin shell tidak dihitung)
+  let pend = 0, last = Date.now();
+  const SHELL = /\/rpc\/(kv_heartbeat|kv_track|kv_online_count|kv_online_list|kv_my_notices|kv_notice_seen|kv_tier_sync|kv_inbox_list|kv_inbox_read|kv_friend_list)|\/rest\/v1\/presence/;
+  const of = window.fetch;
+  if (of) window.fetch = function (u) {
+    const url = typeof u === "string" ? u : (u && u.url) || "";
+    const p = of.apply(this, arguments); if (SHELL.test(url)) return p;
+    pend++; const done = () => { pend = Math.max(0, pend - 1); last = Date.now(); }; p.then(done, done); return p;
+  };
+
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|OPTION|NOSCRIPT|CANVAS|TITLE|SELECT)$/;
+  const OUT = ".tb-wrap,.site-footer,.skw,.sk,svg,select,textarea,[data-nosk]";
+  const wrap = (n) => {
+    if (!n.nodeValue || !n.nodeValue.trim()) return; const p = n.parentElement;
+    if (!p || SKIP.test(p.tagName) || p.closest(OUT)) return;
+    const sp = document.createElement("span"); sp.className = "skw"; n.replaceWith(sp); sp.appendChild(n);
+  };
+  const walk = (root) => {
+    if (root.nodeType === 3) return wrap(root);
+    if (root.nodeType !== 1 || (root.closest && root.closest(OUT))) return;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; let n; while ((n = tw.nextNode())) list.push(n);
+    list.forEach(wrap);
+  };
+  let fin = 0, mo = null;
+  const finish = () => {
+    if (fin) return; fin = 1; mo && mo.disconnect();
+    R.classList.remove("kv-ld"); R.classList.add("kv-ld-end");
+    document.querySelectorAll("main .skw").forEach((s) => s.replaceWith(...s.childNodes));
+    setTimeout(() => R.classList.remove("kv-ld-end"), 450);
+  };
+  KV.loadDone = finish;
   const boot = () => {
     scan(document); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType !== 1) return; x.tagName === "IMG" ? arm(x) : scan(x); }))).observe(document.body, { childList: true, subtree: true });
-    const o = document.createElement("div"); o.className = "pgsk"; o.setAttribute("aria-hidden", "true"); o.innerHTML = page(); document.body.appendChild(o);
-    let gone = 0; const off = () => { if (gone) return; gone = 1; o.classList.add("out"); setTimeout(() => o.remove(), 320); };
-    document.addEventListener("kv-auth", () => requestAnimationFrame(off), { once: true }); setTimeout(off, 2600);
+    const main = document.querySelector("main"); if (!main) return finish();
+    walk(main);
+    mo = new MutationObserver((ms) => { if (fin) return; ms.forEach((m) => m.addedNodes.forEach((x) => walk(x))); });
+    mo.observe(main, { childList: true, subtree: true });
+    let authed = !window.sb; const t0 = Date.now();
+    document.addEventListener("kv-auth", () => { authed = true; last = Date.now(); }, { once: true });
+    const tick = () => { if (fin) return; const now = Date.now(); if ((authed && pend === 0 && now - last > 350) || now - t0 > 8000) return finish(); setTimeout(tick, 100); };
+    tick();
   };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
 })();
 // v1.9: tombol Online User melayang kanan bawah, loader global. v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.9.1", EMAIL = "kazuverse.support@gmail.com";
+  const VERSION = "v1.9.2", EMAIL = "kazuverse.support@gmail.com";
   ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -71,7 +104,7 @@
     "settings.html": [["Profil", "settings#profil"], ["Tampilan", "settings#tampilan"], ["Akun", "settings#akun"]],
   };
   window.KV_NAV = nav; window.KV_SUB = SUB;
-  const subOpen = () => { try { return new Set(JSON.parse(ls.getItem("kv-sub") || "[]")); } catch (e) { return new Set(); } };
+  try { ls.removeItem("kv-sub"); } catch (e) {} // v1.9.2: dropdown tidak lagi diingat; bawaan = hanya grup halaman aktif yang terbuka
   const subHtml = (links) => links.map(([l, h, x]) => `<a href="${h}"${x ? ' target="_blank" rel="noopener"' : ""} data-h="${x ? "" : h}">${l}${x ? ico("arrow", "ext") : ""}</a>`).join("");
   const $ = (s, r = document) => r.querySelector(s);
   let me = { user: null, profile: null };
@@ -93,7 +126,7 @@
         nav.map(([h, i, l]) => {
           const link = `<a class="nav-link${navPage === h ? " active" : ""}" href="${cu(h)}" title="${l}">${ico(i)}<span>${l}</span></a>`;
           if (!SUB[h]) return link;
-          const open = navPage === h || subOpen().has(h);
+          const open = navPage === h;
           return `<div class="nav-grp${open ? " open" : ""}" data-g="${h}"><div class="nav-row">${link}<button type="button" class="nav-car" aria-expanded="${open}" aria-label="Submenu ${l}">${ico("arrow", "r90")}</button></div><div class="nav-sub"><div>${subHtml(SUB[h])}</div></div></div>`;
         }).join("") +
         `<a class="nav-link hidden" id="nav-admin" href="admin" title="Admin">${ico("admin")}<span>Admin</span></a><a class="nav-link nav-don" href="portal#donate" title="Donate us">${ico("heart")}<span>Donate us</span></a></nav>`;
@@ -193,11 +226,21 @@
       });
     };
     mark(); addEventListener("hashchange", mark);
+    // v1.9.2: dropdown yang dibuka manual otomatis menutup mulus (kembali ke bawaan: hanya grup halaman aktif) saat:
+    // menu dipilih, klik di luar sidebar, dropdown lain dibuka, Esc, atau kursor meninggalkan sidebar sebentar.
+    const shut = (g) => { g.classList.remove("open"); const c = g.querySelector(".nav-car"); c && c.setAttribute("aria-expanded", "false"); };
+    const settle = (keep) => sb.querySelectorAll(".nav-grp.open").forEach((g) => { if (g.dataset.g !== navPage && g !== keep) shut(g); });
+    let idle = 0;
     sb.addEventListener("click", (e) => {
-      const c = e.target.closest(".nav-car"); if (!c) return;
-      const g = c.closest(".nav-grp"), open = g.classList.toggle("open"), s = subOpen();
-      c.setAttribute("aria-expanded", open); open ? s.add(g.dataset.g) : s.delete(g.dataset.g); set("kv-sub", JSON.stringify([...s]));
+      const c = e.target.closest(".nav-car");
+      if (!c) { if (e.target.closest("a")) settle(); return; }
+      const g = c.closest(".nav-grp"), open = g.classList.toggle("open");
+      c.setAttribute("aria-expanded", open); if (open) settle(g);
     });
+    document.addEventListener("click", (e) => { if (!KV.inside(e, ".sidebar")) settle(); });
+    document.addEventListener("keydown", (e) => e.key === "Escape" && settle());
+    sb.addEventListener("mouseleave", () => { clearTimeout(idle); idle = setTimeout(() => settle(), 1200); });
+    sb.addEventListener("mouseenter", () => clearTimeout(idle));
     let fly = null, ft = 0;
     const hide = () => { clearTimeout(ft); ft = setTimeout(() => { fly && fly.remove(); fly = null; }, 140); };
     const keep = () => clearTimeout(ft);
