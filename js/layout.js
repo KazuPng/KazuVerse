@@ -60,7 +60,7 @@
 })();
 // v1.9: tombol Online User melayang kanan bawah, loader global. v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.9.2", EMAIL = "kazuverse.support@gmail.com";
+  const VERSION = "v1.9.3", EMAIL = "kazuverse.support@gmail.com";
   ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],

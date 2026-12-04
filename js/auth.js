@@ -299,19 +299,25 @@ KV.removeCardImage = async (url) => {
 };
 
 // v1.9.1: waktu langganan (tanggal + jam, zona waktu perangkat). fdt(v, true) = ringkas.
+// v1.9.3: langganan Permanen = tier_until diisi tanggal sentinel (tahun 2999). Admin tetap bisa menghentikan lewat Cabut tier.
+KV.PERM_ISO = "2999-12-31T23:59:00.000Z";
+KV.isPerm = (v) => { if (!v) return false; const d = new Date(v); return !isNaN(d) && d.getUTCFullYear() >= 2999; };
 KV.fdt = (v, short) => {
+  if (KV.isPerm(v)) return "Permanen";
   const d = new Date(v); if (isNaN(d)) return "-";
   let tz = ""; try { tz = new Intl.DateTimeFormat("id-ID", { timeZoneName: "short" }).formatToParts(d).find((x) => x.type === "timeZoneName").value; } catch (e) {}
   const p2 = (x) => String(x).padStart(2, "0"), dt = d.toLocaleDateString("id-ID", { day: "numeric", month: short ? "short" : "long", year: "numeric" }), hm = p2(d.getHours()) + ":" + p2(d.getMinutes());
   return short ? dt + " " + hm : dt + " pukul " + hm + (tz ? " " + tz : "");
 };
 KV.leftText = (iso) => {
+  if (KV.isPerm(iso)) return "Permanen · tanpa batas waktu";
   const ms = new Date(iso) - Date.now(); if (isNaN(ms) || ms <= 0) return "Berakhir";
   const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4);
   return "Berakhir " + KV.fdt(iso) + " · sisa " + (d ? d + " hari " + h + " jam" : h ? h + " jam " + m + " mnt" : Math.max(1, m) + " mnt");
 };
 KV.tierLeft = (p) => {
   if (!p || p.role === "admin" || !p.tier_until || KV.tierOf(p) === "member") return "";
+  if (KV.isPerm(p.tier_until)) return `<small class="muted tier-left">Permanen · tanpa batas waktu</small>`;
   const ms = new Date(p.tier_until) - Date.now(); if (!(ms > 0)) return "";
   return `<small class="muted tier-left${ms < 3 * 864e5 ? " warn" : ""}" data-until="${KV.esc(new Date(p.tier_until).toISOString())}">${KV.esc(KV.leftText(p.tier_until))}</small>`;
 };

@@ -1,4 +1,4 @@
-// Admin Dashboard v1.9.1 (jam berakhir langganan otomatis/manual) v1.9 (Broadcast ke Notifikasi) v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
+// Admin Dashboard v1.9.3 (grup Gallery: upload, edit, hapus, statistik; langganan Permanen) v1.9.1 (jam berakhir langganan otomatis/manual) v1.9 (Broadcast ke Notifikasi) v1.8 (filter/urut/ekspor CSV pengguna, cabut tier, perpanjang cepat, ringkasan auto-refresh + online live, log berfilter, skeleton) v1.7 (ringkasan pemakaian, pengguna & tier berjangka, grup menu, log) — v1.3 (submenu Kode Diskon) / v1.2 (diskon barang Store) / v1.1 (tab Store: barang jualan) — v0.8 (grup kapsul per set, desain bungkus pack): kartu, set, pack (+ auto crop & baca gambar, mekanik campuran). Keamanan asli = RLS di database (is_admin()).
 (async function () {
   const admin = await KV.requireAdmin();
   if (!admin) return;
@@ -52,6 +52,7 @@
     const el = $("#panel");
     if (S.tab === "overview") return viewOverview(el);
     if (S.tab === "users") return viewUsers(el);
+    if (S.tab === "gallery") return window.KVGalAdmin ? window.KVGalAdmin.render(el) : (el.innerHTML = `<div class="card empty">Modul Gallery gagal dimuat. Muat ulang halaman.</div>`);
     if (S.tab === "broadcast") return viewBroadcast(el);
     if (S.tab === "log") return viewLog(el);
     if (S.tab === "cards") {
@@ -328,6 +329,7 @@
     { k: "overview", l: "Ringkasan", s: "Statistik pemakaian", ic: "home", c: "var(--lime)" },
     { k: "users", l: "Pengguna & Tier", s: "Akun, tier, token", ic: "rank", c: "var(--accent)" },
     { k: "game", l: "Game Kartu", s: "Kartu · Set · Pack", ic: "cards", c: "var(--pink)", tabs: [["cards", "Kartu", "cards"], ["sets", "Set", "book"], ["packs", "Pack", "games"]] },
+    { k: "gallery", l: "Gallery", s: "Karya · Upload · Suka", ic: "gallery", c: "var(--mint)" },
     { k: "store", l: "Store", s: "Barang · Kode Diskon", ic: "cart", c: "var(--blue)", tabs: [["items", "Barang", "cart"], ["codes", "Kode Diskon", "dollar"]] },
     { k: "broadcast", l: "Broadcast", s: "Kirim ke Notifikasi semua", ic: "bell", c: "var(--blue)" },
     { k: "log", l: "Log Aktivitas", s: "Jejak tindakan admin", ic: "clock", c: "var(--violet)" },
@@ -430,7 +432,7 @@
       `<div class="adm-chips" id="uf" role="tablist" aria-label="Filter tier">${TIER_F.map(([k, l]) => `<button type="button" data-f="${k}" class="${u.tier === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
       (u.err ? `<div class="card empty">${esc(u.err)}</div>` : !d ? skUsers(6) : shown.length ? shown.map((r) => {
         const au = KV.safeUrl(r.avatar_url);
-        return `<button class="adm-urow" data-uid="${esc(r.id)}"><span class="avatar" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span><span class="ut"><b>${esc(r.nickname || r.email.split("@")[0])}</b><small>${esc(r.email)}</small></span><span class="ur">${KV.tierTag({ tier: r.tier })}<small>${r.role === "admin" ? "admin" : r.tier !== "member" && r.tier_until ? "sampai " + KV.fdt(r.tier_until, 1) : ago(r.last_seen)} · ${r.usage_30d} aksi</small></span></button>`;
+        return `<button class="adm-urow" data-uid="${esc(r.id)}"><span class="avatar" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span><span class="ut"><b>${esc(r.nickname || r.email.split("@")[0])}</b><small>${esc(r.email)}</small></span><span class="ur">${KV.tierTag({ tier: r.tier })}<small>${r.role === "admin" ? "admin" : r.tier !== "member" && r.tier_until ? (KV.isPerm(r.tier_until) ? "permanen" : "sampai " + KV.fdt(r.tier_until, 1)) : ago(r.last_seen)} · ${r.usage_30d} aksi</small></span></button>`;
       }).join("") + `<div class="bk-nav" style="margin-top:.9rem"><button class="ibtn" data-prev aria-label="Sebelumnya"${u.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button><span class="cap">Halaman ${u.page + 1} / ${pages}</span><button class="ibtn" data-next aria-label="Berikutnya"${u.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button></div>` : `<div class="card empty">Tidak ada pengguna.</div>`);
     const q = $("#uq"); let t = 0;
     q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.us.q = q.value.trim(); S.us.page = 0; loadUsers().then(() => { const n = $("#uq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 350); };
@@ -445,13 +447,14 @@
   // kalender realtime: tambah bulan dengan penjepit akhir bulan; jam berakhir = jam aktivasi (otomatis) atau jam yang diatur manual (waktu perangkat)
   const addMonths = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); x.setHours(d.getHours(), d.getMinutes(), 0, 0); return x; };
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes(), 0, 0);
-  const DUR = [["d7", "7 hari", (n) => addDays(n, 7)], ["m1", "1 bulan", (n) => addMonths(n, 1)], ["m3", "3 bulan", (n) => addMonths(n, 3)], ["m6", "6 bulan", (n) => addMonths(n, 6)], ["y1", "1 tahun", (n) => addMonths(n, 12)], ["cu", "Pilih tanggal", null]];
+  const DUR = [["d7", "7 hari", (n) => addDays(n, 7)], ["m1", "1 bulan", (n) => addMonths(n, 1)], ["m3", "3 bulan", (n) => addMonths(n, 3)], ["m6", "6 bulan", (n) => addMonths(n, 6)], ["y1", "1 tahun", (n) => addMonths(n, 12)], ["pm", "Permanen", null], ["cu", "Pilih tanggal", null]];
   async function tierForm(u) {
     if (!u) return;
-    let dur = "m1", detail = null, cm = "auto";
+    let dur = KV.isPerm(u.tier_until) && u.tier !== "member" ? "pm" : "m1", detail = null, cm = "auto";
     const isAdm = u.role === "admin", pad = (x) => String(x).padStart(2, "0"), ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const endOf = () => {
       const now = new Date(); let e;
+      if (dur === "pm") return new Date(KV.PERM_ISO);
       if (dur === "cu") { const v = $("#tu").value; if (!v) return null; const [y, m, dd] = v.split("-").map(Number); e = new Date(y, m - 1, dd, now.getHours(), now.getMinutes(), 0, 0); }
       else e = DUR.find((x) => x[0] === dur)[2](now);
       const tm = cm === "manual" ? $("#tm").value : "";
@@ -461,7 +464,7 @@
     };
     open("Atur akun: " + (u.nickname || u.email),
       `<div class="row" style="margin-bottom:.8rem">${KV.tierTag({ tier: u.tier }, "lg")}<small class="muted">${esc(u.email)}</small></div>` +
-      `<div class="adm-info"><div><small>Terakhir aktif</small><b>${esc(ago(u.last_seen))}</b></div><div><small>Aksi 30 hari</small><b>${u.usage_30d || 0}x</b></div><div><small>Masa tier</small><b>${isAdm ? "Selamanya" : u.tier === "member" ? "-" : u.tier_until ? "s/d " + KV.fdt(u.tier_until, 1) : "Tanpa batas"}</b></div><div><small>Peran</small><b>${isAdm ? "Admin" : "Pengguna"}</b></div></div>` +
+      `<div class="adm-info"><div><small>Terakhir aktif</small><b>${esc(ago(u.last_seen))}</b></div><div><small>Aksi 30 hari</small><b>${u.usage_30d || 0}x</b></div><div><small>Masa tier</small><b>${isAdm ? "Selamanya" : u.tier === "member" ? "-" : u.tier_until ? (KV.isPerm(u.tier_until) ? "Permanen" : "s/d " + KV.fdt(u.tier_until, 1)) : "Tanpa batas"}</b></div><div><small>Peran</small><b>${isAdm ? "Admin" : "Pengguna"}</b></div></div>` +
       (isAdm ? `<div class="card empty" style="margin-bottom:.8rem">Akun admin selalu Legend. Tier tidak bisa diubah.</div>` :
       fld("Tier", `<select id="tt"><option value="member">Member (Free, cabut langganan)</option><option value="premium">Premium</option><option value="legend">Legend</option></select>`, "tt") +
       `<div id="tw"><div class="field"><label>Masa berlangganan (mulai hari ini)</label><div class="adm-dur" id="td">${DUR.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === dur ? "on" : ""}">${l}</button>`).join("")}</div></div>` +
@@ -476,18 +479,18 @@
             const tt = $("#tt"), pv = $("#tp"); tt.value = u.tier === "legend" ? "legend" : u.tier === "premium" ? "premium" : "premium";
             const upd = () => {
               $("#tw").hidden = tt.value === "member";
-              $("#td").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === dur)); $("#tu").disabled = dur !== "cu";
+              $("#td").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === dur)); $("#tu").disabled = dur !== "cu"; $("#tu").closest(".field").hidden = dur === "pm"; $("#tc").closest(".field").hidden = dur === "pm";
               $("#tc").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === cm)); $("#tm").disabled = cm !== "manual";
               const e = tt.value === "member" ? null : endOf(), now = new Date();
               const dl = e ? Math.floor((e - now) / 864e5) : 0, hl = e ? Math.floor(((e - now) % 864e5) / 36e5) : 0;
-              pv.innerHTML = tt.value === "member" ? "Tier kembali ke Member sekarang." : e ? `Mulai: ${KV.fdt(now)}<br>Berakhir: ${KV.fdt(e)} (${dl} hari ${hl} jam)${e <= now ? '<br><b style="color:#e5234b">Waktu berakhir sudah lewat.</b>' : ""}<small>Pengguna diberi pengingat 3 hari, 1 hari, dan 1 jam sebelum habis. Setelah itu tier otomatis kembali ke Member dan pengguna diberi tawaran berlangganan.</small>` : cm === "manual" && dur !== "cu" || cm === "manual" ? "Isi jam berakhir (dan tanggal bila memilih tanggal sendiri)." : "Pilih tanggal berakhir.";
+              pv.innerHTML = tt.value === "member" ? "Tier kembali ke Member sekarang." : dur === "pm" ? `Mulai: ${KV.fdt(now)}<br>Berakhir: <b>Permanen</b> (tanpa batas waktu)<small>Langganan tidak habis sendiri. Admin bisa menghentikannya kapan saja lewat tombol Cabut tier. Pengguna menerima notifikasi langganan aktif permanen.</small>` : e ? `Mulai: ${KV.fdt(now)}<br>Berakhir: ${KV.fdt(e)} (${dl} hari ${hl} jam)${e <= now ? '<br><b style="color:#e5234b">Waktu berakhir sudah lewat.</b>' : ""}<small>Pengguna diberi pengingat 3 hari, 1 hari, dan 1 jam sebelum habis. Setelah itu tier otomatis kembali ke Member dan pengguna diberi tawaran berlangganan.</small>` : cm === "manual" && dur !== "cu" || cm === "manual" ? "Isi jam berakhir (dan tanggal bila memilih tanggal sendiri)." : "Pilih tanggal berakhir.";
             };
             $("#tc").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; cm = b.dataset.m; if (cm === "manual" && !$("#tm").value) { const n = new Date(); $("#tm").value = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0"); } upd(); }; $("#tm").oninput = upd;
             tt.onchange = upd; $("#td").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; dur = b.dataset.k; upd(); }; $("#tu").oninput = upd; upd();
           }
           const ta = $("#ta"), done = async (msg) => { KV.toast(msg); window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0); dlg.close(); S.ov = null; await loadUsers(); };
           const grant = (t, e, note) => KV.rpc("admin_grant_tier", { p_user: u.id, p_tier: t, p_until: e ? e.toISOString() : null, p_note: note || null });
-          ta.innerHTML = `<button type="button" class="btn sm" id="tcp">Salin email</button>` + (!isAdm && u.tier !== "member" ? `<span class="cap" style="width:100%;margin:0">Perpanjang dari tanggal berakhir</span><button type="button" class="btn lime sm" data-ext="7d">+7 hari</button><button type="button" class="btn lime sm" data-ext="1m">+1 bulan</button><button type="button" class="btn lime sm" data-ext="3m">+3 bulan</button><button type="button" class="btn pink sm" id="trv" style="width:100%">Cabut tier (kembali ke Member)</button>` : "");
+          ta.innerHTML = `<button type="button" class="btn sm" id="tcp">Salin email</button>` + (!isAdm && u.tier !== "member" ? `<span class="cap" style="width:100%;margin:0">${KV.isPerm(u.tier_until) ? "Langganan permanen: tidak perlu diperpanjang" : "Perpanjang dari tanggal berakhir"}</span>${KV.isPerm(u.tier_until) ? "" : `<button type="button" class="btn lime sm" data-ext="7d">+7 hari</button><button type="button" class="btn lime sm" data-ext="1m">+1 bulan</button><button type="button" class="btn lime sm" data-ext="3m">+3 bulan</button>`}<button type="button" class="btn pink sm" id="trv" style="width:100%">Cabut tier (kembali ke Member)</button>` : "");
           $("#tcp").onclick = async () => { try { await navigator.clipboard.writeText(u.email); KV.toast("Email disalin."); } catch (e) { KV.toast("Gagal menyalin."); } };
           ta.querySelectorAll("[data-ext]").forEach((b) => (b.onclick = async () => {
             const k = b.dataset.ext, cur = u.tier_until && new Date(u.tier_until) > new Date() ? new Date(u.tier_until) : new Date(), e = k === "7d" ? addDays(cur, 7) : addMonths(cur, k === "1m" ? 1 : 3);
@@ -517,7 +520,7 @@
           const t = $("#tt").value, e = t === "member" ? null : endOf();
           if (t !== "member" && (!e || e <= new Date())) throw new Error("Pilih tanggal dan jam berakhir di masa depan.");
           await KV.rpc("admin_grant_tier", { p_user: u.id, p_tier: t, p_until: e ? e.toISOString() : null, p_note: t === "member" ? null : $("#tn").value.trim() || null });
-          KV.audit("tier." + t, u.email + (e ? " s/d " + ymd(e) + " " + String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0") : "")); KV.toast(t === "member" ? "Tier dicabut: " + u.email : KV.TIERS[t] + " aktif sampai " + KV.fdt(e));
+          KV.audit("tier." + t, u.email + (e && KV.isPerm(e) ? " permanen" : e ? " s/d " + ymd(e) + " " + String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0") : "")); KV.toast(t === "member" ? "Tier dicabut: " + u.email : KV.isPerm(e) ? KV.TIERS[t] + " aktif permanen." : KV.TIERS[t] + " aktif sampai " + KV.fdt(e));
           window.KVSfx && KVSfx.play("newcard", 1, 0.9, 0); await loadUsers(); S.ov = null;
         },
       });
