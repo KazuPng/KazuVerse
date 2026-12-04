@@ -28,3 +28,6 @@ v1.9: jalankan `docs/supabase_v1.9.sql` (tabel `kv_friends`, `kv_inbox`, `kv_inb
 v1.9.1: tanpa SQL baru. Skeleton loading gaya netral (js/layout.js `KV.skel`, kerangka halaman `.pgsk`), `KV.inside(e, selector)` (composedPath) untuk klik-di-luar-panel, jam berakhir langganan otomatis/manual di Admin, `KV.fdt`/`KV.tierLeft` untuk tampilan waktu.
 
 v1.9.2: jalankan `docs/supabase_v1.9.2.sql` (tabel `gallery_items`, bucket publik `gallery`, fungsi `kv_gal_admin`). Skeleton loading kini memakai layout asli halaman (`js/layout.js`, `html.kv-ld`). Dropdown sidebar kembali otomatis ke bawaan. Bug login: `signOut` kini `scope: "local"` (sebelumnya global, mencabut sesi semua perangkat) + tab lain ikut sinkron. Gallery: mode Admin (CRUD, upload banyak, metadata otomatis, aksi massal), gambar digambar lewat canvas dan tanpa unduhan.
+
+v1.9.3: jalankan `docs/supabase_v1.9.3.sql` setelah v1.9.2 (kolom `gallery_items.like_count`, tabel `gallery_likes`, fungsi `gal_toggle_like`). Gallery: Mode Admin dipindah ke Admin Dashboard > Gallery (`js/gal-admin.js`, kode bersama `js/gal-core.js`), grid poster murni, lightbox kapsul baru, Suka dan urutan Terpopuler, ikon hapus baru `assets/icons/trash.png`. Langganan Permanen (tanpa SQL; `tier_until` 2999-12-31). Changelog dan PRD v1.9.1 dan v1.9.2 dilengkapi.
+

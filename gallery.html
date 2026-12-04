@@ -19,18 +19,17 @@
 </head>
 <body>
 <main>
-<div class="gl-drop" id="gl-drop" tabindex="0"><b>Tarik gambar ke sini</b> atau klik untuk memilih (bisa banyak, atau tempel Ctrl+V)<br><small>Metadata terisi otomatis. Hanya versi tampilan yang disimpan, file asli tidak.</small><input type="file" id="gl-file" accept="image/*" multiple hidden></div>
-<div class="adm-info gl-stats" id="gl-stats"></div>
 <div class="gl-bar">
   <div class="field"><input id="gl-q" type="search" placeholder="Cari judul, album, tag..." aria-label="Cari"></div>
-  <select id="gl-sort" aria-label="Urutkan"><option value="manual">Urutan</option><option value="new">Terbaru</option><option value="old">Terlama</option><option value="az">A-Z</option></select>
-  <button class="btn hidden" id="gl-mode" type="button">Mode Admin</button>
+  <select id="gl-sort" aria-label="Urutkan"><option value="manual">Pilihan Kazu</option><option value="pop">Terpopuler</option><option value="new">Terbaru</option><option value="old">Terlama</option><option value="az">A-Z</option></select>
+  <span class="cap gl-count" id="gl-count">-</span>
+  <button class="btn blue sm hidden" id="gl-admin" type="button">Kelola di Admin Dashboard</button>
 </div>
 <div class="gl-chips" id="gl-albums"></div>
-<div class="gl-bulk" id="gl-bulk"></div>
 <div class="gl-grid gl-prot" id="gl-grid"></div>
 <div class="card empty hidden" id="gl-empty"><span class="fc-ico" style="--c:var(--pink);margin:0 auto .6rem"><span class="ico i-gallery"></span></span><h3 style="display:block;margin:0">Belum ada karya</h3><p>Coba kata kunci atau album lain.</p></div>
 </main>
+<script src="js/gal-core.js"></script>
 <script src="js/gallery.js"></script>
 </body>
 </html>
