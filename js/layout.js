@@ -60,7 +60,7 @@
 })();
 // v1.9: tombol Online User melayang kanan bawah, loader global. v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.9.3", EMAIL = "kazuverse.support@gmail.com";
+  const VERSION = "v1.9.4", EMAIL = "kazuverse.support@gmail.com";
   ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -147,6 +147,15 @@
       $("#to-top").onclick = () => window.scrollTo({ top: 0, behavior: root.getAttribute("data-motion") === "reduced" ? "auto" : "smooth" });
       $("#tb-menu").onclick = (e) => { e.stopPropagation(); toggle(); };
       document.addEventListener("click", (e) => { if (!KV.inside(e, "#menu")) toggle(false); });
+      // v1.9.4: panel yang posisinya bertabrakan tidak boleh terbuka bersamaan. Klik tombol panel baru -> panel lama yang menimpa area yang sama ditutup (yang tidak bertabrakan dibiarkan).
+      const PAN = [["#menu", "#tb-menu"], ["#tk-panel", "#tk-btn"], ["#nt-panel", "#nt-btn"], ["#on-panel", "#on-btn"]];
+      document.addEventListener("click", (e) => {
+        if (!e.isTrusted) return; const hit = PAN.find(([, b]) => KV.inside(e, b)); if (!hit) return;
+        setTimeout(() => {
+          const np = $(hit[0]); if (!np || np.hidden) return; const r = np.getBoundingClientRect();
+          PAN.forEach(([p, b]) => { if (p === hit[0]) return; const el = $(p); if (!el || el.hidden) return; const q = el.getBoundingClientRect(); if (q.left < r.right - 2 && q.right > r.left + 2 && q.top < r.bottom - 2 && q.bottom > r.top + 2) { const bt = $(b); bt && bt.click(); } });
+        }, 40);
+      }, true);
       document.addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
     },
     // Geser kapsul bawah (mobile) agar menu aktif terlihat di tengah. Tanpa scrollIntoView supaya halaman tidak ikut bergeser.

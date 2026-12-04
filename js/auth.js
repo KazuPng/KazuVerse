@@ -92,9 +92,12 @@ KV.ensureProfile = async () => {
 KV.updateProfile = async (patch) => {
   const user = await KV.getUser();
   const ok = ["nickname", "bio", "pronoun", "avatar_url", "theme", "show_online", "show_binder"];
-  const row = { id: user.id };
+  const row = {};
   ok.forEach((k) => { if (k in patch) row[k] = patch[k]; });
-  return sb.from("profiles").upsert(row).select().maybeSingle();
+  // v1.9.4: UPDATE biasa dulu (upsert dengan kolom sebagian gagal di kolom wajib isi saat toggle privasi). Upsert hanya bila baris profil belum ada.
+  const r = await sb.from("profiles").update(row).eq("id", user.id).select().maybeSingle();
+  if (r.error || r.data) return r;
+  return sb.from("profiles").upsert({ id: user.id, ...row }).select().maybeSingle();
 };
 KV.uploadAvatar = async (file) => {
   if (!file.type.startsWith("image/") || file.size > 8e6) throw new Error("Pilih gambar maksimal 8 MB.");
@@ -127,6 +130,7 @@ KV.err = (e) => {
   if (/not_authenticated/i.test(m)) return "Masuk dulu untuk memakai fitur ini.";
   if (/kv_search_users|kv_profile_card|kv_user_binder|kv_online_list|kv_heartbeat|show_online|show_binder/i.test(m) && /(function|schema cache|does not exist|column)/i.test(m)) return "Fitur v1.6 belum aktif. Jalankan docs/supabase_v1.6.sql di Supabase.";
   if (/profiles_(nick|bio|pron|avatar)_chk/i.test(m)) return "Isi profil tidak valid (panjang berlebih atau memuat karakter < >).";
+  if (/null value in column|violates (not-null|check|foreign)/i.test(m)) return "Gagal menyimpan profil: " + m;
   if (/schema cache|relation .*profiles|does not exist/i.test(m)) return "Database profil belum disiapkan. Jalankan SQL v0.4 di Supabase.";
   if (/permission denied/i.test(m)) return "Izin database kurang. Jalankan SQL v0.5 di Supabase.";
   if (/duplicate key|cards_set_number_uq/i.test(m)) return "Nomor kartu sudah dipakai di set ini.";

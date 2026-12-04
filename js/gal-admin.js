@@ -49,7 +49,7 @@
   // ---------- modal profesional ----------
   function modal({ title, sub, icon, color, body, foot, wide }) {
     const m = document.createElement("div"); m.className = "gl-md";
-    m.innerHTML = `<div class="gm-card${wide ? " wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="gm-h"><span class="gm-ic" style="--c:${color || "var(--lime)"}"><span class="ico i-${icon || "gallery"}"></span></span><div class="gm-t"><h3>${esc(title)}</h3>${sub ? `<small>${esc(sub)}</small>` : ""}</div><button class="ibtn gm-x" type="button" aria-label="Tutup">✕</button></header><div class="gm-b">${body}</div><footer class="gm-f">${foot || ""}</footer></div>`;
+    m.innerHTML = `<div class="gm-card${wide ? " wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="gm-h"><span class="gm-ic" style="--c:${color || "var(--lime)"}"><span class="ico i-${icon || "gallery"}"></span></span><div class="gm-t"><h3>${esc(title)}</h3>${sub ? `<small>${esc(sub)}</small>` : ""}</div><button class="ibtn gm-x" type="button" aria-label="Tutup"><span class="xx"></span></button></header><div class="gm-b">${body}</div><footer class="gm-f">${foot || ""}</footer></div>`;
     document.body.appendChild(m); document.documentElement.classList.add("gm-lock");
     const onKey = (e) => { if (e.key === "Escape" && !m.dataset.busy) m.close(); };
     m.close = () => { m.remove(); document.removeEventListener("keydown", onKey); if (!document.querySelector(".gl-md")) document.documentElement.classList.remove("gm-lock"); };
@@ -162,7 +162,7 @@
     return l;
   }
   const card = (i) => `<article class="ga-c${S.sel.has(i.id) ? " sel" : ""}" data-id="${i.id}"><button class="ga-pos" data-act="edit" type="button" aria-label="Edit ${esc(i.title)}">${G.canvas(i)}</button>` +
-    `<div class="ga-i"><b title="${esc(i.title)}">${esc(i.title)}</b><small>${esc(i.album || "Tanpa album")}</small><div class="ga-m"><span class="ga-st ${i.status}">${i.status === "published" ? "Publik" : "Draft"}</span>${i.featured ? '<span class="ga-st ft">Unggulan</span>' : ""}<span class="ga-lk"><span class="ico i-heart"></span>${G.fmtN(likes(i))}</span></div></div>` +
+    `<div class="ga-i"><b title="${esc(i.title)}">${esc(i.title)}</b><small>${esc(i.album || "Tanpa album")}</small><div class="ga-m"><span class="ga-st ${i.status}">${i.status === "published" ? "Publik" : "Draft"}</span>${i.featured ? '<span class="ga-st ft">Unggulan</span>' : ""}<span class="ga-lk"><span class="ico i-like"></span>${G.fmtN(likes(i))}</span></div></div>` +
     `<div class="ga-a"><label class="ga-ck" title="Pilih"><input type="checkbox" ${S.sel.has(i.id) ? "checked" : ""} aria-label="Pilih ${esc(i.title)}"><span></span></label><span class="grow"></span>` +
     `<button class="ibtn tg${i.status === "published" ? " on" : ""}" style="--c:var(--mint)" data-act="vis" title="${i.status === "published" ? "Jadikan Draft" : "Publish"}" aria-label="Publish atau Draft" type="button"><span class="ico i-globe"></span></button>` +
     `<button class="ibtn tg${i.featured ? " on" : ""}" style="--c:var(--accent)" data-act="ft" title="Unggulan" aria-label="Unggulan" type="button"><span class="ico i-rank"></span></button>` +

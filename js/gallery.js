@@ -65,10 +65,10 @@
     let tx = 0;
     const show = () => {
       const i = l[k], sw = (i.colors || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => `<button type="button" class="lb-sw" data-hex="${esc(c)}" style="background:${esc(c)}" title="Salin ${esc(c)}" aria-label="Salin warna ${esc(c)}"></button>`).join("");
-      ov.innerHTML = `<div class="lb-top"><span class="lb-pos">${k + 1} / ${l.length}</span><button class="ibtn x" type="button" aria-label="Tutup">✕</button></div>` +
+      ov.innerHTML = `<div class="lb-top"><span class="lb-pos">${k + 1} / ${l.length}</span><button class="ibtn x" type="button" aria-label="Tutup"><span class="xx"></span></button></div>` +
         `<button class="ibtn nv p" type="button" aria-label="Sebelumnya">‹</button><button class="ibtn nv n" type="button" aria-label="Berikutnya">›</button>` +
         `<span class="gl-img"><canvas></canvas></span>` +
-        `<div class="lb-dock"><div class="lb-row"><h3>${esc(i.title)}</h3><button class="gl-like${liked.has(i.id) ? " on" : ""}" data-id="${i.id}" type="button" aria-pressed="${liked.has(i.id)}" aria-label="Suka"><span class="ico i-heart"></span><b>${G.fmtN(likes(i))}</b></button></div>` +
+        `<div class="lb-dock"><div class="lb-row"><h3>${esc(i.title)}</h3><button class="gl-like${liked.has(i.id) ? " on" : ""}" data-id="${i.id}" type="button" aria-pressed="${liked.has(i.id)}" aria-label="Suka"><span class="ico i-like"></span><b>${G.fmtN(likes(i))}</b></button></div>` +
         (i.description ? `<p class="lb-desc">${esc(i.description)}</p>` : "") +
         `<div class="lb-tags">${i.album ? `<span class="lb-pill alb">${esc(i.album)}</span>` : ""}${(i.tags || []).map((t) => `<span class="lb-pill" style="--c:${G.colorOf(t)}">#${esc(t)}</span>`).join("")}</div>` +
         `<div class="lb-meta">${sw ? `<span class="lb-pal">${sw}</span>` : ""}<span class="lb-dim">${i.width || "?"} × ${i.height || "?"}</span></div></div>`;
