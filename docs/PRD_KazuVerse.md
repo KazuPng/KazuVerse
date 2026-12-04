@@ -1,6 +1,6 @@
 # PRD KazuVerse
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 1 Desember 2026 · Versi situs saat ini: v1.1
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 4 Desember 2026 · Versi situs saat ini: v1.9.3
 
 ## 1. Ringkasan
 
@@ -114,10 +114,13 @@ KazuVerse/
 
 ### 6.2 Gallery (Showcase Kazu.Png\_)
 
-*Status v0.5: belum. Halaman placeholder.*
+*Status v1.9.3: selesai.*
 
-- Grid karya desain dengan kategori/tag, tampilan detail, dan tautan ke Instagram.
-- Dikelola admin (upload ke Supabase Storage). Ini inti tujuan awal situs sebagai portofolio.
+- Halaman `gallery.html`: grid poster murni tanpa teks. Klik poster membuka lightbox dengan kapsul info (judul, tombol suka, album dan tag berwarna, palet warna yang bisa disalin, ukuran gambar).
+- Pencarian (judul, album, tag, deskripsi), filter album, urutan: Pilihan Kazu, Terpopuler, Terbaru, Terlama, A-Z.
+- Suka: wajib login, satu akun satu suka per karya, lewat fungsi `gal_toggle_like` (tabel `gallery_likes`, hitungan `gallery_items.like_count`).
+- Perlindungan gambar: digambar lewat `<canvas>` (tanpa `<img>`), klik kanan/seret/tekan-lama diblokir, watermark di lightbox, hanya versi tampilan (maks 1800px) dan thumbnail 640px yang disimpan. Batas jujur: tangkapan layar dan DevTools tidak bisa dicegah sepenuhnya.
+- Dikelola admin di Admin Dashboard > Gallery (lihat 6.8). Kode bersama di `js/gal-core.js`.
 
 ### 6.3 Games
 
@@ -186,7 +189,7 @@ KazuVerse/
 - Pack: atur jenis pack, isi, peluang drop, harga/syarat, jadwal event.
 - User: cari user, lihat/ubah profil, role, status VIP, reset kuota, banned/suspend, beri kartu atau tiket draw manual, lihat book mereka.
 - Antrean VIP: setujui/tolak.
-- Gallery: kelola karya.
+- Gallery (v1.9.3): grup Gallery di Admin Dashboard (`js/gal-admin.js`): statistik, dropzone, upload banyak dengan form lengkap per karya dan metadata otomatis, edit, ganti gambar, publish/draft, unggulan, urutan, hapus, aksi massal, filter status/album.
 - Changelog dan pengumuman: tulis versi baru dan banner.
 - Statistik dasar: jumlah user, draw per hari, tools paling dipakai.
 - Audit log: catatan aksi admin.
@@ -452,3 +455,22 @@ KazuVerse/
 - Admin > Broadcast: jenis, judul, isi, tautan relatif, masa berlaku, popup; riwayat dan hapus.
 - Loader global: bar progres fetch, shimmer gambar, KV.skel.
 - SQL: `docs/supabase_v1.9.sql`.
+
+## Update v1.9.1: Skeleton Pro, Perbaikan Panel, Jam Langganan
+- Jam berakhir langganan: Otomatis (sama dengan jam aktivasi) atau Atur manual; tampil di pratinjau, daftar pengguna, notifikasi, panel Draw, Settings (`KV.fdt`, `KV.tierLeft`).
+- Pengingat langganan hampir habis bertahap (3 hari, 1 hari, 1 jam) di Notifikasi.
+- Skeleton loading netral berkilau (`KV.skel`, `.pgsk`); `KV.inside(e, selector)` memperbaiki panel yang menutup sendiri.
+- Tanpa SQL baru.
+
+## Update v1.9.2: Gallery, Skeleton Layout Asli, Perbaikan Login
+- Gallery: tabel `gallery_items`, bucket publik `gallery`, fungsi `kv_gal_admin`; grid, cari, album, lightbox, gambar via canvas; Mode Admin (CRUD, upload banyak, metadata otomatis, aksi massal).
+- Skeleton memakai layout asli halaman (`js/layout.js`, `html.kv-ld`). Dropdown sidebar kembali ke bawaan otomatis.
+- Perbaikan login: `signOut` memakai `scope: "local"` (sebelumnya global, mencabut sesi semua perangkat); tab lain ikut sinkron.
+- SQL: `docs/supabase_v1.9.2.sql`.
+
+## Update v1.9.3: Gallery Pro, Suka, Langganan Permanen
+- Langganan Permanen: pilihan Permanen di Admin > Pengguna & Tier > Atur akun. Disimpan sebagai `tier_until` = `2999-12-31T23:59:00Z` (`KV.PERM_ISO`, dikenali `KV.isPerm`), jadi tanpa SQL baru dan tanpa perubahan fungsi `admin_grant_tier`. Tampil sebagai "Permanen" di daftar, notifikasi, Settings, dan panel Draw. Perpanjang cepat disembunyikan; Cabut tier tetap ada untuk menghentikannya.
+- Gallery: Mode Admin dipindah ke Admin Dashboard > Gallery (`js/gal-admin.js`). Grid publik poster murni; lightbox kapsul baru; tombol suka dan urutan Terpopuler.
+- Form upload kini form lengkap per karya (judul, deskripsi, teks alternatif, album, tag, status, unggulan) dengan pratinjau dan progres. Dialog tambah/edit/hapus didesain ulang. Ikon hapus baru `assets/icons/trash.png` (kelas `.i-trash`, warna lewat CSS).
+- Perbaikan: tumpang tindih UI Mode Admin lama, pita putih lightbox, tombol form edit terpotong.
+- SQL: `docs/supabase_v1.9.3.sql` (kolom `gallery_items.like_count`, tabel `gallery_likes` dengan RLS baca-milik-sendiri, fungsi `gal_toggle_like`). Jalankan setelah v1.9.2.
