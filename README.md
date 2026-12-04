@@ -31,3 +31,4 @@ v1.9.2: jalankan `docs/supabase_v1.9.2.sql` (tabel `gallery_items`, bucket publi
 
 v1.9.3: jalankan `docs/supabase_v1.9.3.sql` setelah v1.9.2 (kolom `gallery_items.like_count`, tabel `gallery_likes`, fungsi `gal_toggle_like`). Gallery: Mode Admin dipindah ke Admin Dashboard > Gallery (`js/gal-admin.js`, kode bersama `js/gal-core.js`), grid poster murni, lightbox kapsul baru, Suka dan urutan Terpopuler, ikon hapus baru `assets/icons/trash.png`. Langganan Permanen (tanpa SQL; `tier_until` 2999-12-31). Changelog dan PRD v1.9.1 dan v1.9.2 dilengkapi.
 
+v1.9.4: tanpa SQL baru. Panel bertabrakan saling menutup, label kartu menu BUKA, latar lightbox blur, tier Legend hologram, tombol suka kristal, ikon `close.png` dan `like.png`, perbaikan toggle privasi (`KV.updateProfile`).
