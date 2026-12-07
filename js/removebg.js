@@ -1,7 +1,7 @@
 // removebg.js v1.9.5: Remove BG. Model open source (ISNet via @imgly/background-removal) berjalan penuh di browser: gratis, tanpa server, gambar tidak diunggah.
 // Aturan: sudah login = tanpa batas + unduh HD. Belum login = 3 proses per hari (dihitung di perangkat) dan unduh Standar (maks 720 px).
 (function () {
-  const $ = (s) => document.getElementById(s), LIB = "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", MAXIN = 15e6, MAXSIDE = 4096, GUEST_DAY = 3, SD = 720;
+  const $ = (s) => document.getElementById(s), ENG = [{ u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } }, { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } }], MAXIN = 15e6, MAXSIDE = 4096, GUEST_DAY = 3, SD = 720;
   const S = { me: null, name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, crop: false, view: "res", busy: false, cache: null };
   const SW = [["transparent", "ck", "Transparan"], ["#ffffff", "", "Putih"], ["#111111", "", "Hitam"], ["#ff8fb1", "", "Pink"], ["#ffd93d", "", "Kuning"], ["#9dff00", "", "Lime"], ["#7fe8b8", "", "Mint"], ["#79c7ff", "", "Biru"], ["#b69cff", "", "Ungu"], ["blur", "bl", "Blur latar asli"]];
   const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -38,17 +38,22 @@
       const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
       S.ow = c.width; S.oh = c.height; S.orig = c; S.name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "gambar";
       const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-      prog("Memuat mesin AI...", 0.05); const lib = await import(LIB);
-      const model = $("rb-model").value; try { localStorage.setItem("kv-rbm", model); } catch (e) {}
-      const out = await lib.removeBackground(blob, { model, output: { format: "image/png", quality: 1 }, progress: (key, cur, tot) => {
-        const f = tot ? cur / tot : 0, dl = /fetch/i.test(key);
-        prog(dl ? "Mengunduh model AI " + Math.round(f * 100) + "% (hanya sekali)" : "Menghapus background...", dl ? 0.05 + f * 0.7 : 0.8 + f * 0.19);
-      } });
+      prog("Memuat mesin AI...", 0.05); const model = $("rb-model").value; try { localStorage.setItem("kv-rbm", model); } catch (e) {}
+      const cb = (key, cur, tot) => { try { const f = tot ? cur / tot : 0, dl = /fetch/i.test(key); prog(dl ? "Mengunduh model AI " + Math.round(f * 100) + "% (hanya sekali)" : "Menghapus background...", dl ? 0.05 + f * 0.7 : 0.8 + f * 0.19); } catch (x) {} };
+      let out = null, last = null;
+      for (const en of ENG) { // coba mesin berurutan; bila satu gagal, pakai cadangan
+        try {
+          const lib = await import(en.u), fn = lib.removeBackground || (lib.default && (lib.default.removeBackground || lib.default));
+          if (typeof fn !== "function") throw new Error("API mesin tidak ditemukan");
+          out = await fn(blob, { model: en.m[model], output: { format: "image/png", quality: 1 }, progress: cb }); break;
+        } catch (err) { console.error("[removebg]", en.u, err); last = err; prog("Mencoba mesin cadangan...", 0.06); }
+      }
+      if (!out) throw last || new Error("mesin tidak tersedia");
       const fb = await createImageBitmap(out); const fc = document.createElement("canvas"); fc.width = S.ow; fc.height = S.oh; fc.getContext("2d").drawImage(fb, 0, 0, S.ow, S.oh); S.fg = fc; S.cache = null;
       bump(); pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); setView("res"); draw(); toast("Selesai.");
     } catch (e) {
       console.error(e); pr.classList.add("hidden"); $("rb-drop").classList.remove("hidden");
-      toast(/fetch|network|import|load/i.test(String(e && e.message)) ? "Gagal memuat model AI. Cek koneksi lalu coba lagi." : "Gagal memproses gambar. Coba gambar lain atau kualitas Cepat.");
+      const msg = String((e && (e.message || e.name)) || e || "tidak diketahui").slice(0, 140); toast("Gagal memproses: " + msg);
     } finally { S.busy = false; ui(); }
   }
   function prog(t, f) { $("rb-pt").textContent = t; $("rb-pb").style.width = Math.round(Math.min(1, f) * 100) + "%"; }
