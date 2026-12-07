@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="default">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remove BG · KazuVerse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/layout.js"></script>
+</head>
+<body>
+<main>
+<div class="rb-top"><span class="rb-chip" id="rb-quota">Memuat...</span><span class="rb-chip gold">Gratis · diproses di perangkatmu</span></div>
+<div class="rb-drop" id="rb-drop" tabindex="0" role="button" aria-label="Pilih atau tarik gambar">
+  <span class="rb-di"><span class="ico i-tools"></span></span>
+  <b>Tarik gambar ke sini</b>
+  <span>atau klik untuk memilih, atau tempel dengan Ctrl+V</span>
+  <small>JPG, PNG, atau WebP, maksimal 15 MB. Gambar tidak diunggah ke server: diproses langsung di browser.</small>
+  <div class="rb-q"><label>Kualitas model <select id="rb-model"><option value="isnet_quint8">Cepat (±44 MB)</option><option value="isnet_fp16" selected>Seimbang (±88 MB)</option><option value="isnet">Terbaik (±176 MB)</option></select></label></div>
+  <input type="file" id="rb-file" accept="image/jpeg,image/png,image/webp" hidden>
+</div>
+<div class="card rb-prog hidden" id="rb-prog"><p id="rb-pt">Menyiapkan...</p><div class="gm-prog"><i id="rb-pb"></i></div><small id="rb-ps">Model diunduh sekali lalu tersimpan di browser, proses berikutnya jauh lebih cepat.</small></div>
+<div class="rb-work hidden" id="rb-work">
+  <div class="rb-stage"><div class="rb-board ck" id="rb-board"><canvas id="rb-cv"></canvas><canvas class="rb-o" id="rb-o" hidden></canvas><div class="rb-cmp" id="rb-cmp" hidden><i>⇆</i></div><input class="rb-range" id="rb-range" type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan" hidden><span class="rb-tag a" id="rb-ta" hidden>ASLI</span><span class="rb-tag b" id="rb-tb" hidden>HASIL</span></div></div>
+  <aside class="card rb-side">
+    <div><h4>Tampilan</h4><div class="rb-seg" id="rb-view"><button type="button" data-v="res" class="on">Hasil</button><button type="button" data-v="cmp">Bandingkan</button></div></div>
+    <div><h4>Latar</h4><div class="rb-sw" id="rb-sw"></div></div>
+    <label class="rb-row"><span>Haluskan tepi <output id="rb-fo">0</output></span><input id="rb-f" type="range" min="0" max="6" value="0"></label>
+    <label class="rb-row"><span>Geser tepi <output id="rb-so">0</output></span><input id="rb-s" type="range" min="-3" max="3" value="0"></label>
+    <label class="rb-chk"><input type="checkbox" id="rb-crop"> Pangkas ke objek</label>
+    <div><h4>Format</h4><select id="rb-fmt"><option value="png">PNG (transparan)</option><option value="webp">WebP</option><option value="jpg">JPG (latar penuh)</option></select></div>
+    <div class="rb-act"><button class="btn lime" id="rb-hd" type="button">Unduh HD</button><button class="btn" id="rb-sd" type="button" hidden>Unduh Standar (maks 720 px)</button><button class="btn ghost" id="rb-new" type="button">Gambar baru</button></div>
+    <p class="rb-note" id="rb-note"></p>
+  </aside>
+</div>
+</main>
+<script src="js/removebg.js"></script>
+</body>
+</html>
