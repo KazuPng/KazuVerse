@@ -1,7 +1,11 @@
 // removebg.js v1.9.5: Remove BG. Model open source (ISNet via @imgly/background-removal) berjalan penuh di browser: gratis, tanpa server, gambar tidak diunggah.
 // Aturan: sudah login = tanpa batas + unduh HD. Belum login = 3 proses per hari (dihitung di perangkat) dan unduh Standar (maks 720 px).
 (function () {
-  const $ = (s) => document.getElementById(s), ENG = [{ u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } }, { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } }], MAXIN = 15e6, MAXSIDE = 4096, GUEST_DAY = 3, SD = 720;
+  const $ = (s) => document.getElementById(s), ENG = [ // urutan percobaan; alias lodash -> lodash-es memperbaiki error "does not provide an export named memoize" pada bundle +esm jsDelivr
+    { u: "https://esm.sh/@imgly/background-removal@1.5.5?alias=lodash:lodash-es", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } },
+    { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } },
+    { u: "https://esm.sh/@imgly/background-removal@1.4.5?alias=lodash:lodash-es", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } },
+    { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } }], MAXIN = 15e6, MAXSIDE = 4096, GUEST_DAY = 3, SD = 720;
   const S = { me: null, name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, crop: false, view: "res", busy: false, cache: null };
   const SW = [["transparent", "ck", "Transparan"], ["#ffffff", "", "Putih"], ["#111111", "", "Hitam"], ["#ff8fb1", "", "Pink"], ["#ffd93d", "", "Kuning"], ["#9dff00", "", "Lime"], ["#7fe8b8", "", "Mint"], ["#79c7ff", "", "Biru"], ["#b69cff", "", "Ungu"], ["blur", "bl", "Blur latar asli"]];
   const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
