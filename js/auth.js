@@ -52,7 +52,8 @@ KV.tierOf = (p) => {
 };
 // v1.7: catat pemakaian fitur (server membatasi laju). Diam bila belum login atau SQL v1.7 belum dijalankan.
 KV.track = (f) => { try { if (window.sb && /^[a-z0-9_.-]{1,40}$/.test(f)) sb.rpc("kv_track", { p_feature: f }).then(() => {}, () => {}); } catch (e) {} };
-KV.tierTag = (p, cls) => { const k = KV.tierOf(p); return `<span class="tier t-${k}${cls ? " " + cls : ""}"><i>${KV.TIERS[k]}</i></span>`; };
+// v1.9.5: Legend/Premium memakai tekstur kristal/emas acak: tiap tag mendapat offset dan fase animasi sendiri (CSS --ox, --oy, --dl).
+KV.tierTag = (p, cls) => { const k = KV.tierOf(p), r = (n) => Math.floor(Math.random() * n), st = k === "legend" || k === "premium" ? ` style="--ox:${r(256)}px;--oy:${r(256)}px;--dl:-${(Math.random() * 20).toFixed(1)}s"` : ""; return `<span class="tier t-${k}${cls ? " " + cls : ""}"${st}><i>${KV.TIERS[k]}</i></span>`; };
 KV.requireAdmin = async () => {
   const user = await KV.getUser();
   const p = user ? await KV.getProfile() : null;

@@ -63,19 +63,21 @@
     const ov = document.createElement("div"); ov.className = "gl-lb gl-prot"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
     G.shield(ov); document.body.appendChild(ov); document.documentElement.classList.add("gm-lock");
     let tx = 0;
+    const fit = () => { const c = $("canvas", ov); if (c) ov.style.setProperty("--iw", Math.round(c.getBoundingClientRect().width) + "px"); };
+    window.addEventListener("resize", fit);
     const show = () => {
       const i = l[k], sw = (i.colors || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => `<button type="button" class="lb-sw" data-hex="${esc(c)}" style="background:${esc(c)}" title="Salin ${esc(c)}" aria-label="Salin warna ${esc(c)}"></button>`).join("");
       ov.innerHTML = `<div class="lb-top"><span class="lb-pos">${k + 1} / ${l.length}</span><button class="ibtn x" type="button" aria-label="Tutup"><span class="xx"></span></button></div>` +
-        `<button class="ibtn nv p" type="button" aria-label="Sebelumnya">‹</button><button class="ibtn nv n" type="button" aria-label="Berikutnya">›</button>` +
+        `<button class="ibtn nv p" type="button" aria-label="Sebelumnya"><span class="ico i-arrow r180"></span></button><button class="ibtn nv n" type="button" aria-label="Berikutnya"><span class="ico i-arrow"></span></button>` +
         `<span class="gl-img"><canvas></canvas></span>` +
         `<div class="lb-dock"><div class="lb-row"><h3>${esc(i.title)}</h3><button class="gl-like${liked.has(i.id) ? " on" : ""}" data-id="${i.id}" type="button" aria-pressed="${liked.has(i.id)}" aria-label="Suka"><span class="ico i-like"></span><b>${G.fmtN(likes(i))}</b></button></div>` +
         (i.description ? `<p class="lb-desc">${esc(i.description)}</p>` : "") +
         `<div class="lb-tags">${i.album ? `<span class="lb-pill alb">${esc(i.album)}</span>` : ""}${(i.tags || []).map((t) => `<span class="lb-pill" style="--c:${G.colorOf(t)}">#${esc(t)}</span>`).join("")}</div>` +
         `<div class="lb-meta">${sw ? `<span class="lb-pal">${sw}</span>` : ""}<span class="lb-dim">${i.width || "?"} × ${i.height || "?"}</span></div></div>`;
-      G.paint($("canvas", ov), i.image_path, true);
+      const cvs = $("canvas", ov); G.paint(cvs, i.image_path, true).then(fit);
     };
     const go = (d) => { k = (k + d + l.length) % l.length; show(); };
-    const close = () => { ov.remove(); document.documentElement.classList.remove("gm-lock"); document.removeEventListener("keydown", key); if ($("#gl-sort").value === "pop") render(); };
+    const close = () => { ov.remove(); document.documentElement.classList.remove("gm-lock"); document.removeEventListener("keydown", key); window.removeEventListener("resize", fit); if ($("#gl-sort").value === "pop") render(); };
     const key = (e) => { if (e.key === "Escape") close(); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1); };
     document.addEventListener("keydown", key);
     ov.onclick = (e) => {

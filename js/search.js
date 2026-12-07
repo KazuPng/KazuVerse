@@ -11,7 +11,7 @@
     ["Draw Pack", "Buka pack, kumpulkan kartu", "games#draw", "cards", "draw gacha pack buka kartu token", "accent"],
     ["Book", "Binder koleksi kartumu", "book", "book", "binder koleksi album kartu", "violet"],
     ["Tools", "Mini-tools desain", "tools", "tools", "alat tool", "blue"],
-    ["Remove BG", "Hapus background gambar (segera)", "tools", "tools", "remove background hapus latar bg", "blue"],
+    ["Remove BG", "Hapus background gambar, gratis di browser", "remove-bg", "tools", "remove background hapus latar bg", "blue"],
     ["Pose Prompt", "Generator prompt pose (segera)", "tools", "tools", "pose prompt generator ai", "mint"],
     ["Store", "Keranjang barang dari Kazu", "store", "cart", "toko belanja barang keranjang checkout diskon kode", "mint"],
     ["Pricing", "Paket tier dan harga", "pricing", "dollar", "harga paket langganan bayar", "accent"],

@@ -60,7 +60,7 @@
 })();
 // v1.9: tombol Online User melayang kanan bawah, loader global. v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.9.4", EMAIL = "kazuverse.support@gmail.com";
+  const VERSION = "v1.9.5", EMAIL = "kazuverse.support@gmail.com";
   ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
@@ -72,7 +72,7 @@
   const rawPage = (location.pathname.split("/").pop() || "home").replace(/\.html$/, "");
   const page = (rawPage === "home" || rawPage === "index" ? "index" : rawPage) + ".html";
   const cu = (h) => h.replace(/^index\.html/, "/").replace(/\.html/, "");
-  const navPage = page === "book.html" ? "games.html" : page; // Book ikut menyorot Games
+  const navPage = page === "book.html" ? "games.html" : page === "remove-bg.html" ? "tools.html" : page; // Book ikut menyorot Games, Remove BG ikut menyorot Tools
   const SHOW_CTA = ["index.html", "gallery.html", "games.html", "tools.html", "store.html", "portal.html", "community.html", "about.html", "book.html"].includes(page);
   const root = document.documentElement, ls = localStorage;
   const set = (k, v) => { ls.setItem(k, v); };
@@ -82,7 +82,7 @@
 
   const ico = (n, c = "") => `<span class="ico i-${n} ${c}"></span>`;
   const tile = `<span class="logo-tile"><img src="assets/logo.png" alt=""></span>`;
-  const EXTRA = { "book.html": ["", "book", "Book", "Album koleksi kartumu"], "terms.html": ["", "about", "Syarat Layanan", "Aturan penggunaan"], "privacy.html": ["", "about", "Kebijakan Privasi", "Data dan privasimu"] };
+  const EXTRA = { "remove-bg.html": ["", "tools", "Remove BG", "Hapus background gambar"], "book.html": ["", "book", "Book", "Album koleksi kartumu"], "terms.html": ["", "about", "Syarat Layanan", "Aturan penggunaan"], "privacy.html": ["", "about", "Kebijakan Privasi", "Data dan privasimu"] };
   const cur = nav.find((x) => x[0] === page) || EXTRA[page] || (page === "login.html" ? ["", "user", "Akun", "Masuk atau daftar"] : page === "admin.html" ? ["", "admin", "Admin Dashboard", "Kelola KazuVerse"] : nav[0]);
   const social = [
     ["tiktok", "TikTok", "@kazualther", "https://www.tiktok.com/@kazualther", "var(--pink)"],
@@ -95,7 +95,7 @@
   // v1.4: submenu dropdown. [label, href, eksternal?]
   const SUB = {
     "games.html": [["Draw Pack", "games#draw"], ["Book", "book"]],
-    "tools.html": [["Remove BG", "tools"], ["Pose Prompt", "tools"]],
+    "tools.html": [["Remove BG", "remove-bg"], ["Pose Prompt", "tools"]],
     "portal.html": [["Situs Kazu lainnya", "portal"], ["Donate us", "portal#donate"]],
     "community.html": social.map(([, n, , u]) => [n, u, 1]),
     "information.html": [["Tentang situs", "information#tentang"], ["Fitur", "information#fitur"], ["Tier Info", "information#tier"], ["Cara main", "information#main"], ["Store dan pesanan", "information#store"], ["FAQ", "information#faq"], ["Bantuan", "information#bantuan"]],
