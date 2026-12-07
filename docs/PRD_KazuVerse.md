@@ -1,6 +1,6 @@
 # PRD KazuVerse
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 4 Desember 2026 · Versi situs saat ini: v1.9.4
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 7 Desember 2026 · Versi situs saat ini: v1.9.5
 
 ## 1. Ringkasan
 
@@ -482,4 +482,13 @@ KazuVerse/
 - Tier Legend (`.tier.t-legend`, `.pr-card.top`): hologram dengan tekstur potongan berlian (dua repeating-linear-gradient), foil pelangi beranimasi, kilau bergerak (`::before`), kilap kristal berkedip (`::after`); animasi dimatikan pada mode gerak berkurang.
 - Ikon baru `assets/icons/close.png` (`.i-close`, `.xx`) dan `like.png` (`.i-like`). Tombol suka `.gl-like`: kristal berfacet + foil berputar pada ikon dan angka.
 - Perbaikan `KV.updateProfile`: UPDATE langsung (upsert hanya bila baris belum ada) sehingga toggle privasi online/binder tersimpan.
+- Tanpa SQL baru.
+
+## Update v1.9.5: Remove BG, Tekstur Tier Baru
+- Tools > Remove BG aktif (`remove-bg.html`, `js/removebg.js`). Mesin: `@imgly/background-removal@1.5.5` (model ISNet, open source) dimuat dari jsDelivr dan `staticimgly.com`, berjalan di browser (WebAssembly). Pilihan kualitas: Cepat (isnet_quint8), Seimbang (isnet_fp16, bawaan), Terbaik (isnet). Model diunduh sekali lalu di-cache browser.
+- Aturan akses: login (Member ke atas) tanpa batas dan Unduh HD (resolusi asli, maks 4096 px). Tamu: 3 proses per hari (penghitung di `localStorage` kv-rbg, jadi bisa dilewati pengguna yang paham; penegakan sisi server butuh RPC khusus) dan unduhan Standar maks 720 px.
+- Fitur: drag and drop, pilih berkas, tempel Ctrl+V; latar transparan, warna preset, warna sendiri, blur latar asli; Haluskan tepi dan Geser tepi; Pangkas ke objek; pembanding asli vs hasil; ekspor PNG, WebP, JPG.
+- `vercel.json` CSP: `staticimgly.com` ditambahkan ke `script-src` dan `connect-src`.
+- Tier: Legend memakai ubin kristal acak (`assets/tex-crystal-a.png`, `tex-crystal-b.png`) yang bergeser tepat satu ubin per siklus, foil pelangi lewat `hue-rotate` (loop mulus), kilau menyapu. Premium memakai emas berkarat (`assets/tex-gold.png`, gradien logam `alternate`). `KV.tierTag` memberi tiap tag offset dan fase acak (`--ox`, `--oy`, `--dl`).
+- Lightbox Gallery: panah memakai ikon arrow; jarak ke poster mengikuti lebar poster (`--iw`).
 - Tanpa SQL baru.
