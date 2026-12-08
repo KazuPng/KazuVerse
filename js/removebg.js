@@ -1,5 +1,5 @@
 // removebg.js v1.9.6: Remove BG. Gratis untuk semua, tanpa batas, tanpa akun. Semua model open source berjalan di browser (Transformers.js + ONNX Runtime Web): gambar tidak diunggah.
-// Model: MODNet (Apache-2.0, potret) dan BiRefNet lite (MIT, umum). Dicari dulu di /models/ (same-origin, bila Anda menaruh berkas model di repo), lalu dari Hugging Face.
+// Model: MODNet (Apache-2.0, potret) dan BiRefNet lite (MIT, umum), diunduh dari Hugging Face lalu di-cache browser (repo tetap kecil).
 (function () {
   const $ = (s) => document.getElementById(s), TF = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3", MAXIN = 15e6, MAXSIDE = 4096;
   const MODELS = { modnet: { id: "Xenova/modnet", kind: "wasm" }, birefnet_q: { id: "onnx-community/BiRefNet_lite", kind: "q8" }, birefnet: { id: "onnx-community/BiRefNet_lite", kind: "full" } }, LOADED = {};
@@ -41,7 +41,7 @@
   // Transformers.js: MODNet (potret) dan BiRefNet lite (umum). Perangkat dengan WebGPU otomatis dipercepat; selain itu WebAssembly.
   async function runTF(blob, key) {
     const M = MODELS[key], t0 = Date.now(); prog("Memuat mesin AI...", 0.05);
-    const T = await import(TF); T.env.allowLocalModels = true; T.env.allowRemoteModels = true; T.env.localModelPath = "/models/";
+    const T = await import(TF); T.env.allowLocalModels = false; T.env.allowRemoteModels = true;
     let gpu = null; try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
     const f16 = !!(gpu && gpu.features && gpu.features.has("shader-f16"));
     const plan = M.kind === "q8" ? [{ device: "wasm", dtype: "q8" }, { device: "wasm", dtype: "fp32" }] : M.kind === "full" ? (gpu ? [{ device: "webgpu", dtype: f16 ? "fp16" : "fp32" }, { device: "wasm", dtype: "fp32" }] : [{ device: "wasm", dtype: "fp32" }]) : [{ device: "wasm", dtype: "fp32" }];
