@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Remove BG · KazuVerse</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://hvwjcxssghnmtsjhpsxh.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" onload="this.onload=null;this.rel=\'stylesheet\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -26,7 +28,7 @@
   <b>Seret gambar ke sini</b>
   <span>atau klik untuk memilih berkas, atau tempel dengan Ctrl+V</span>
   <small>Format JPG, PNG, atau WebP, maksimal 15 MB. Penghapusan background dilakukan langsung di browser Anda; gambar tidak diunggah ke server.</small>
-  <div class="rb-q"><label>Kualitas model <select id="rb-model"><option value="modnet" selected>Cepat · MODNet, optimal untuk potret (±26 MB)</option><option value="birefnet_q">Seimbang · BiRefNet lite, objek umum (±55 MB)</option><option value="birefnet">Presisi · BiRefNet lite, kualitas tertinggi (±220 MB)</option></select></label></div>
+  <div class="rb-q"><label>Mesin <select id="rb-model"></select></label></div>
   <input type="file" id="rb-file" accept="image/jpeg,image/png,image/webp" hidden>
 </div>
 <div class="card rb-prog hidden" id="rb-prog"><p id="rb-pt">Menyiapkan...</p><div class="gm-prog"><i id="rb-pb"></i></div><small id="rb-ps">Model diunduh sekali lalu tersimpan di browser, proses berikutnya jauh lebih cepat.</small></div>
@@ -35,6 +37,7 @@
   <aside class="card rb-side">
     <div><h4>Tampilan</h4><div class="rb-seg" id="rb-view"><button type="button" data-v="res" class="on">Hasil</button><button type="button" data-v="cmp">Bandingkan</button></div></div>
     <div><h4>Latar</h4><div class="rb-sw" id="rb-sw"></div></div>
+    <label class="rb-row" id="rb-tolrow" hidden><span>Toleransi warna <output id="rb-to">45</output></span><input id="rb-t" type="range" min="5" max="150" value="45"></label>
     <label class="rb-row"><span>Haluskan tepi <output id="rb-fo">0</output></span><input id="rb-f" type="range" min="0" max="6" value="0"></label>
     <label class="rb-row"><span>Geser tepi <output id="rb-so">0</output></span><input id="rb-s" type="range" min="-3" max="3" value="0"></label>
     <label class="rb-chk"><input type="checkbox" id="rb-crop"> Pangkas ke objek</label>
