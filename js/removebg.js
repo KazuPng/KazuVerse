@@ -2,8 +2,11 @@
 // Model: MODNet (Apache-2.0, potret) dan BiRefNet lite (MIT, umum), diunduh dari Hugging Face lalu di-cache browser (repo tetap kecil).
 (function () {
   const $ = (s) => document.getElementById(s), TF = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3", MAXIN = 15e6, MAXSIDE = 4096;
-  const MODELS = { modnet: { id: "Xenova/modnet", kind: "wasm" }, birefnet_q: { id: "onnx-community/BiRefNet_lite", kind: "q8" }, birefnet: { id: "onnx-community/BiRefNet_lite", kind: "full" } }, LOADED = {};
-  const S = { name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, crop: false, view: "res", busy: false, cache: null };
+  const MOBILE = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/", FLAG = "kv-rb-busy", KEY = "kv-rbm2";
+  // v1.9.7: model Presisi 220 MB (BiRefNet fp32) dibuang: membuat tab HP kehabisan memori ("Yah! Terjadi masalah"). Diganti ISNet anime (176 MB, WebGPU), MODNet potret, dan mode Warna latar (tanpa model).
+  const MODELS = { anime: { kind: "ort", url: "https://huggingface.co/skytnt/anime-seg/resolve/main/isnetis.onnx", t: "AI Anime (ISNet) · ilustrasi, anime, karakter (±176 MB)" }, modnet: { id: "Xenova/modnet", kind: "wasm", t: "AI Potret (MODNet) · foto orang (±26 MB)" }, color: { kind: "color", t: "Warna latar · latar polos, instan, tanpa unduhan" }, birefnet_q: { id: "onnx-community/BiRefNet_lite", kind: "q8", t: "AI Objek umum (BiRefNet lite) · khusus desktop (±55 MB)" } }, LOADED = {};
+  const S = { name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, tol: 45, model: "anime", crop: false, view: "res", busy: false, cache: null };
   const SW = [["transparent", "ck", "Transparan"], ["#ffffff", "", "Putih"], ["#111111", "", "Hitam"], ["#ff8fb1", "", "Pink"], ["#ffd93d", "", "Kuning"], ["#9dff00", "", "Lime"], ["#7fe8b8", "", "Mint"], ["#79c7ff", "", "Biru"], ["#b69cff", "", "Ungu"], ["blur", "bl", "Blur latar asli"]];
   const toast = (m) => KV.toast(m);
   const nl = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -19,32 +22,101 @@
   function paintSw() { $("rb-sw").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === S.bg)); $("rb-board").classList.toggle("ck", S.bg === "transparent"); const f = $("rb-fmt"); [...f.options].forEach((o) => { if (o.value === "jpg") o.disabled = S.bg === "transparent"; }); if (S.bg === "transparent" && f.value === "jpg") f.value = "png"; }
 
   // ---------- alur ----------
+  function fillModels() {
+    const sel = $("rb-model"), keys = Object.keys(MODELS).filter((k) => !(MOBILE && k === "birefnet_q"));
+    sel.innerHTML = keys.map((k) => `<option value="${k}">${MODELS[k].t}</option>`).join("");
+    let v = "anime"; try { const m = localStorage.getItem(KEY); if (m && keys.includes(m)) v = m; if (localStorage.getItem(FLAG)) { localStorage.removeItem(FLAG); v = "color"; localStorage.setItem(KEY, v); setTimeout(() => toast("Tab sempat tertutup karena memori. Mesin dialihkan ke Warna latar; coba AI Potret bila perlu."), 600); } } catch (e) {}
+    sel.value = v; tolRow();
+  }
+  function tolRow() { const r = $("rb-tolrow"); if (r) r.hidden = $("rb-model").value !== "color"; }
   async function pick(file) {
     if (S.busy) return;
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("Pilih gambar JPG, PNG, atau WebP.");
     if (file.size > MAXIN) return toast("Maksimal 15 MB.");
     S.busy = true; const pr = $("rb-prog"); pr.classList.remove("hidden"); $("rb-work").classList.add("hidden"); prog("Membaca gambar...", 0.02);
+    const model = $("rb-model").value, heavy = model !== "color";
     try {
-      let bm = await createImageBitmap(file); const k = Math.min(1, MAXSIDE / Math.max(bm.width, bm.height));
+      const cap = model === "color" ? MAXSIDE : (MOBILE ? 2048 : MAXSIDE);
+      let bm = await createImageBitmap(file); const k = Math.min(1, cap / Math.max(bm.width, bm.height));
       const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); bm.close && bm.close();
-      S.ow = c.width; S.oh = c.height; S.orig = c; S.name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "gambar";
-      const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-      prog("Memuat mesin AI...", 0.05); const model = $("rb-model").value; try { localStorage.setItem("kv-rbm", model); } catch (e) {}
-      const fc = await runTF(blob, model);
+      S.ow = c.width; S.oh = c.height; S.orig = c; S.name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "gambar"; S.model = model;
+      try { localStorage.setItem(KEY, model); if (heavy) localStorage.setItem(FLAG, "1"); } catch (e) {}
+      let fc;
+      if (model === "color") { S.tol = +$("rb-t").value; prog("Menghapus background...", 0.5); await new Promise((r) => setTimeout(r, 30)); fc = runColor(); }
+      else if (model === "anime") fc = await runAnime();
+      else fc = await runTF(await new Promise((r) => c.toBlob(r, "image/png")), model);
       S.fg = fc; S.cache = null;
-      pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); setView("res"); draw(); toast("Selesai.");
+      pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); tolRow(); setView("res"); draw(); toast("Selesai.");
     } catch (e) {
       console.error(e); pr.classList.add("hidden"); $("rb-drop").classList.remove("hidden");
-      const msg = String((e && (e.message || e.name)) || e || "tidak diketahui").slice(0, 140); toast("Gagal memproses gambar: " + msg);
-    } finally { S.busy = false; ui(); }
+      const msg = String((e && (e.message || e.name)) || e || "tidak diketahui").slice(0, 140); toast("Gagal: " + msg + ". Coba mesin Warna latar atau AI Potret.");
+    } finally { S.busy = false; try { localStorage.removeItem(FLAG); } catch (e) {} ui(); }
   }
-  // Transformers.js: MODNet (potret) dan BiRefNet lite (umum). Perangkat dengan WebGPU otomatis dipercepat; selain itu WebAssembly.
+  // Unduh model dengan progres, simpan di Cache Storage (unduhan berikutnya instan).
+  async function getBuf(url) {
+    let cache = null; try { cache = await caches.open("kv-models-v1"); const hit = await cache.match(url); if (hit) { prog("Memuat model dari cache...", 0.3); return await (await hit.blob()).arrayBuffer(); } } catch (e) {}
+    const r = await fetch(url); if (!r.ok || !r.body) throw new Error("unduh model gagal (" + r.status + ")");
+    const total = +r.headers.get("content-length") || 176e6, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog("Mengunduh model AI " + Math.min(99, Math.round((got / total) * 100)) + "% · hanya sekali, berikutnya instan", 0.05 + Math.min(1, got / total) * 0.6); }
+    const blob = new Blob(parts, { type: "application/octet-stream" }); parts.length = 0;
+    try { if (cache) await cache.put(url, new Response(blob)); } catch (e) {}
+    return await blob.arrayBuffer();
+  }
+  // gabungkan mask (canvas w×h, alpha = mask) ke gambar asli
+  function applyMask(mc) {
+    const c = document.createElement("canvas"); c.width = S.ow; c.height = S.oh; const x = c.getContext("2d"); x.drawImage(S.orig, 0, 0);
+    x.globalCompositeOperation = "destination-in"; x.imageSmoothingQuality = "high"; x.drawImage(mc, 0, 0, S.ow, S.oh); return c;
+  }
+  // ISNet anime-seg lewat ONNX Runtime Web: WebGPU bila ada, selain itu CPU (WebAssembly) dengan resolusi lebih kecil agar memori aman.
+  async function runAnime() {
+    const M = MODELS.anime, t0 = Date.now(); prog("Memuat mesin AI...", 0.04);
+    const ort = LOADED.ort || (LOADED.ort = await import(ORT + "ort.webgpu.min.mjs"));
+    ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = 1;
+    let gpu = null; try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
+    let sess = null, used = null, last = null;
+    for (const ep of gpu ? ["webgpu", "wasm"] : ["wasm"]) {
+      if (LOADED["a" + ep]) { sess = LOADED["a" + ep]; used = ep; break; }
+      try {
+        const buf = LOADED.abuf || (LOADED.abuf = await getBuf(M.url));
+        prog("Menyiapkan mesin " + (ep === "webgpu" ? "WebGPU" : "CPU") + "...", 0.68);
+        sess = await ort.InferenceSession.create(new Uint8Array(buf), { executionProviders: [ep], graphOptimizationLevel: "all" });
+        LOADED["a" + ep] = sess; used = ep; LOADED.abuf = null; break;
+      } catch (e) { console.error("[removebg] sesi gagal", ep, e); last = e; prog("Mencoba mode lain...", 0.66); }
+    }
+    if (!sess) throw last || new Error("model tidak dapat dimuat");
+    prog("Menghapus background...", 0.8); await new Promise((r) => setTimeout(r, 30));
+    const s = used === "webgpu" ? 1024 : (MOBILE ? 512 : 640), w0 = S.ow, h0 = S.oh;
+    const h = Math.max(1, h0 > w0 ? s : Math.round((s * h0) / w0)), w = Math.max(1, h0 > w0 ? Math.round((s * w0) / h0) : s), ox = (s - w) >> 1, oy = (s - h) >> 1, n = s * s;
+    const cv = document.createElement("canvas"); cv.width = cv.height = s; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.imageSmoothingQuality = "high"; cx.drawImage(S.orig, ox, oy, w, h);
+    const px = cx.getImageData(0, 0, s, s).data, f = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) { f[i] = px[i * 4] / 255; f[n + i] = px[i * 4 + 1] / 255; f[2 * n + i] = px[i * 4 + 2] / 255; }
+    const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor("float32", f, [1, 3, s, s]) }), raw = out[sess.outputNames[0]].data, off = raw.length - n;
+    let mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { const v = raw[off + i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    const logit = mn < 0 || mx > 1, mc = document.createElement("canvas"); mc.width = w; mc.height = h; const mxc = mc.getContext("2d"), id = mxc.createImageData(w, h), d = id.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = raw[off + (y + oy) * s + (x + ox)]; if (logit) v = 1 / (1 + Math.exp(-v)); const j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = 255; d[j + 3] = v * 255; }
+    mxc.putImageData(id, 0, 0); console.info("[removebg] anime", used, s, ((Date.now() - t0) / 1000).toFixed(1) + "s"); return applyMask(mc);
+  }
+  // Warna latar: warna latar diambil dari tepi gambar, area yang terhubung ke tepi dan mirip warnanya dihapus (tanpa model, instan).
+  function runColor() {
+    const sc = Math.min(1, 2000 / Math.max(S.ow, S.oh)), w = Math.max(1, Math.round(S.ow * sc)), h = Math.max(1, Math.round(S.oh * sc)), n = w * h;
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(S.orig, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, R = [], G = [], B = [], st = Math.max(1, Math.floor(Math.max(w, h) / 200));
+    const take = (a, b) => { const i = (b * w + a) * 4; R.push(d[i]); G.push(d[i + 1]); B.push(d[i + 2]); };
+    for (let i = 0; i < w; i += st) { take(i, 0); take(i, h - 1); } for (let j = 0; j < h; j += st) { take(0, j); take(w - 1, j); }
+    const med = (a) => { a.sort((p, q) => p - q); return a[a.length >> 1]; }, br = med(R), bg = med(G), bb = med(B), hi = S.tol, lo = hi * 0.45, dist = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = d[i * 4] - br, b = d[i * 4 + 1] - bg, e = d[i * 4 + 2] - bb; dist[i] = Math.sqrt(a * a + b * b + e * e); }
+    const seen = new Uint8Array(n), q = new Int32Array(n); let qh = 0, qt = 0; const push = (p) => { if (!seen[p] && dist[p] <= hi) { seen[p] = 1; q[qt++] = p; } };
+    for (let i = 0; i < w; i++) { push(i); push((h - 1) * w + i); } for (let j = 0; j < h; j++) { push(j * w); push(j * w + w - 1); }
+    while (qh < qt) { const p = q[qh++], cx = p % w; if (cx > 0) push(p - 1); if (cx < w - 1) push(p + 1); if (p >= w) push(p - w); if (p < n - w) push(p + w); }
+    const mc = document.createElement("canvas"); mc.width = w; mc.height = h; const mxc = mc.getContext("2d"), id = mxc.createImageData(w, h), m = id.data;
+    for (let i = 0; i < n; i++) { const a = seen[i] ? Math.min(1, Math.max(0, (dist[i] - lo) / (hi - lo))) : 1; m[i * 4] = m[i * 4 + 1] = m[i * 4 + 2] = 255; m[i * 4 + 3] = a * 255; }
+    mxc.putImageData(id, 0, 0); return applyMask(mc);
+  }
+  // Transformers.js: MODNet (potret) dan BiRefNet lite q8 (desktop). Selalu WebAssembly.
   async function runTF(blob, key) {
     const M = MODELS[key], t0 = Date.now(); prog("Memuat mesin AI...", 0.05);
     const T = await import(TF); T.env.allowLocalModels = false; T.env.allowRemoteModels = true;
-    let gpu = null; try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
-    const f16 = !!(gpu && gpu.features && gpu.features.has("shader-f16"));
-    const plan = M.kind === "q8" ? [{ device: "wasm", dtype: "q8" }, { device: "wasm", dtype: "fp32" }] : M.kind === "full" ? (gpu ? [{ device: "webgpu", dtype: f16 ? "fp16" : "fp32" }, { device: "wasm", dtype: "fp32" }] : [{ device: "wasm", dtype: "fp32" }]) : [{ device: "wasm", dtype: "fp32" }];
+    const plan = M.kind === "q8" ? [{ device: "wasm", dtype: "q8" }, { device: "wasm", dtype: "fp32" }] : [{ device: "wasm", dtype: "fp32" }];
     const pc = (p) => { if (p && p.status === "progress" && p.total) prog("Mengunduh model AI " + Math.round(p.progress) + "% · hanya sekali, berikutnya instan", 0.05 + (p.progress / 100) * 0.65); };
     let model = null, last = null, used = null;
     for (const o of plan) {
@@ -58,11 +130,9 @@
     const ss = (model.sessions && model.sessions.model) || model.session, inName = (ss && ss.inputNames && ss.inputNames[0]) || "input";
     const res = await model({ [inName]: pixel_values }), t = res[Object.keys(res)[0]], dm = t.dims, H = dm[dm.length - 2], W = dm[dm.length - 1], raw = t.data, off = raw.length - H * W;
     let mn = Infinity, mx = -Infinity; for (let i = 0; i < H * W; i++) { const v = raw[off + i]; if (v < mn) mn = v; if (v > mx) mx = v; }
-    const logit = mn < 0 || mx > 1, u8 = new Uint8ClampedArray(H * W); for (let i = 0; i < H * W; i++) { let v = raw[off + i]; if (logit) v = 1 / (1 + Math.exp(-v)); u8[i] = v * 255; }
-    const mk = await new T.RawImage(u8, W, H, 1).resize(S.ow, S.oh), c = document.createElement("canvas"); c.width = S.ow; c.height = S.oh;
-    const x = c.getContext("2d"); x.drawImage(S.orig, 0, 0); const id2 = x.getImageData(0, 0, S.ow, S.oh), d = id2.data, md = mk.data, ch = mk.channels || 1;
-    for (let i = 0; i < S.ow * S.oh; i++) d[i * 4 + 3] = md[i * ch]; x.putImageData(id2, 0, 0);
-    console.info("[removebg]", used, ((Date.now() - t0) / 1000).toFixed(1) + "s"); return c;
+    const logit = mn < 0 || mx > 1, mc = document.createElement("canvas"); mc.width = W; mc.height = H; const mxc = mc.getContext("2d"), id = mxc.createImageData(W, H), d = id.data;
+    for (let i = 0; i < H * W; i++) { let v = raw[off + i]; if (logit) v = 1 / (1 + Math.exp(-v)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = v * 255; }
+    mxc.putImageData(id, 0, 0); console.info("[removebg]", used, ((Date.now() - t0) / 1000).toFixed(1) + "s"); return applyMask(mc);
   }
   function prog(t, f) { $("rb-pt").textContent = t; $("rb-pb").style.width = Math.round(Math.min(1, f) * 100) + "%"; }
 
@@ -119,7 +189,7 @@
   }
   // ---------- event ----------
   const dz = $("rb-drop"), fi = $("rb-file");
-  try { const m = localStorage.getItem("kv-rbm"); if (m && [...$("rb-model").options].some((o) => o.value === m)) $("rb-model").value = m; } catch (e) {}
+  fillModels(); $("rb-model").onchange = () => { tolRow(); try { localStorage.setItem(KEY, $("rb-model").value); } catch (e) {} };
   dz.onclick = (e) => { if (e.target.closest(".rb-q")) return; fi.click(); };
   dz.onkeydown = (e) => { if (e.target === dz && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fi.click(); } };
   fi.onchange = () => { if (fi.files[0]) pick(fi.files[0]); fi.value = ""; };
@@ -132,6 +202,8 @@
   let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(draw, 90); };
   $("rb-f").oninput = (e) => { S.feather = +e.target.value; $("rb-fo").textContent = e.target.value; later(); };
   $("rb-s").oninput = (e) => { S.shift = +e.target.value; $("rb-so").textContent = e.target.value; later(); };
+  $("rb-t").oninput = (e) => { S.tol = +e.target.value; $("rb-to").textContent = e.target.value; if (S.model === "color" && S.orig && !S.busy) { clearTimeout(tm2); tm2 = setTimeout(() => { S.fg = runColor(); S.cache = null; draw(); }, 120); } };
+  let tm2 = 0;
   $("rb-crop").onchange = (e) => { S.crop = e.target.checked; draw(); };
   $("rb-hd").onclick = () => save(MAXSIDE);
   $("rb-new").onclick = () => { S.fg = S.orig = S.cache = null; $("rb-work").classList.add("hidden"); $("rb-drop").classList.remove("hidden"); ui(); };

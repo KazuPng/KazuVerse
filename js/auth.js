@@ -1,7 +1,8 @@
 // Auth + role. Cek role di UI hanya untuk tampilan; keamanan asli = RLS di database.
 window.KV = window.KV || {};
 
-KV.getUser = async () => (await sb.auth.getUser()).data.user;
+// v1.9.7: baca sesi lokal (tanpa permintaan jaringan tiap halaman). Keamanan asli tetap RLS di database.
+KV.getUser = async () => { try { const { data } = await sb.auth.getSession(); return (data.session && data.session.user) || null; } catch (e) { return null; } };
 
 KV.getProfile = async () => {
   const user = await KV.getUser();
