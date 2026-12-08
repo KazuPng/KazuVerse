@@ -72,9 +72,9 @@
     const M = MODELS.anime, t0 = Date.now(); prog("Memuat mesin AI...", 0.04);
     const ort = LOADED.ort || (LOADED.ort = await import(ORT + "ort.webgpu.min.mjs"));
     ort.env.wasm.wasmPaths = ORT; ort.env.wasm.numThreads = 1;
-    let gpu = null; try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
+    // WebGPU dimatikan untuk ISNet: ORT-Web 1.20 gagal di MaxPool ceil_mode ("using ceil() in shape computation is not yet supported for MaxPool"). CPU (WebAssembly) stabil di semua perangkat.
     let sess = null, used = null, last = null;
-    for (const ep of gpu ? ["webgpu", "wasm"] : ["wasm"]) {
+    for (const ep of ["wasm"]) {
       if (LOADED["a" + ep]) { sess = LOADED["a" + ep]; used = ep; break; }
       try {
         const buf = LOADED.abuf || (LOADED.abuf = await getBuf(M.url));
@@ -85,7 +85,7 @@
     }
     if (!sess) throw last || new Error("model tidak dapat dimuat");
     prog("Menghapus background...", 0.8); await new Promise((r) => setTimeout(r, 30));
-    const s = used === "webgpu" ? 1024 : (MOBILE ? 512 : 640), w0 = S.ow, h0 = S.oh;
+    const s = MOBILE ? 512 : 640, w0 = S.ow, h0 = S.oh;
     const h = Math.max(1, h0 > w0 ? s : Math.round((s * h0) / w0)), w = Math.max(1, h0 > w0 ? Math.round((s * w0) / h0) : s), ox = (s - w) >> 1, oy = (s - h) >> 1, n = s * s;
     const cv = document.createElement("canvas"); cv.width = cv.height = s; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.imageSmoothingQuality = "high"; cx.drawImage(S.orig, ox, oy, w, h);
     const px = cx.getImageData(0, 0, s, s).data, f = new Float32Array(3 * n);
