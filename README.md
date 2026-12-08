@@ -34,3 +34,5 @@ v1.9.3: jalankan `docs/supabase_v1.9.3.sql` setelah v1.9.2 (kolom `gallery_items
 v1.9.4: tanpa SQL baru. Panel bertabrakan saling menutup, label kartu menu BUKA, latar lightbox blur, tier Legend hologram, tombol suka kristal, ikon `close.png` dan `like.png`, perbaikan toggle privasi (`KV.updateProfile`).
 
 v1.9.5: tanpa SQL baru. Remove BG aktif (`remove-bg.html`, `js/removebg.js`, CSP `vercel.json` menambah staticimgly.com), tekstur tier Legend kristal acak dan Premium emas berkarat (`assets/tex-*.png`), panah lightbox pakai ikon arrow.
+
+v1.9.6: Remove BG gratis untuk semua tanpa batas (tanpa SQL). Mesin Transformers.js (MODNet, BiRefNet lite); model opsional di `models/` (lihat `models/README.md`).
