@@ -1,6 +1,6 @@
 # PRD KazuVerse
 
-Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 7 Desember 2026 · Versi situs saat ini: v1.9.5
+Pemilik: Kazu.Png\_ (Graphic Designer) · Status: Draft 3 · Dibuat: 27 November 2026 · Diperbarui: 8 Desember 2026 · Versi situs saat ini: v1.9.6
 
 ## 1. Ringkasan
 
@@ -491,4 +491,11 @@ KazuVerse/
 - `vercel.json` CSP: `staticimgly.com` ditambahkan ke `script-src` dan `connect-src`.
 - Tier: Legend memakai ubin kristal acak (`assets/tex-crystal-a.png`, `tex-crystal-b.png`) yang bergeser tepat satu ubin per siklus, foil pelangi lewat `hue-rotate` (loop mulus), kilau menyapu. Premium memakai emas berkarat (`assets/tex-gold.png`, gradien logam `alternate`). `KV.tierTag` memberi tiap tag offset dan fase acak (`--ox`, `--oy`, `--dl`).
 - Lightbox Gallery: panah memakai ikon arrow; jarak ke poster mengikuti lebar poster (`--iw`).
+- Tanpa SQL baru.
+
+## Update v1.9.6: Remove BG Gratis untuk Semua
+- Aturan akses diubah: Remove BG gratis untuk semua pengunjung, tanpa batas harian, tanpa akun, Unduh HD (maks 4096 px) untuk semua. Penghitung kuota tamu (`kv-rbg`) dihapus.
+- Mesin: Transformers.js (`@huggingface/transformers@3` dari jsDelivr). Mode Cepat = `Xenova/modnet` (Apache-2.0); Seimbang = `onnx-community/BiRefNet_lite` dtype q8; Presisi = BiRefNet lite fp16 (WebGPU dengan `shader-f16`) atau fp32. WebGPU dipakai otomatis bila tersedia, jatuh ke WebAssembly bila gagal. Model dan prosesor di-cache selama sesi.
+- Model diunduh dari Hugging Face lalu di-cache browser (tidak ada berkas model di repo agar ukuran repo tetap kecil).
+- Mesin ISNet (`@imgly/background-removal`) dihapus. CSP `vercel.json`: `esm.sh` dan `staticimgly.com` dicabut; `huggingface.co`, `*.huggingface.co`, `*.hf.co` tetap; `unsafe-eval` hanya untuk `/remove-bg`.
 - Tanpa SQL baru.
