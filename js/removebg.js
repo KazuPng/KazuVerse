@@ -1,7 +1,7 @@
 // removebg.js v1.9.5: Remove BG. Model open source (ISNet via @imgly/background-removal) berjalan penuh di browser: gratis, tanpa server, gambar tidak diunggah.
 // Aturan: sudah login = tanpa batas + unduh HD. Belum login = 3 proses per hari (dihitung di perangkat) dan unduh Standar (maks 720 px).
 (function () {
-  const $ = (s) => document.getElementById(s), ENG = [ // urutan percobaan; alias lodash -> lodash-es memperbaiki error "does not provide an export named memoize" pada bundle +esm jsDelivr
+  const $ = (s) => document.getElementById(s), TF = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3", TFM = { modnet: "Xenova/modnet", birefnet: "onnx-community/BiRefNet_lite" }, ENG = [ // urutan percobaan; alias lodash -> lodash-es memperbaiki error "does not provide an export named memoize" pada bundle +esm jsDelivr
     { u: "https://esm.sh/@imgly/background-removal@1.5.5?alias=lodash:lodash-es", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } },
     { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } },
     { u: "https://esm.sh/@imgly/background-removal@1.4.5?alias=lodash:lodash-es", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } },
@@ -44,8 +44,11 @@
       const blob = await new Promise((r) => c.toBlob(r, "image/png"));
       prog("Memuat mesin AI...", 0.05); const model = $("rb-model").value; try { localStorage.setItem("kv-rbm", model); } catch (e) {}
       const cb = (key, cur, tot) => { try { const f = tot ? cur / tot : 0, dl = /fetch/i.test(key); prog(dl ? "Mengunduh model AI " + Math.round(f * 100) + "% (hanya sekali)" : "Menghapus background...", dl ? 0.05 + f * 0.7 : 0.8 + f * 0.19); } catch (x) {} };
+      let fc;
+      if (TFM[model]) { fc = await runTF(blob, model); }
+      else {
       let out = null, last = null;
-      for (const en of ENG) { // coba mesin berurutan; bila satu gagal, pakai cadangan
+      for (const en of ENG) { // mesin ISNet (imgly): coba berurutan
         try {
           const lib = await import(en.u), fn = lib.removeBackground || (lib.default && (lib.default.removeBackground || lib.default));
           if (typeof fn !== "function") throw new Error("API mesin tidak ditemukan");
@@ -53,12 +56,28 @@
         } catch (err) { console.error("[removebg]", en.u, err); last = err; prog("Mencoba mesin cadangan...", 0.06); }
       }
       if (!out) throw last || new Error("mesin tidak tersedia");
-      const fb = await createImageBitmap(out); const fc = document.createElement("canvas"); fc.width = S.ow; fc.height = S.oh; fc.getContext("2d").drawImage(fb, 0, 0, S.ow, S.oh); S.fg = fc; S.cache = null;
+      const fb = await createImageBitmap(out); fc = document.createElement("canvas"); fc.width = S.ow; fc.height = S.oh; fc.getContext("2d").drawImage(fb, 0, 0, S.ow, S.oh);
+      }
+      S.fg = fc; S.cache = null;
       bump(); pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); setView("res"); draw(); toast("Selesai.");
     } catch (e) {
       console.error(e); pr.classList.add("hidden"); $("rb-drop").classList.remove("hidden");
       const msg = String((e && (e.message || e.name)) || e || "tidak diketahui").slice(0, 140); toast("Gagal memproses: " + msg);
     } finally { S.busy = false; ui(); }
+  }
+  // Transformers.js (Apache-2.0 / MIT): MODNet (potret) dan BiRefNet lite (umum). Berjalan di browser lewat ONNX Runtime Web.
+  async function runTF(blob, kind) {
+    prog("Memuat mesin AI...", 0.05); const T = await import(TF); T.env.allowLocalModels = false; const id = TFM[kind];
+    const pc = (p) => { if (p && p.status === "progress" && p.total) prog("Mengunduh model AI " + Math.round(p.progress) + "% (hanya sekali)", 0.05 + (p.progress / 100) * 0.7); };
+    const model = await T.AutoModel.from_pretrained(id, { dtype: "fp32", progress_callback: pc }), proc = await T.AutoProcessor.from_pretrained(id);
+    prog("Menghapus background...", 0.8); const img = await T.RawImage.fromBlob(blob), { pixel_values } = await proc(img);
+    const ss = (model.sessions && model.sessions.model) || model.session, inName = (ss && ss.inputNames && ss.inputNames[0]) || "input";
+    const res = await model({ [inName]: pixel_values }), t = res[Object.keys(res)[0]], dm = t.dims, H = dm[dm.length - 2], W = dm[dm.length - 1], raw = t.data, off = raw.length - H * W;
+    let mn = Infinity, mx = -Infinity; for (let i = 0; i < H * W; i++) { const v = raw[off + i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    const logit = mn < 0 || mx > 1, u8 = new Uint8ClampedArray(H * W); for (let i = 0; i < H * W; i++) { let v = raw[off + i]; if (logit) v = 1 / (1 + Math.exp(-v)); u8[i] = v * 255; }
+    const mk = await new T.RawImage(u8, W, H, 1).resize(S.ow, S.oh), c = document.createElement("canvas"); c.width = S.ow; c.height = S.oh;
+    const x = c.getContext("2d"); x.drawImage(S.orig, 0, 0); const id2 = x.getImageData(0, 0, S.ow, S.oh), d = id2.data, md = mk.data, ch = mk.channels || 1;
+    for (let i = 0; i < S.ow * S.oh; i++) d[i * 4 + 3] = md[i * ch]; x.putImageData(id2, 0, 0); return c;
   }
   function prog(t, f) { $("rb-pt").textContent = t; $("rb-pb").style.width = Math.round(Math.min(1, f) * 100) + "%"; }
 
@@ -116,7 +135,7 @@
   }
   // ---------- event ----------
   const dz = $("rb-drop"), fi = $("rb-file");
-  try { const m = localStorage.getItem("kv-rbm"); if (m) $("rb-model").value = m; } catch (e) {}
+  try { const m = localStorage.getItem("kv-rbm"); if (m && [...$("rb-model").options].some((o) => o.value === m)) $("rb-model").value = m; } catch (e) {}
   dz.onclick = (e) => { if (e.target.closest(".rb-q")) return; fi.click(); };
   dz.onkeydown = (e) => { if (e.target === dz && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fi.click(); } };
   fi.onchange = () => { if (fi.files[0]) pick(fi.files[0]); fi.value = ""; };
