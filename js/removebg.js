@@ -85,12 +85,18 @@
     }
     if (!sess) throw last || new Error("model tidak dapat dimuat");
     prog("Menghapus background...", 0.8); await new Promise((r) => setTimeout(r, 30));
-    const s = MOBILE ? 512 : 640, w0 = S.ow, h0 = S.oh;
-    const h = Math.max(1, h0 > w0 ? s : Math.round((s * h0) / w0)), w = Math.max(1, h0 > w0 ? Math.round((s * w0) / h0) : s), ox = (s - w) >> 1, oy = (s - h) >> 1, n = s * s;
-    const cv = document.createElement("canvas"); cv.width = cv.height = s; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.imageSmoothingQuality = "high"; cx.drawImage(S.orig, ox, oy, w, h);
-    const px = cx.getImageData(0, 0, s, s).data, f = new Float32Array(3 * n);
-    for (let i = 0; i < n; i++) { f[i] = px[i * 4] / 255; f[n + i] = px[i * 4 + 1] / 255; f[2 * n + i] = px[i * 4 + 2] / 255; }
-    const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor("float32", f, [1, 3, s, s]) }), raw = out[sess.outputNames[0]].data, off = raw.length - n;
+    // ISNet anime-seg punya input tetap persegi (1024 × 1024). Gambar dipas ke kotak itu dengan menjaga rasio (sisanya hitam), lalu mask dikembalikan ke ukuran asli gambar: hasil selalu sama dengan dimensi gambar yang diunggah.
+    let s = 1024; try { const md = sess.inputMetadata, sh = md && (Array.isArray(md) ? md[0] : md[sess.inputNames[0]]), d2 = sh && sh.shape; if (d2 && d2[2] > 0 && d2[2] === d2[3]) s = d2[2]; } catch (e) {}
+    const go = async (s) => {
+      const w0 = S.ow, h0 = S.oh, h = Math.max(1, h0 > w0 ? s : Math.round((s * h0) / w0)), w = Math.max(1, h0 > w0 ? Math.round((s * w0) / h0) : s), ox = (s - w) >> 1, oy = (s - h) >> 1, n = s * s;
+      const cv = document.createElement("canvas"); cv.width = cv.height = s; const cx = cv.getContext("2d", { willReadFrequently: true }); cx.imageSmoothingQuality = "high"; cx.drawImage(S.orig, ox, oy, w, h);
+      const px = cx.getImageData(0, 0, s, s).data, f = new Float32Array(3 * n);
+      for (let i = 0; i < n; i++) { f[i] = px[i * 4] / 255; f[n + i] = px[i * 4 + 1] / 255; f[2 * n + i] = px[i * 4 + 2] / 255; }
+      const out = await sess.run({ [sess.inputNames[0]]: new ort.Tensor("float32", f, [1, 3, s, s]) }), raw = out[sess.outputNames[0]].data;
+      return { s, w, h, ox, oy, n, raw, off: raw.length - n };
+    };
+    let R; try { R = await go(s); } catch (e) { const m = /Expected:\s*(\d+)/i.exec(String((e && e.message) || e)); if (m && +m[1] !== s) R = await go(+m[1]); else throw e; }
+    const { w, h, ox, oy, n, raw, off } = R; s = R.s;
     let mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { const v = raw[off + i]; if (v < mn) mn = v; if (v > mx) mx = v; }
     const logit = mn < 0 || mx > 1, mc = document.createElement("canvas"); mc.width = w; mc.height = h; const mxc = mc.getContext("2d"), id = mxc.createImageData(w, h), d = id.data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = raw[off + (y + oy) * s + (x + ox)]; if (logit) v = 1 / (1 + Math.exp(-v)); const j = (y * w + x) * 4; d[j] = d[j + 1] = d[j + 2] = 255; d[j + 3] = v * 255; }
