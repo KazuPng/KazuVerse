@@ -1,26 +1,14 @@
-// removebg.js v1.9.5: Remove BG. Model open source (ISNet via @imgly/background-removal) berjalan penuh di browser: gratis, tanpa server, gambar tidak diunggah.
-// Aturan: sudah login = tanpa batas + unduh HD. Belum login = 3 proses per hari (dihitung di perangkat) dan unduh Standar (maks 720 px).
+// removebg.js v1.9.6: Remove BG. Gratis untuk semua, tanpa batas, tanpa akun. Semua model open source berjalan di browser (Transformers.js + ONNX Runtime Web): gambar tidak diunggah.
+// Model: MODNet (Apache-2.0, potret) dan BiRefNet lite (MIT, umum). Dicari dulu di /models/ (same-origin, bila Anda menaruh berkas model di repo), lalu dari Hugging Face.
 (function () {
-  const $ = (s) => document.getElementById(s), TF = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3", TFM = { modnet: "Xenova/modnet", birefnet: "onnx-community/BiRefNet_lite" }, ENG = [ // urutan percobaan; alias lodash -> lodash-es memperbaiki error "does not provide an export named memoize" pada bundle +esm jsDelivr
-    { u: "https://esm.sh/@imgly/background-removal@1.5.5?alias=lodash:lodash-es", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } },
-    { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", m: { isnet_quint8: "isnet_quint8", isnet_fp16: "isnet_fp16", isnet: "isnet" } },
-    { u: "https://esm.sh/@imgly/background-removal@1.4.5?alias=lodash:lodash-es", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } },
-    { u: "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm", m: { isnet_quint8: "small", isnet_fp16: "medium", isnet: "medium" } }], MAXIN = 15e6, MAXSIDE = 4096, GUEST_DAY = 3, SD = 720;
-  const S = { me: null, name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, crop: false, view: "res", busy: false, cache: null };
+  const $ = (s) => document.getElementById(s), TF = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3", MAXIN = 15e6, MAXSIDE = 4096;
+  const MODELS = { modnet: { id: "Xenova/modnet", kind: "wasm" }, birefnet_q: { id: "onnx-community/BiRefNet_lite", kind: "q8" }, birefnet: { id: "onnx-community/BiRefNet_lite", kind: "full" } }, LOADED = {};
+  const S = { name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, crop: false, view: "res", busy: false, cache: null };
   const SW = [["transparent", "ck", "Transparan"], ["#ffffff", "", "Putih"], ["#111111", "", "Hitam"], ["#ff8fb1", "", "Pink"], ["#ffd93d", "", "Kuning"], ["#9dff00", "", "Lime"], ["#7fe8b8", "", "Mint"], ["#79c7ff", "", "Biru"], ["#b69cff", "", "Ungu"], ["blur", "bl", "Blur latar asli"]];
-  const day = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  const used = () => { try { const j = JSON.parse(localStorage.getItem("kv-rbg") || "{}"); return j.d === day() ? j.n | 0 : 0; } catch (e) { return 0; } };
-  const bump = () => { try { localStorage.setItem("kv-rbg", JSON.stringify({ d: day(), n: used() + 1 })); } catch (e) {} };
-  const left = () => (S.me ? Infinity : Math.max(0, GUEST_DAY - used()));
   const toast = (m) => KV.toast(m);
   const nl = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
   function ui() {
-    const q = $("rb-quota"), l = left();
-    q.className = "rb-chip" + (S.me ? "" : l ? "" : " warn");
-    q.textContent = S.me ? "Login · tanpa batas" : l ? "Tamu · sisa " + l + " dari " + GUEST_DAY + " hari ini" : "Batas harian tamu habis · masuk untuk tanpa batas";
-    const hd = $("rb-hd"), sd = $("rb-sd"); sd.hidden = !!S.me; hd.textContent = S.me ? "Unduh HD" : "Masuk untuk Unduh HD";
-    $("rb-note").textContent = S.me ? "Unduhan HD memakai resolusi asli gambarmu (maks " + nl(MAXSIDE) + " px)." : "Tamu: hasil bisa diunduh versi Standar. Masuk (gratis) untuk Unduh HD dan proses tanpa batas.";
     const sw = $("rb-sw"); if (!sw.firstChild) {
       sw.innerHTML = SW.map(([v, c, t]) => `<button type="button" class="${c}" style="--c:${v === "transparent" || v === "blur" ? "transparent" : v}" data-v="${v}" title="${t}" aria-label="${t}"></button>`).join("") + '<input type="color" id="rb-col" value="#ffffff" title="Warna sendiri" aria-label="Warna sendiri">';
       sw.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; S.bg = b.dataset.v; paintSw(); draw(); };
@@ -35,7 +23,6 @@
     if (S.busy) return;
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("Pilih gambar JPG, PNG, atau WebP.");
     if (file.size > MAXIN) return toast("Maksimal 15 MB.");
-    if (left() <= 0) { $("rb-quota").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("Batas harian tamu habis. Masuk (gratis) untuk tanpa batas."); }
     S.busy = true; const pr = $("rb-prog"); pr.classList.remove("hidden"); $("rb-work").classList.add("hidden"); prog("Membaca gambar...", 0.02);
     try {
       let bm = await createImageBitmap(file); const k = Math.min(1, MAXSIDE / Math.max(bm.width, bm.height));
@@ -43,41 +30,39 @@
       S.ow = c.width; S.oh = c.height; S.orig = c; S.name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "gambar";
       const blob = await new Promise((r) => c.toBlob(r, "image/png"));
       prog("Memuat mesin AI...", 0.05); const model = $("rb-model").value; try { localStorage.setItem("kv-rbm", model); } catch (e) {}
-      const cb = (key, cur, tot) => { try { const f = tot ? cur / tot : 0, dl = /fetch/i.test(key); prog(dl ? "Mengunduh model AI " + Math.round(f * 100) + "% (hanya sekali)" : "Menghapus background...", dl ? 0.05 + f * 0.7 : 0.8 + f * 0.19); } catch (x) {} };
-      let fc;
-      if (TFM[model]) { fc = await runTF(blob, model); }
-      else {
-      let out = null, last = null;
-      for (const en of ENG) { // mesin ISNet (imgly): coba berurutan
-        try {
-          const lib = await import(en.u), fn = lib.removeBackground || (lib.default && (lib.default.removeBackground || lib.default));
-          if (typeof fn !== "function") throw new Error("API mesin tidak ditemukan");
-          out = await fn(blob, { model: en.m[model], output: { format: "image/png", quality: 1 }, progress: cb }); break;
-        } catch (err) { console.error("[removebg]", en.u, err); last = err; prog("Mencoba mesin cadangan...", 0.06); }
-      }
-      if (!out) throw last || new Error("mesin tidak tersedia");
-      const fb = await createImageBitmap(out); fc = document.createElement("canvas"); fc.width = S.ow; fc.height = S.oh; fc.getContext("2d").drawImage(fb, 0, 0, S.ow, S.oh);
-      }
+      const fc = await runTF(blob, model);
       S.fg = fc; S.cache = null;
-      bump(); pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); setView("res"); draw(); toast("Selesai.");
+      pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); setView("res"); draw(); toast("Selesai.");
     } catch (e) {
       console.error(e); pr.classList.add("hidden"); $("rb-drop").classList.remove("hidden");
-      const msg = String((e && (e.message || e.name)) || e || "tidak diketahui").slice(0, 140); toast("Gagal memproses: " + msg);
+      const msg = String((e && (e.message || e.name)) || e || "tidak diketahui").slice(0, 140); toast("Gagal memproses gambar: " + msg);
     } finally { S.busy = false; ui(); }
   }
-  // Transformers.js (Apache-2.0 / MIT): MODNet (potret) dan BiRefNet lite (umum). Berjalan di browser lewat ONNX Runtime Web.
-  async function runTF(blob, kind) {
-    prog("Memuat mesin AI...", 0.05); const T = await import(TF); T.env.allowLocalModels = false; const id = TFM[kind];
-    const pc = (p) => { if (p && p.status === "progress" && p.total) prog("Mengunduh model AI " + Math.round(p.progress) + "% (hanya sekali)", 0.05 + (p.progress / 100) * 0.7); };
-    const model = await T.AutoModel.from_pretrained(id, { dtype: "fp32", progress_callback: pc }), proc = await T.AutoProcessor.from_pretrained(id);
-    prog("Menghapus background...", 0.8); const img = await T.RawImage.fromBlob(blob), { pixel_values } = await proc(img);
+  // Transformers.js: MODNet (potret) dan BiRefNet lite (umum). Perangkat dengan WebGPU otomatis dipercepat; selain itu WebAssembly.
+  async function runTF(blob, key) {
+    const M = MODELS[key], t0 = Date.now(); prog("Memuat mesin AI...", 0.05);
+    const T = await import(TF); T.env.allowLocalModels = true; T.env.allowRemoteModels = true; T.env.localModelPath = "/models/";
+    let gpu = null; try { gpu = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) {}
+    const f16 = !!(gpu && gpu.features && gpu.features.has("shader-f16"));
+    const plan = M.kind === "q8" ? [{ device: "wasm", dtype: "q8" }, { device: "wasm", dtype: "fp32" }] : M.kind === "full" ? (gpu ? [{ device: "webgpu", dtype: f16 ? "fp16" : "fp32" }, { device: "wasm", dtype: "fp32" }] : [{ device: "wasm", dtype: "fp32" }]) : [{ device: "wasm", dtype: "fp32" }];
+    const pc = (p) => { if (p && p.status === "progress" && p.total) prog("Mengunduh model AI " + Math.round(p.progress) + "% · hanya sekali, berikutnya instan", 0.05 + (p.progress / 100) * 0.65); };
+    let model = null, last = null, used = null;
+    for (const o of plan) {
+      const ck = key + o.device + o.dtype; if (LOADED[ck]) { model = LOADED[ck].m; used = ck; break; }
+      try { model = await T.AutoModel.from_pretrained(M.id, { device: o.device, dtype: o.dtype, progress_callback: pc }); LOADED[ck] = { m: model }; used = ck; break; }
+      catch (e) { console.error("[removebg] muat model gagal", M.id, o, e); last = e; prog("Mencoba mode lain...", 0.06); }
+    }
+    if (!model) throw last || new Error("model tidak dapat dimuat");
+    if (!LOADED.proc) LOADED.proc = {}; const proc = LOADED.proc[M.id] || (LOADED.proc[M.id] = await T.AutoProcessor.from_pretrained(M.id));
+    prog("Menghapus background...", 0.75); const img = await T.RawImage.fromBlob(blob), { pixel_values } = await proc(img);
     const ss = (model.sessions && model.sessions.model) || model.session, inName = (ss && ss.inputNames && ss.inputNames[0]) || "input";
     const res = await model({ [inName]: pixel_values }), t = res[Object.keys(res)[0]], dm = t.dims, H = dm[dm.length - 2], W = dm[dm.length - 1], raw = t.data, off = raw.length - H * W;
     let mn = Infinity, mx = -Infinity; for (let i = 0; i < H * W; i++) { const v = raw[off + i]; if (v < mn) mn = v; if (v > mx) mx = v; }
     const logit = mn < 0 || mx > 1, u8 = new Uint8ClampedArray(H * W); for (let i = 0; i < H * W; i++) { let v = raw[off + i]; if (logit) v = 1 / (1 + Math.exp(-v)); u8[i] = v * 255; }
     const mk = await new T.RawImage(u8, W, H, 1).resize(S.ow, S.oh), c = document.createElement("canvas"); c.width = S.ow; c.height = S.oh;
     const x = c.getContext("2d"); x.drawImage(S.orig, 0, 0); const id2 = x.getImageData(0, 0, S.ow, S.oh), d = id2.data, md = mk.data, ch = mk.channels || 1;
-    for (let i = 0; i < S.ow * S.oh; i++) d[i * 4 + 3] = md[i * ch]; x.putImageData(id2, 0, 0); return c;
+    for (let i = 0; i < S.ow * S.oh; i++) d[i * 4 + 3] = md[i * ch]; x.putImageData(id2, 0, 0);
+    console.info("[removebg]", used, ((Date.now() - t0) / 1000).toFixed(1) + "s"); return c;
   }
   function prog(t, f) { $("rb-pt").textContent = t; $("rb-pb").style.width = Math.round(Math.min(1, f) * 100) + "%"; }
 
@@ -129,8 +114,7 @@
     const c = compose(maxSide); let src = c;
     if (fmt === "jpg" && S.bg === "transparent") { src = document.createElement("canvas"); src.width = c.width; src.height = c.height; const x = src.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(c, 0, 0); }
     const blob = await new Promise((r) => src.toBlob(r, mime, 0.95)); if (!blob) return toast("Gagal membuat berkas.");
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kazuverse-removebg-" + S.name + (maxSide <= SD ? "-sd" : "") + "." + fmt; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    try { KV.audit && S.me && KV.audit("tool.removebg", fmt + " " + c.width + "x" + c.height); } catch (e) {}
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kazuverse-removebg-" + S.name + "" + "." + fmt; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast("Terunduh " + c.width + "×" + c.height + " px.");
   }
   // ---------- event ----------
@@ -149,9 +133,7 @@
   $("rb-f").oninput = (e) => { S.feather = +e.target.value; $("rb-fo").textContent = e.target.value; later(); };
   $("rb-s").oninput = (e) => { S.shift = +e.target.value; $("rb-so").textContent = e.target.value; later(); };
   $("rb-crop").onchange = (e) => { S.crop = e.target.checked; draw(); };
-  $("rb-hd").onclick = () => { if (!S.me) { toast("Masuk dulu untuk Unduh HD."); setTimeout(() => { location.href = "login"; }, 1100); return; } save(MAXSIDE); };
-  $("rb-sd").onclick = () => save(SD);
+  $("rb-hd").onclick = () => save(MAXSIDE);
   $("rb-new").onclick = () => { S.fg = S.orig = S.cache = null; $("rb-work").classList.add("hidden"); $("rb-drop").classList.remove("hidden"); ui(); };
-  document.addEventListener("kv-auth", (e) => { S.me = e.detail && e.detail.user; ui(); }, { once: true });
   ui();
 })();
