@@ -26,7 +26,7 @@
   <b>Tarik gambar ke sini</b>
   <span>atau klik untuk memilih, atau tempel dengan Ctrl+V</span>
   <small>JPG, PNG, atau WebP, maksimal 15 MB. Gambar tidak diunggah ke server: diproses langsung di browser.</small>
-  <div class="rb-q"><label>Kualitas model <select id="rb-model"><option value="isnet_quint8">Cepat (±44 MB)</option><option value="isnet_fp16" selected>Seimbang (±88 MB)</option><option value="isnet">Terbaik (±176 MB)</option></select></label></div>
+  <div class="rb-q"><label>Kualitas model <select id="rb-model"><option value="modnet" selected>Potret · MODNet (±26 MB, cepat)</option><option value="birefnet">Umum · BiRefNet lite (±220 MB, terbaik)</option><option value="isnet_fp16">Umum · ISNet (±88 MB)</option></select></label></div>
   <input type="file" id="rb-file" accept="image/jpeg,image/png,image/webp" hidden>
 </div>
 <div class="card rb-prog hidden" id="rb-prog"><p id="rb-pt">Menyiapkan...</p><div class="gm-prog"><i id="rb-pb"></i></div><small id="rb-ps">Model diunduh sekali lalu tersimpan di browser, proses berikutnya jauh lebih cepat.</small></div>
