@@ -19,6 +19,13 @@
 <script src="js/supabase.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/layout.js"></script>
+<style>
+.rb-row[hidden]{display:none}.rb-tools{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.rb-tools button{font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;padding:.5rem .4rem;color:inherit;background:var(--surface);border:2.5px solid var(--line);border-radius:10px;box-shadow:0 2px 0 var(--line)}.rb-tools button.on{background:var(--lime);color:#111}
+.rb-seg button:disabled{opacity:.4;cursor:default}.rb-board.rb-paint{touch-action:none;cursor:crosshair}
+.rb-stage.zm{overflow:auto;place-items:start;max-height:78vh}.zm .rb-board{touch-action:pan-x pan-y pinch-zoom}.zm .rb-board.rb-paint{touch-action:none}
+.rb-cur{position:absolute;pointer-events:none;border:2px solid #111;box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff;border-radius:50%;transform:translate(-50%,-50%);z-index:3}
+</style>
 </head>
 <body>
 <main>
@@ -33,12 +40,20 @@
 </div>
 <div class="card rb-prog hidden" id="rb-prog"><p id="rb-pt">Menyiapkan...</p><div class="gm-prog"><i id="rb-pb"></i></div><small id="rb-ps">Model diunduh sekali lalu tersimpan di browser, proses berikutnya jauh lebih cepat.</small></div>
 <div class="rb-work hidden" id="rb-work">
-  <div class="rb-stage"><div class="rb-board ck" id="rb-board"><canvas id="rb-cv"></canvas><canvas class="rb-o" id="rb-o" hidden></canvas><div class="rb-cmp" id="rb-cmp" hidden><i>⇆</i></div><input class="rb-range" id="rb-range" type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan" hidden><span class="rb-tag a" id="rb-ta" hidden>ASLI</span><span class="rb-tag b" id="rb-tb" hidden>HASIL</span></div></div>
+  <div class="rb-stage" id="rb-stage"><div class="rb-board ck" id="rb-board"><canvas id="rb-cv"></canvas><canvas class="rb-o" id="rb-o" hidden></canvas><div class="rb-cmp" id="rb-cmp" hidden><i>⇆</i></div><input class="rb-range" id="rb-range" type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan" hidden><span class="rb-tag a" id="rb-ta" hidden>ASLI</span><span class="rb-tag b" id="rb-tb" hidden>HASIL</span><div class="rb-cur" id="rb-cur" hidden></div></div></div>
   <aside class="card rb-side">
     <div><h4>Tampilan</h4><div class="rb-seg" id="rb-view"><button type="button" data-v="res" class="on">Hasil</button><button type="button" data-v="cmp">Bandingkan</button></div></div>
+    <div><h4>Alat</h4><div class="rb-tools" id="rb-tools"><button type="button" data-t="pan" class="on">Geser</button><button type="button" data-t="erase">Kuas Hapus</button><button type="button" data-t="restore">Kuas Pulihkan</button><button type="button" data-t="auto-del">Auto Hapus</button><button type="button" data-t="auto-add">Auto Pulihkan</button></div></div>
+    <label class="rb-row" id="rb-bszrow" hidden><span>Ukuran kuas <output id="rb-bso">40</output></span><input id="rb-bsz" type="range" min="2" max="400" value="40"></label>
+    <label class="rb-row" id="rb-bhrow" hidden><span>Kekerasan kuas <output id="rb-bho">80</output></span><input id="rb-bh" type="range" min="0" max="100" value="80"></label>
+    <label class="rb-row" id="rb-wtrow" hidden><span>Toleransi pilih <output id="rb-wto">32</output></span><input id="rb-wt" type="range" min="2" max="120" value="32"></label>
+    <label class="rb-row"><span>Zoom <output id="rb-zo">100%</output></span><input id="rb-z" type="range" min="1" max="4" step="0.25" value="1"></label>
+    <div class="rb-seg"><button type="button" id="rb-undo" disabled>Undo</button><button type="button" id="rb-redo" disabled>Redo</button></div>
+    <div class="rb-seg"><button type="button" id="rb-tidy">Rapikan bintik</button><button type="button" id="rb-base">Reset hasil AI</button></div>
     <div><h4>Latar</h4><div class="rb-sw" id="rb-sw"></div></div>
     <label class="rb-row" id="rb-tolrow" hidden><span>Toleransi warna <output id="rb-to">45</output></span><input id="rb-t" type="range" min="5" max="150" value="45"></label>
     <label class="rb-row"><span>Haluskan tepi <output id="rb-fo">0</output></span><input id="rb-f" type="range" min="0" max="6" value="0"></label>
+    <label class="rb-row"><span>Ketajaman tepi <output id="rb-sho">2</output></span><input id="rb-sh" type="range" min="0" max="10" value="2"></label>
     <label class="rb-row"><span>Geser tepi <output id="rb-so">0</output></span><input id="rb-s" type="range" min="-3" max="3" value="0"></label>
     <label class="rb-chk"><input type="checkbox" id="rb-crop"> Pangkas ke objek</label>
     <div><h4>Format</h4><select id="rb-fmt"><option value="png">PNG (transparan)</option><option value="webp">WebP</option><option value="jpg">JPG (latar penuh)</option></select></div>
