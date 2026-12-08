@@ -6,7 +6,7 @@
   const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/", FLAG = "kv-rb-busy", KEY = "kv-rbm2";
   // v1.9.7: model Presisi 220 MB (BiRefNet fp32) dibuang: membuat tab HP kehabisan memori ("Yah! Terjadi masalah"). Diganti ISNet anime (176 MB, WebGPU), MODNet potret, dan mode Warna latar (tanpa model).
   const MODELS = { anime: { kind: "ort", url: "https://huggingface.co/skytnt/anime-seg/resolve/main/isnetis.onnx", t: "AI Anime (ISNet) · ilustrasi, anime, karakter (±176 MB)" }, modnet: { id: "Xenova/modnet", kind: "wasm", t: "AI Potret (MODNet) · foto orang (±26 MB)" }, color: { kind: "color", t: "Warna latar · latar polos, instan, tanpa unduhan" }, birefnet_q: { id: "onnx-community/BiRefNet_lite", kind: "q8", t: "AI Objek umum (BiRefNet lite) · khusus desktop (±55 MB)" } }, LOADED = {};
-  const S = { name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, tol: 45, model: "anime", crop: false, view: "res", busy: false, cache: null };
+  const S = { name: "gambar", ow: 0, oh: 0, orig: null, fg: null, bg: "transparent", color: "#ffffff", feather: 0, shift: 0, tol: 45, model: "anime", sharp: 2, tool: "pan", bsz: 40, bh: 80, wt: 32, zoom: 1, hist: [], redo: [], base: null, od: null, drawing: false, last: null, raf: 0, crop: false, view: "res", busy: false, cache: null };
   const SW = [["transparent", "ck", "Transparan"], ["#ffffff", "", "Putih"], ["#111111", "", "Hitam"], ["#ff8fb1", "", "Pink"], ["#ffd93d", "", "Kuning"], ["#9dff00", "", "Lime"], ["#7fe8b8", "", "Mint"], ["#79c7ff", "", "Biru"], ["#b69cff", "", "Ungu"], ["blur", "bl", "Blur latar asli"]];
   const toast = (m) => KV.toast(m);
   const nl = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -45,7 +45,7 @@
       if (model === "color") { S.tol = +$("rb-t").value; prog("Menghapus background...", 0.5); await new Promise((r) => setTimeout(r, 30)); fc = runColor(); }
       else if (model === "anime") fc = await runAnime();
       else fc = await runTF(await new Promise((r) => c.toBlob(r, "image/png")), model);
-      S.fg = fc; S.cache = null;
+      setFg(fc); initTools();
       pr.classList.add("hidden"); $("rb-drop").classList.add("hidden"); $("rb-work").classList.remove("hidden"); ui(); tolRow(); setView("res"); draw(); toast("Selesai.");
     } catch (e) {
       console.error(e); pr.classList.add("hidden"); $("rb-drop").classList.remove("hidden");
@@ -144,13 +144,13 @@
 
   // ---------- tepi (haluskan + geser) ----------
   function refined(w, h) {
-    const key = [w, h, S.feather, S.shift].join(); if (S.cache && S.cache.key === key) return S.cache.c;
+    const key = [w, h, S.feather, S.shift, S.sharp].join(); if (S.cache && S.cache.key === key) return S.cache.c;
     const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(S.fg, 0, 0, w, h);
-    if (S.feather || S.shift) {
+    if (S.feather || S.shift || S.sharp) {
       const id = x.getImageData(0, 0, w, h), d = id.data, n = w * h, sc = w / S.ow; let a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = d[i * 4 + 3] / 255;
       const r = Math.max(S.feather ? S.feather : 0, S.shift ? 1 : 0) * Math.max(0.5, sc), rr = Math.round(r); let t = new Float32Array(n);
       for (let p = 0; p < 2 && rr > 0; p++) { box(a, t, w, h, rr, true); box(t, a, w, h, rr, false); }
-      const th = 0.5 - S.shift * 0.1, k = S.feather ? 2.6 : 6;
+      const th = 0.5 - S.shift * 0.1, k = S.feather ? 2.6 : (S.sharp ? 1 + S.sharp * 1.6 : 6);
       for (let i = 0; i < n; i++) { const v = Math.min(1, Math.max(0, (a[i] - th) * k + 0.5)); d[i * 4 + 3] = Math.round(v * 255); }
       x.putImageData(id, 0, 0);
     }
@@ -175,14 +175,96 @@
     else if (S.bg !== "transparent") { x.fillStyle = S.bg; x.fillRect(0, 0, W, H); }
     x.drawImage(fg, 0, 0); return c;
   }
+  const PS = () => (S.zoom > 1 ? 2800 : 1400);
   function draw() {
-    if (!S.fg) return; const c = compose(1400), cv = $("rb-cv"); cv.width = c.width; cv.height = c.height; cv.getContext("2d").drawImage(c, 0, 0);
+    if (!S.fg) return; const ps = PS(), c = compose(ps), cv = $("rb-cv"); if (cv.width !== c.width || cv.height !== c.height) { cv.width = c.width; cv.height = c.height; }
+    const cx = cv.getContext("2d"); cx.clearRect(0, 0, c.width, c.height); cx.drawImage(c, 0, 0);
+    if (S.view !== "cmp") return;
     const o = $("rb-o"); o.width = c.width; o.height = c.height; const ox = o.getContext("2d"); ox.clearRect(0, 0, c.width, c.height);
-    if (S.crop) { /* pembanding mengikuti area pangkas: tampilkan asli di area yang sama */ const k = Math.min(1, 1400 / Math.max(S.ow, S.oh)), f = refined(Math.round(S.ow * k), Math.round(S.oh * k)), b = bounds(f); ox.drawImage(S.orig, b.x / k, b.y / k, b.w / k, b.h / k, 0, 0, c.width, c.height); } else ox.drawImage(S.orig, 0, 0, c.width, c.height);
+    if (S.crop) { /* pembanding mengikuti area pangkas: tampilkan asli di area yang sama */ const k = Math.min(1, ps / Math.max(S.ow, S.oh)), f = refined(Math.round(S.ow * k), Math.round(S.oh * k)), b = bounds(f); ox.drawImage(S.orig, b.x / k, b.y / k, b.w / k, b.h / k, 0, 0, c.width, c.height); } else ox.drawImage(S.orig, 0, 0, c.width, c.height);
   }
   function setView(v) {
-    S.view = v; const cmp = v === "cmp"; $("rb-o").hidden = !cmp; $("rb-cmp").hidden = !cmp; $("rb-range").hidden = !cmp; $("rb-ta").hidden = !cmp; $("rb-tb").hidden = !cmp;
-    $("rb-view").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); if (cmp) { $("rb-range").value = 50; $("rb-board").style.setProperty("--p", "50%"); }
+    S.view = v; const cmp = v === "cmp"; if (cmp && S.tool !== "pan") setTool("pan"); $("rb-o").hidden = !cmp; $("rb-cmp").hidden = !cmp; $("rb-range").hidden = !cmp; $("rb-ta").hidden = !cmp; $("rb-tb").hidden = !cmp;
+    $("rb-view").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); if (cmp) { $("rb-range").value = 50; $("rb-board").style.setProperty("--p", "50%"); draw(); }
+  }
+  // ---------- alat edit: kuas, auto select, undo/redo, zoom ----------
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TOOLS = ["pan", "erase", "restore", "auto-del", "auto-add"];
+  function setFg(c) {
+    S.fg = c; S.cache = null; S.hist = []; S.redo = []; S.od = null;
+    S.base = c.getContext("2d").getImageData(0, 0, c.width, c.height); updHist();
+  }
+  function initTools() {
+    const m = Math.max(S.ow, S.oh), sz = $("rb-bsz"); sz.max = clamp(Math.round(m / 4), 60, 600); S.bsz = clamp(Math.round(m * 0.04), 8, +sz.max); sz.value = S.bsz; $("rb-bso").textContent = S.bsz;
+    S.zoom = 1; $("rb-z").value = 1; $("rb-zo").textContent = "100%"; applyZoom(); setTool("pan");
+  }
+  function setTool(t) {
+    S.tool = t; S.drawing = false; if (t !== "pan" && S.view === "cmp") setView("res");
+    $("rb-tools").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+    const brush = t === "erase" || t === "restore", auto = t === "auto-del" || t === "auto-add";
+    $("rb-bszrow").hidden = !brush; $("rb-bhrow").hidden = !brush; $("rb-wtrow").hidden = !auto; $("rb-board").classList.toggle("rb-paint", t !== "pan"); $("rb-cur").hidden = true;
+  }
+  function applyZoom() {
+    const z = S.zoom, bd = $("rb-board"), cv = $("rb-cv");
+    bd.style.width = z > 1 ? z * 100 + "%" : ""; bd.style.maxWidth = z > 1 ? "none" : ""; cv.style.width = z > 1 ? "100%" : ""; cv.style.maxWidth = z > 1 ? "none" : ""; cv.style.maxHeight = z > 1 ? "none" : "";
+    $("rb-stage").classList.toggle("zm", z > 1);
+  }
+  function updHist() { const u = $("rb-undo"), r = $("rb-redo"); if (u) { u.disabled = !S.hist.length; r.disabled = !S.redo.length; } }
+  function snap() {
+    const c = S.fg; S.hist.push(c.getContext("2d").getImageData(0, 0, c.width, c.height));
+    const cap = Math.max(3, Math.min(25, Math.floor(160e6 / (c.width * c.height * 4)))); while (S.hist.length > cap) S.hist.shift(); S.redo = []; updHist();
+  }
+  function swap(from, to) {
+    if (!from.length || !S.fg) return; const c = S.fg, x = c.getContext("2d"); to.push(x.getImageData(0, 0, c.width, c.height)); x.putImageData(from.pop(), 0, 0); S.cache = null; draw(); updHist();
+  }
+  const undo = () => swap(S.hist, S.redo), redo = () => swap(S.redo, S.hist);
+  function soon() { if (S.raf) return; S.raf = requestAnimationFrame(() => { S.raf = 0; S.cache = null; draw(); }); }
+  function pt(e) { const r = $("rb-cv").getBoundingClientRect(); return { x: clamp(((e.clientX - r.left) / r.width) * S.ow, 0, S.ow - 1), y: clamp(((e.clientY - r.top) / r.height) * S.oh, 0, S.oh - 1) }; }
+  let TMP = null;
+  function stamp(x, y) {
+    const r = S.bsz / 2, hard = S.bh / 100, fx = S.fg.getContext("2d"), r0 = Math.max(0, Math.min(r * hard, r - 0.5));
+    if (S.tool === "erase") {
+      const g = fx.createRadialGradient(x, y, r0, x, y, r); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      fx.save(); fx.globalCompositeOperation = "destination-out"; fx.fillStyle = g; fx.fillRect(x - r, y - r, r * 2, r * 2); fx.restore();
+    } else {
+      const d = Math.ceil(r * 2) + 2, sx = Math.round(x - d / 2), sy = Math.round(y - d / 2); if (!TMP) TMP = document.createElement("canvas"); if (TMP.width < d || TMP.height < d) { TMP.width = d; TMP.height = d; }
+      const t = TMP.getContext("2d"); t.globalCompositeOperation = "source-over"; t.clearRect(0, 0, TMP.width, TMP.height);
+      const g = t.createRadialGradient(x - sx, y - sy, r0, x - sx, y - sy, r); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); t.fillStyle = g; t.fillRect(0, 0, d, d);
+      t.globalCompositeOperation = "source-in"; t.drawImage(S.orig, sx, sy, d, d, 0, 0, d, d); fx.drawImage(TMP, 0, 0, d, d, sx, sy, d, d);
+    }
+  }
+  function stroke(a, b) { const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(L / Math.max(1, S.bsz * 0.15))); for (let i = 1; i <= n; i++) stamp(a.x + (dx * i) / n, a.y + (dy * i) / n); }
+  function ring(e) {
+    const c = $("rb-cur"); if (S.tool !== "erase" && S.tool !== "restore") { c.hidden = true; return; }
+    const bd = $("rb-board").getBoundingClientRect(), cr = $("rb-cv").getBoundingClientRect(), d = Math.max(4, S.bsz * (cr.width / S.ow));
+    c.hidden = false; c.style.width = c.style.height = d + "px"; c.style.left = e.clientX - bd.left + "px"; c.style.top = e.clientY - bd.top + "px";
+  }
+  // Auto Select: pilih area berwarna mirip yang saling tersambung dari titik yang disentuh, lalu hapus atau pulihkan.
+  function autoSel(p, add) {
+    const w = S.ow, h = S.oh, n = w * h; if (!S.od) S.od = S.orig.getContext("2d").getImageData(0, 0, w, h).data;
+    const d = S.od, sx = Math.floor(p.x), sy = Math.floor(p.y), i0 = (sy * w + sx) * 4, r0 = d[i0], g0 = d[i0 + 1], b0 = d[i0 + 2], T2 = S.wt * S.wt;
+    const seen = new Uint8Array(n), q = new Int32Array(n); let qh = 0, qt = 0; const s0 = sy * w + sx; seen[s0] = 1; q[qt++] = s0;
+    const ok = (k) => { const i = k * 4, a = d[i] - r0, b = d[i + 1] - g0, c = d[i + 2] - b0; return a * a + b * b + c * c <= T2; };
+    const nb = (k, f) => { const x = k % w; if (x > 0) f(k - 1); if (x < w - 1) f(k + 1); if (k >= w) f(k - w); if (k < n - w) f(k + w); };
+    const grow = (k) => { if (!seen[k] && ok(k)) { seen[k] = 1; q[qt++] = k; } };
+    while (qh < qt) nb(q[qh++], grow);
+    const core = qt; for (let i = 0; i < core; i++) nb(q[i], (k) => { if (!seen[k]) { seen[k] = 1; q[qt++] = k; } }); // tepi 1 px ikut, agar tidak ada garis sisa
+    snap(); const c = S.fg, fx = c.getContext("2d"), id = fx.getImageData(0, 0, w, h), fd = id.data;
+    for (let i = 0; i < qt; i++) { const k = q[i] * 4; if (add) { fd[k] = d[k]; fd[k + 1] = d[k + 1]; fd[k + 2] = d[k + 2]; fd[k + 3] = 255; } else fd[k + 3] = 0; }
+    fx.putImageData(id, 0, 0); S.cache = null; draw(); toast((add ? "Dipulihkan " : "Dihapus ") + nl(core) + " piksel.");
+  }
+  // Rapikan: bintik kecil di dalam area (bukan menyentuh tepi gambar) dibuang, lubang kecil ditutup.
+  function tidy() {
+    if (!S.fg) return; const w = S.ow, h = S.oh, n = w * h; snap(); const c = S.fg, fx = c.getContext("2d"), id = fx.getImageData(0, 0, w, h), fd = id.data;
+    if (!S.od) S.od = S.orig.getContext("2d").getImageData(0, 0, w, h).data; const od = S.od, lim = Math.max(30, Math.round(n * 0.002)), vis = new Uint8Array(n), q = new Int32Array(n); let fixed = 0;
+    for (let s0 = 0; s0 < n; s0++) {
+      if (vis[s0]) continue; const fgc = fd[s0 * 4 + 3] > 127; let qh = 0, qt = 0, edge = false; vis[s0] = 1; q[qt++] = s0; const t = (m) => { if (!vis[m] && (fd[m * 4 + 3] > 127) === fgc) { vis[m] = 1; q[qt++] = m; } };
+      while (qh < qt) {
+        const k = q[qh++], x = k % w, y = (k / w) | 0; if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+        if (x > 0) t(k - 1); if (x < w - 1) t(k + 1); if (y > 0) t(k - w); if (y < h - 1) t(k + w);
+      }
+      if (qt < lim && !edge) { fixed++; for (let i = 0; i < qt; i++) { const k = q[i] * 4; if (fgc) fd[k + 3] = 0; else { fd[k] = od[k]; fd[k + 1] = od[k + 1]; fd[k + 2] = od[k + 2]; fd[k + 3] = 255; } } }
+    }
+    fx.putImageData(id, 0, 0); S.cache = null; draw(); toast(fixed ? "Dirapikan: " + nl(fixed) + " bagian kecil." : "Tidak ada bintik kecil.");
   }
   // ---------- unduh ----------
   async function save(maxSide) {
@@ -208,10 +290,28 @@
   let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(draw, 90); };
   $("rb-f").oninput = (e) => { S.feather = +e.target.value; $("rb-fo").textContent = e.target.value; later(); };
   $("rb-s").oninput = (e) => { S.shift = +e.target.value; $("rb-so").textContent = e.target.value; later(); };
-  $("rb-t").oninput = (e) => { S.tol = +e.target.value; $("rb-to").textContent = e.target.value; if (S.model === "color" && S.orig && !S.busy) { clearTimeout(tm2); tm2 = setTimeout(() => { S.fg = runColor(); S.cache = null; draw(); }, 120); } };
+  $("rb-t").oninput = (e) => { S.tol = +e.target.value; $("rb-to").textContent = e.target.value; if (S.model === "color" && S.orig && !S.busy) { clearTimeout(tm2); tm2 = setTimeout(() => { setFg(runColor()); draw(); }, 120); } };
   let tm2 = 0;
   $("rb-crop").onchange = (e) => { S.crop = e.target.checked; draw(); };
   $("rb-hd").onclick = () => save(MAXSIDE);
-  $("rb-new").onclick = () => { S.fg = S.orig = S.cache = null; $("rb-work").classList.add("hidden"); $("rb-drop").classList.remove("hidden"); ui(); };
+  $("rb-tools").onclick = (e) => { const b = e.target.closest("button"); if (b && S.fg) setTool(b.dataset.t); };
+  $("rb-bsz").oninput = (e) => { S.bsz = +e.target.value; $("rb-bso").textContent = e.target.value; };
+  $("rb-bh").oninput = (e) => { S.bh = +e.target.value; $("rb-bho").textContent = e.target.value; };
+  $("rb-wt").oninput = (e) => { S.wt = +e.target.value; $("rb-wto").textContent = e.target.value; };
+  $("rb-sh").oninput = (e) => { S.sharp = +e.target.value; $("rb-sho").textContent = e.target.value; later(); };
+  $("rb-z").oninput = (e) => { S.zoom = +e.target.value; $("rb-zo").textContent = Math.round(S.zoom * 100) + "%"; applyZoom(); draw(); };
+  $("rb-undo").onclick = undo; $("rb-redo").onclick = redo; $("rb-tidy").onclick = tidy;
+  $("rb-base").onclick = () => { if (!S.base || !S.fg) return; snap(); S.fg.getContext("2d").putImageData(S.base, 0, 0); S.cache = null; draw(); toast("Hasil AI dikembalikan."); };
+  document.addEventListener("keydown", (e) => { if (!S.fg || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName) && e.target.type !== "range") return; if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); redo(); } });
+  const bd = $("rb-board");
+  bd.addEventListener("pointerdown", (e) => {
+    if (!S.fg || S.tool === "pan" || S.view !== "res" || S.busy || (e.pointerType === "mouse" && e.button !== 0)) return; e.preventDefault(); const p = pt(e);
+    if (S.tool === "auto-del" || S.tool === "auto-add") { autoSel(p, S.tool === "auto-add"); return; }
+    try { bd.setPointerCapture(e.pointerId); } catch (er) {} S.drawing = true; snap(); S.last = p; stamp(p.x, p.y); ring(e); soon();
+  });
+  bd.addEventListener("pointermove", (e) => { if (!S.fg) return; ring(e); if (!S.drawing) return; const p = pt(e); stroke(S.last, p); S.last = p; soon(); });
+  const endp = () => { S.drawing = false; if (S.raf === 0) soon(); };
+  bd.addEventListener("pointerup", (e) => { endp(); if (e.pointerType !== "mouse") $("rb-cur").hidden = true; }); bd.addEventListener("pointercancel", endp); bd.addEventListener("pointerleave", () => { $("rb-cur").hidden = true; });
+  $("rb-new").onclick = () => { S.fg = S.orig = S.cache = S.base = S.od = null; S.hist = []; S.redo = []; updHist(); $("rb-work").classList.add("hidden"); $("rb-drop").classList.remove("hidden"); ui(); };
   ui();
 })();
