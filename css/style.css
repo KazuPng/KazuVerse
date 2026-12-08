@@ -1415,3 +1415,13 @@ html[data-motion="reduced"] .tier.t-legend,html[data-motion="reduced"] .tier.t-l
 .rb-note{margin:0;font-size:.78rem;color:var(--muted);line-height:1.4}
 .rb-seg{display:flex;gap:.4rem}.rb-seg button{flex:1;font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;padding:.35rem .5rem;color:inherit;background:var(--surface);border:2.5px solid var(--line);border-radius:10px;box-shadow:0 2px 0 var(--line)}.rb-seg button.on{background:var(--lime);color:#111}
 @media (max-width:900px){.rb-work{grid-template-columns:1fr}}
+/* v1.9.7: Remove BG tidak lagi melebar di HP; elemen flex/grid boleh menyusut */
+.rb-row[hidden]{display:none}
+main,.card,.rb-work,.rb-stage,.rb-side{min-width:0}
+.rb-drop,.rb-prog,.rb-work{max-width:100%;box-sizing:border-box}
+.rb-drop{overflow:hidden}
+.rb-q{width:100%;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+.rb-q label{flex-direction:column;align-items:stretch;gap:.3rem;text-align:left;min-width:0}
+.rb-q select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.rb-drop small{overflow-wrap:anywhere}
+select{max-width:100%}
