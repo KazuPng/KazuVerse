@@ -8,6 +8,7 @@
   const safeLink = (h) => (typeof h === "string" && /^[a-z0-9_./#?=&-]{1,120}$/i.test(h) && !/^\/\//.test(h) && !/^\./.test(h) ? h : "");
   // Kabar tetap. Tambah entri baru di paling atas tiap rilis.
   const FEED = [
+    { id: "upd-1.9.7", ic: "about", c: "var(--lime)", t: "KazuVerse v1.9.7", b: "Maskot loading, kapsul kegunaan di kartu menu, dan konten yang lebih mudah diperbarui.", d: "29 Des 2026", h: "about#changelog" },
     { id: "upd-1.9", ic: "friend", c: "var(--mint)", t: "KazuVerse v1.9", b: "Online User dengan Teman, notifikasi hasil draw dan broadcast admin, serta loading global.", d: "3 Des 2026", h: "about#changelog" },
     { id: "upd-1.8", ic: "triquetra", c: "var(--lime)", t: "KazuVerse v1.8", b: "Admin Dashboard lebih lengkap, online live realtime, skeleton loading, dan perbaikan tampilan.", d: "2 Des 2026", h: "about#changelog" },
     { id: "upd-1.7", ic: "triquetra", c: "var(--violet)", t: "KazuVerse v1.7", b: "Admin Dashboard, tier berjangka, dan notifikasi langganan.", d: "2 Des 2026", h: "about#changelog" },

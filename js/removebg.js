@@ -33,7 +33,7 @@
     if (S.busy) return;
     if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("Pilih gambar JPG, PNG, atau WebP.");
     if (file.size > MAXIN) return toast("Maksimal 15 MB.");
-    S.busy = true; const pr = $("rb-prog"); pr.classList.remove("hidden"); $("rb-work").classList.add("hidden"); prog("Membaca gambar...", 0.02);
+    S.busy = true; const pr = $("rb-prog"), bg = $("rb-pbg"); URL.revokeObjectURL(bg.src); bg.src = URL.createObjectURL(file); KV.mascot(pr); $("rb-drop").classList.add("hidden"); pr.classList.remove("hidden"); $("rb-work").classList.add("hidden"); prog("Membaca gambar...", 0.02);
     const model = $("rb-model").value, heavy = model !== "color";
     try {
       const cap = model === "color" ? MAXSIDE : (MOBILE ? 2048 : MAXSIDE);

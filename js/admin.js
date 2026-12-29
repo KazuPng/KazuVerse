@@ -53,6 +53,7 @@
     if (S.tab === "overview") return viewOverview(el);
     if (S.tab === "users") return viewUsers(el);
     if (S.tab === "gallery") return window.KVGalAdmin ? window.KVGalAdmin.render(el) : (el.innerHTML = `<div class="card empty">Modul Gallery gagal dimuat. Muat ulang halaman.</div>`);
+    if (S.tab === "konten") return window.KVContentAdmin.render(el, S.sub);
     if (S.tab === "broadcast") return viewBroadcast(el);
     if (S.tab === "log") return viewLog(el);
     if (S.tab === "cards") {
@@ -331,6 +332,7 @@
     { k: "game", l: "Game Kartu", s: "Kartu · Set · Pack", ic: "cards", c: "var(--pink)", tabs: [["cards", "Kartu", "cards"], ["sets", "Set", "book"], ["packs", "Pack", "games"]] },
     { k: "gallery", l: "Gallery", s: "Karya · Upload · Suka", ic: "gallery", c: "var(--mint)" },
     { k: "store", l: "Store", s: "Barang · Kode Diskon", ic: "cart", c: "var(--blue)", tabs: [["items", "Barang", "cart"], ["codes", "Kode Diskon", "dollar"]] },
+    { k: "konten", l: "Konten", s: "Kartu menu · Changelog", ic: "about", c: "var(--accent)", tabs: [["menu", "Kartu Menu", "tools"], ["cl", "Changelog", "book"]] },
     { k: "broadcast", l: "Broadcast", s: "Kirim ke Notifikasi semua", ic: "bell", c: "var(--blue)" },
     { k: "log", l: "Log Aktivitas", s: "Jejak tindakan admin", ic: "clock", c: "var(--violet)" },
   ];
@@ -346,7 +348,8 @@
   function go(g, t) {
     S.g = g;
     if (g === "game") { S.tab = t || S.gt || "cards"; S.gt = S.tab; }
-    else if (g === "store") { S.tab = "store"; if (t) S.sub = t; }
+    else if (g === "store") { S.tab = "store"; S.sub = t || (S.sub === "codes" ? "codes" : "items"); }
+    else if (g === "konten") { S.tab = g; S.sub = t || (S.sub === "cl" ? "cl" : "menu"); }
     else S.tab = g;
     try { sessionStorage.setItem("kv-adm", JSON.stringify([S.g, S.tab, S.sub])); } catch (e) {}
     render();

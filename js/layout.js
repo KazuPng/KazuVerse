@@ -37,9 +37,9 @@
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; let n; while ((n = tw.nextNode())) list.push(n);
     list.forEach(wrap);
   };
-  let fin = 0, mo = null;
+  let fin = 0, mo = null, hideLoader = null;
   const finish = () => {
-    if (fin) return; fin = 1; mo && mo.disconnect();
+    if (fin) return; fin = 1; mo && mo.disconnect(); hideLoader && hideLoader();
     R.classList.remove("kv-ld"); R.classList.add("kv-ld-end");
     document.querySelectorAll("main .skw").forEach((s) => s.replaceWith(...s.childNodes));
     setTimeout(() => R.classList.remove("kv-ld-end"), 450);
@@ -49,6 +49,7 @@
     scan(document); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType !== 1) return; x.tagName === "IMG" ? arm(x) : scan(x); }))).observe(document.body, { childList: true, subtree: true });
     const main = document.querySelector("main"); if (!main) return finish();
     walk(main);
+    if (KV.pageLoader) hideLoader = KV.pageLoader();
     mo = new MutationObserver((ms) => { if (fin) return; ms.forEach((m) => m.addedNodes.forEach((x) => walk(x))); });
     mo.observe(main, { childList: true, subtree: true });
     let authed = !window.sb; const t0 = Date.now();
@@ -60,8 +61,8 @@
 })();
 // v1.9: tombol Online User melayang kanan bawah, loader global. v1.8: badge versi, panel Online ringkas. // v1.7: Admin Dashboard (ikon triquetra), pelacak pemakaian halaman. v1.6: menu Search All (cari menu + pengguna), ID Card, status Online (lampu hijau + daftar), ikon bantuan, escape data pengguna. v1.5: menu Information dan Pricing, Store beranda dipindah ke Settings, sidebar bisa digulir. v1.4: notifikasi (lonceng), submenu dropdown sidebar, tag tier. v1.2: ikon menu (tiga garis), tombol Donate us di sidebar + menu, pulihkan Store beranda. Shell semua halaman: sidebar (tampil/ikon/sembunyi), topbar + menu titik tiga, bottombar mobile, footer, tema, akun.
 (function () {
-  const VERSION = "v1.9.6", EMAIL = "kazuverse.support@gmail.com";
-  ["art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
+  const VERSION = "v1.9.7", EMAIL = "kazuverse.support@gmail.com";
+  ["content", "art", "sfx", "clock", "tokens", "notif", "idcard", "online"].forEach((n) => { if (document.querySelector('script[src="js/' + n + '.js"]')) return; const s = document.createElement("script"); s.src = "js/" + n + ".js"; document.head.appendChild(s); });
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
