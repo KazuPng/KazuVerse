@@ -1425,3 +1425,22 @@ main,.card,.rb-work,.rb-stage,.rb-side{min-width:0}
 .rb-q select{width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
 .rb-drop small{overflow-wrap:anywhere}
 select{max-width:100%}
+
+/* v1.9.7: maskot loading dan kapsul kegunaan */
+.kvl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem}
+.kvl-m{width:150px;height:150px;object-fit:contain}.kvl-m.bob{animation:kvlbob .8s ease-in-out infinite alternate}
+@keyframes kvlbob{from{transform:translateY(5px) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}
+.kvl-page{position:fixed;left:50%;top:50%;z-index:60;width:200px;padding:.8rem 1rem 1rem;transform:translate(-50%,-50%);pointer-events:none;background:var(--surface);border:var(--bw) solid var(--line);border-radius:20px;box-shadow:0 6px 0 var(--line);transition:opacity .35s}
+.kvl-page.out{opacity:0}.kvl .gm-prog{flex:none;width:100%;margin:0}.kvl .gm-prog i{transition:width .3s}
+.rb-prog.kvl-stage{position:relative;overflow:hidden;min-height:340px;display:grid;place-items:center;padding:1rem;text-align:center}
+.kvl-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(14px) saturate(1.1);transform:scale(1.12);opacity:.75}
+.kvl-stage .kvl{position:relative;width:min(100%,22rem);padding:1rem;background:var(--surface);border:var(--bw) solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line)}
+.kvl-stage .kvl p{margin:0}
+.kv-tag{display:inline-block;width:max-content;padding:.12rem .55rem;font:700 .62rem var(--font-mono);text-transform:uppercase;color:#111;background:#fff;border:2px solid #111;border-radius:99px}
+.kv-tag[hidden]{display:none}.fcard>.kv-tag{position:absolute;top:.8rem;right:.8rem}.pt .kv-tag{display:block;margin-top:.2rem}
+@media (max-width:768px){.fcard>.kv-tag{top:.5rem;right:.5rem;font-size:.55rem;max-width:55%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
+.kc-ico{display:grid;grid-template-columns:repeat(auto-fill,minmax(2.6rem,1fr));gap:.4rem;max-height:11rem;overflow:auto;padding:.2rem}
+.kc-ico button{display:grid;place-items:center;aspect-ratio:1;cursor:pointer;color:var(--ink);background:var(--surface);border:2.5px solid var(--line);border-radius:10px}
+.kc-ico button.on{background:var(--lime);color:#111}.kc-ico .ico{width:1.3rem;height:1.3rem}
+.kc-f{display:grid;gap:.6rem;padding:1rem;margin-bottom:.8rem}.kc-f label{display:grid;gap:.2rem;font-weight:800;font-size:.85rem}
+.kc-f input,.kc-f textarea{font:inherit;color:inherit;background:var(--surface);border:2.5px solid var(--line);border-radius:10px;padding:.5rem;width:100%;box-sizing:border-box}
