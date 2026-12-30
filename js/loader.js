@@ -1,4 +1,4 @@
-// loader.js v1.9.7: maskot loading (layar global + area tool) dengan progress bar.
+// loader.js v1.9.7: maskot loading (layar global + area tool) dengan animasi titik / progress bar.
 (function () {
   window.KV = window.KV || {};
   const V = ["spin", "dash", "hop"]; // semuanya animasi dari GIF
@@ -8,15 +8,13 @@
   KV.mascot = (el) => { el.querySelector("img.kvl-m").src = "assets/loader/" + pick() + ".webp?v=198"; };
   const box = () => {
     const d = document.createElement("div"); d.className = "kvl kvl-page"; d.setAttribute("role", "status"); d.setAttribute("aria-label", "Memuat");
-    d.innerHTML = '<img class="kvl-m" alt="" width="150" height="150"><div class="gm-prog"><i></i></div><b class="kvl-t">Memuat</b>';
+    d.innerHTML = '<img class="kvl-m" alt="" width="150" height="150"><span class="kvl-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b class="kvl-t">Memuat</b>';
     return d;
   };
   // layar global: melayang di atas skeleton (bone), tidak menutupi isi
   KV.pageLoader = () => {
-    const el = box(), bar = el.querySelector("i"), t0 = Date.now(); let f = 8;
+    const el = box(), t0 = Date.now();
     KV.mascot(el); document.body.appendChild(el);
-    const step = () => { f += (92 - f) * 0.12; bar.style.width = f + "%"; };
-    step(); const iv = setInterval(step, 160);
-    return () => setTimeout(() => { clearInterval(iv); bar.style.width = "100%"; el.classList.add("out"); setTimeout(() => el.remove(), 450); }, Math.max(0, 600 - (Date.now() - t0)));
+    return () => setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 450); }, Math.max(0, 600 - (Date.now() - t0)));
   };
 })();

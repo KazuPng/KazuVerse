@@ -10,7 +10,7 @@
     const c = items.find((x) => x.v === cur) || items[0], face = (x) => `${x.ic ? `<span class="ico i-${x.ic}"></span>` : ""}<span class="t"><b>${esc(x.l)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ""}</span>`;
     return `<div class="kdd" id="${id}"><button type="button" class="kdd-b" aria-haspopup="listbox" aria-expanded="false">${face(c)}<span class="ico i-arrow r90 car"></span></button><div class="kdd-l${grid ? " grid" : ""}" role="listbox" hidden>${items.map((x) => `<button type="button" role="option" aria-selected="${x === c}" class="${x === c ? "on" : ""}" data-v="${esc(x.v)}">${face(x)}</button>`).join("")}</div></div>`;
   };
-  const shut = (keep) => document.querySelectorAll(".kdd").forEach((d) => { if (d === keep) return; d.querySelector(".kdd-l").hidden = true; d.querySelector(".kdd-b").setAttribute("aria-expanded", "false"); });
+  const shut = (keep) => document.querySelectorAll(".kdd").forEach((d) => { if (d === keep) return; d.querySelector(".kdd-l").hidden = true; d.querySelector("[aria-expanded]").setAttribute("aria-expanded", "false"); });
   const bind = (id, fn) => {
     const d = el.querySelector("#" + id), b = d.querySelector(".kdd-b"), l = d.querySelector(".kdd-l");
     b.onclick = () => { shut(d); l.hidden = !l.hidden; b.setAttribute("aria-expanded", !l.hidden); const on = l.querySelector(".on"); if (!l.hidden && on) l.scrollTop = on.offsetTop - l.clientHeight / 2; };
@@ -18,6 +18,27 @@
   };
   document.addEventListener("click", (e) => { if (!KV.inside(e, ".kdd")) shut(); });
   document.addEventListener("keydown", (e) => e.key === "Escape" && shut());
+  const uniq = (a) => [...new Map(a.filter(Boolean).map((t) => [t.toLowerCase(), t])).values()];
+  const tagList = () => KV.content.raw("cards")._tags || uniq(KV.content.DEF.map((d) => KV.content.merged(d).tag));
+  function combo() {
+    const box = el.querySelector("#kc-tag"), inp = box.querySelector("input"), l = box.querySelector(".kdd-l"), tog = box.querySelector(".kc-tog");
+    const paint = (all) => {
+      const q = all ? "" : inp.value.trim().toLowerCase(), list = tagList().filter((t) => t.toLowerCase().includes(q));
+      l.innerHTML = list.map((t) => `<div class="kc-opt"><button type="button" data-v="${esc(t)}">${esc(t)}</button><button type="button" class="kc-del" data-del="${esc(t)}" aria-label="Hapus ${esc(t)} dari daftar">×</button></div>`).join("") ||
+        `<small class="kc-new">${q ? "Kapsul baru, masuk daftar setelah disimpan." : "Daftar masih kosong."}</small>`;
+    };
+    const open = (v, all) => { if (v) { shut(box); paint(all); } l.hidden = !v; inp.setAttribute("aria-expanded", v); };
+    inp.onfocus = () => open(true, true);
+    inp.oninput = () => { draft.tag = inp.value; open(true); };
+    tog.onclick = () => open(l.hidden, true);
+    l.onclick = async (e) => {
+      e.stopPropagation(); // daftar dibangun ulang, jangan dianggap klik di luar
+      const del = e.target.closest("[data-del]"), v = e.target.closest("[data-v]");
+      if (v) { inp.value = draft.tag = v.dataset.v; open(false); return; }
+      if (!del) return;
+      try { await KV.content.save("cards", Object.assign({}, KV.content.raw("cards"), { _tags: tagList().filter((t) => t !== del.dataset.del) })); paint(true); } catch (x) { KV.toast(msg(x)); }
+    };
+  }
   async function run(btn, fn, ok) {
     btn.disabled = true;
     try { await fn(); KV.toast(ok); draft = null; draw(); } catch (e) { KV.toast(msg(e)); btn.disabled = false; }
@@ -26,14 +47,16 @@
     const C = KV.content, def = C.DEF.find((d) => d.key === sel) || C.DEF[0];
     draft = draft || C.merged(def);
     el.innerHTML = head("Kartu Menu") + `<div class="card kc-f"><label>Kartu yang diedit</label>${dd("kc-l", C.DEF.map((d) => { const m = C.merged(d); return { v: d.key, l: m.name, s: m.tag, ic: m.icon }; }), def.key)}</div>` +
-      `<div class="card kc-f">${inp("kc-n", "Nama", draft.name, 40)}${def.desc ? inp("kc-d", "Deskripsi", draft.desc, 90) : ""}${inp("kc-t", "Kapsul kegunaan (mis. Editor, Designer; kosongkan untuk menyembunyikan)", draft.tag, 18)}` +
+      `<div class="card kc-f">${inp("kc-n", "Nama", draft.name, 40)}${def.desc ? inp("kc-d", "Deskripsi", draft.desc, 90) : ""}<label for="kc-t">Kapsul kegunaan (pilih atau ketik baru; kosongkan untuk menyembunyikan)</label><div class="kdd kc-combo" id="kc-tag"><input id="kc-t" maxlength="18" autocomplete="off" role="combobox" aria-expanded="false" value="${esc(draft.tag || "")}"><button type="button" class="kc-tog" aria-label="Buka daftar kapsul"><span class="ico i-arrow r90 car"></span></button><div class="kdd-l" hidden></div></div>` +
       `<label>Ikon</label>${dd("kc-i", C.ICONS.map((i) => ({ v: i, l: LBL[i] || i, ic: i })), draft.icon, true)}` +
       `<div class="row"><button class="btn lime" id="kc-s" type="button">Simpan</button><button class="btn ghost" id="kc-r" type="button">Kembalikan bawaan</button></div></div>`;
     const q = (i) => el.querySelector("#" + i);
-    el.querySelectorAll("#kc-n,#kc-d,#kc-t").forEach((x) => (x.oninput = () => (draft[{ "kc-n": "name", "kc-d": "desc", "kc-t": "tag" }[x.id]] = x.value)));
+    combo();
+    el.querySelectorAll("#kc-n,#kc-d").forEach((x) => (x.oninput = () => (draft[{ "kc-n": "name", "kc-d": "desc" }[x.id]] = x.value)));
     bind("kc-l", (v) => { sel = v; draft = null; draw(); });
     bind("kc-i", (v) => { draft.icon = v; draw(); });
-    const write = async (v) => { const all = Object.assign({}, C.raw("cards")); v ? (all[def.key] = v) : delete all[def.key]; await C.save("cards", all); KV.audit("content.card", def.key); };
+    const write = async (v) => { const all = Object.assign({}, C.raw("cards")); v ? (all[def.key] = v) : delete all[def.key];
+      if (v && v.tag) all._tags = uniq([...tagList(), v.tag]); await C.save("cards", all); KV.audit("content.card", def.key); };
     q("kc-s").onclick = (e) => { if (!draft.name.trim()) return KV.toast("Nama wajib diisi."); run(e.target, () => write({ name: draft.name.trim(), desc: draft.desc.trim(), tag: draft.tag.trim(), icon: draft.icon }), "Tersimpan."); };
     q("kc-r").onclick = (e) => run(e.target, () => write(null), "Dikembalikan ke bawaan.");
   }
