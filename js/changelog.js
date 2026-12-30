@@ -1,5 +1,9 @@
 // Changelog bawaan. Bisa ditambah/diubah dari Admin > Konten.
 window.KV_CHANGELOG=[
+{v:"v1.9.8",d:"30 Des 2026",n:"Tampilan Loader, Kapsul & Editor Konten",
+ Baru:["Dropdown untuk memilih kartu, ikon, dan versi changelog di Admin > Konten","Persentase proses di Remove BG"],
+ Diubah:["Loader tanpa panel, hanya maskot animasi dan progress bar","Desain ulang kapsul kegunaan di kartu menu"],
+ Perbaikan:["Daftar versi changelog dan nama menu admin tidak lagi terpotong"]},
 {v:"v1.9.7",d:"29 Des 2026",n:"Maskot Loading & Editor Konten",
  Baru:["Layar loading bermaskot dengan progress bar di atas skeleton","Animasi loading acak di Remove BG: gambar diburamkan selama diproses","Kapsul kegunaan di kartu menu","Admin > Konten: ubah nama, deskripsi, ikon, kapsul kartu, dan changelog"],
  Diubah:[],Perbaikan:[]},

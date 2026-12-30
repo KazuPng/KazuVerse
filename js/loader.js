@@ -1,18 +1,14 @@
 // loader.js v1.9.7: maskot loading (layar global + area tool) dengan progress bar.
 (function () {
   window.KV = window.KV || {};
-  const V = [["spin", "anim"], ["dash", "anim"], ["hop", "anim"], ["run", "bob"], ["sleep", "bob"], ["peek", "bob"]];
+  const V = ["spin", "dash", "hop"]; // semuanya animasi dari GIF
   let last = -1;
   const pick = () => { let i; do { i = Math.floor(Math.random() * V.length); } while (i === last); last = i; return V[i]; };
   // ganti maskot acak di dalam elemen .kvl
-  KV.mascot = (el) => {
-    const calm = document.documentElement.getAttribute("data-motion") === "reduced" || matchMedia("(prefers-reduced-motion:reduce)").matches;
-    const [n, t] = calm ? ["peek", ""] : pick(), img = el.querySelector("img.kvl-m");
-    img.src = "assets/loader/" + n + ".webp"; img.className = "kvl-m " + t;
-  };
+  KV.mascot = (el) => { el.querySelector("img.kvl-m").src = "assets/loader/" + pick() + ".webp?v=198"; };
   const box = () => {
     const d = document.createElement("div"); d.className = "kvl kvl-page"; d.setAttribute("role", "status"); d.setAttribute("aria-label", "Memuat");
-    d.innerHTML = '<img class="kvl-m" alt="" width="150" height="150"><div class="gm-prog"><i></i></div><b>Memuat…</b>';
+    d.innerHTML = '<img class="kvl-m" alt="" width="150" height="150"><div class="gm-prog"><i></i></div><b class="kvl-t">Memuat</b>';
     return d;
   };
   // layar global: melayang di atas skeleton (bone), tidak menutupi isi

@@ -4,6 +4,20 @@
   let el, sub, sel = "remove-bg", ver = "", draft = null, loaded = false, err = "";
   const msg = (e) => /site_content|schema cache|does not exist/i.test((e && e.message) || "") ? "Jalankan docs/supabase_v1.9.7.sql di Supabase SQL Editor." : KV.err(e);
   const inp = (id, label, v, max) => `<label>${label}<input id="${id}" maxlength="${max}" value="${esc(v || "")}"></label>`;
+  const LBL = { home: "Beranda", gallery: "Palet", games: "Game", tools: "Alat", about: "Info", settings: "Pengaturan", user: "Profil", globe: "Globe", compass: "Kompas", cards: "Kartu", book: "Buku", cart: "Keranjang", heart: "Hati", portal: "Portal", rank: "Peringkat", clock: "Jam", bell: "Lonceng", friend: "Teman", token: "Token", dollar: "Dolar", help: "Bantuan", search: "Cari", like: "Kristal", triquetra: "Triquetra", laptop: "Laptop", phone: "Ponsel", discord: "Discord", youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", x: "X" };
+  // dropdown: items = [{ v, l, s?, ic? }]
+  const dd = (id, items, cur, grid) => {
+    const c = items.find((x) => x.v === cur) || items[0], face = (x) => `${x.ic ? `<span class="ico i-${x.ic}"></span>` : ""}<span class="t"><b>${esc(x.l)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ""}</span>`;
+    return `<div class="kdd" id="${id}"><button type="button" class="kdd-b" aria-haspopup="listbox" aria-expanded="false">${face(c)}<span class="ico i-arrow r90 car"></span></button><div class="kdd-l${grid ? " grid" : ""}" role="listbox" hidden>${items.map((x) => `<button type="button" role="option" aria-selected="${x === c}" class="${x === c ? "on" : ""}" data-v="${esc(x.v)}">${face(x)}</button>`).join("")}</div></div>`;
+  };
+  const shut = (keep) => document.querySelectorAll(".kdd").forEach((d) => { if (d === keep) return; d.querySelector(".kdd-l").hidden = true; d.querySelector(".kdd-b").setAttribute("aria-expanded", "false"); });
+  const bind = (id, fn) => {
+    const d = el.querySelector("#" + id), b = d.querySelector(".kdd-b"), l = d.querySelector(".kdd-l");
+    b.onclick = () => { shut(d); l.hidden = !l.hidden; b.setAttribute("aria-expanded", !l.hidden); const on = l.querySelector(".on"); if (!l.hidden && on) l.scrollTop = on.offsetTop - l.clientHeight / 2; };
+    l.onclick = (e) => { const o = e.target.closest("[data-v]"); if (o) { shut(); fn(o.dataset.v); } };
+  };
+  document.addEventListener("click", (e) => { if (!KV.inside(e, ".kdd")) shut(); });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && shut());
   async function run(btn, fn, ok) {
     btn.disabled = true;
     try { await fn(); KV.toast(ok); draft = null; draw(); } catch (e) { KV.toast(msg(e)); btn.disabled = false; }
@@ -11,14 +25,14 @@
   function cards() {
     const C = KV.content, def = C.DEF.find((d) => d.key === sel) || C.DEF[0];
     draft = draft || C.merged(def);
-    el.innerHTML = head("Kartu Menu") + `<div class="adm-chips" id="kc-l">${C.DEF.map((d) => `<button type="button" data-k="${d.key}" class="${d.key === def.key ? "on" : ""}">${esc(C.merged(d).name)}</button>`).join("")}</div>` +
+    el.innerHTML = head("Kartu Menu") + `<div class="card kc-f"><label>Kartu yang diedit</label>${dd("kc-l", C.DEF.map((d) => { const m = C.merged(d); return { v: d.key, l: m.name, s: m.tag, ic: m.icon }; }), def.key)}</div>` +
       `<div class="card kc-f">${inp("kc-n", "Nama", draft.name, 40)}${def.desc ? inp("kc-d", "Deskripsi", draft.desc, 90) : ""}${inp("kc-t", "Kapsul kegunaan (mis. Editor, Designer; kosongkan untuk menyembunyikan)", draft.tag, 18)}` +
-      `<label>Ikon</label><div class="kc-ico" id="kc-i">${C.ICONS.map((i) => `<button type="button" data-i="${i}" title="${i}" aria-label="Ikon ${i}" class="${draft.icon === i ? "on" : ""}"><span class="ico i-${i}"></span></button>`).join("")}</div>` +
+      `<label>Ikon</label>${dd("kc-i", C.ICONS.map((i) => ({ v: i, l: LBL[i] || i, ic: i })), draft.icon, true)}` +
       `<div class="row"><button class="btn lime" id="kc-s" type="button">Simpan</button><button class="btn ghost" id="kc-r" type="button">Kembalikan bawaan</button></div></div>`;
     const q = (i) => el.querySelector("#" + i);
     el.querySelectorAll("#kc-n,#kc-d,#kc-t").forEach((x) => (x.oninput = () => (draft[{ "kc-n": "name", "kc-d": "desc", "kc-t": "tag" }[x.id]] = x.value)));
-    q("kc-l").onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) { sel = b.dataset.k; draft = null; draw(); } };
-    q("kc-i").onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b) return; draft.icon = b.dataset.i; q("kc-i").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); };
+    bind("kc-l", (v) => { sel = v; draft = null; draw(); });
+    bind("kc-i", (v) => { draft.icon = v; draw(); });
     const write = async (v) => { const all = Object.assign({}, C.raw("cards")); v ? (all[def.key] = v) : delete all[def.key]; await C.save("cards", all); KV.audit("content.card", def.key); };
     q("kc-s").onclick = (e) => { if (!draft.name.trim()) return KV.toast("Nama wajib diisi."); run(e.target, () => write({ name: draft.name.trim(), desc: draft.desc.trim(), tag: draft.tag.trim(), icon: draft.icon }), "Tersimpan."); };
     q("kc-r").onclick = (e) => run(e.target, () => write(null), "Dikembalikan ke bawaan.");
@@ -31,14 +45,14 @@
       F.forEach((k) => (draft[k] = ((x && x[k]) || []).join("\n")));
     }
     const isNew = !ver;
-    el.innerHTML = head("Changelog") + `<div class="adm-chips" id="cl-l"><button type="button" data-v="" class="${isNew ? "on" : ""}">+ Versi baru</button>${list.map((x) => `<button type="button" data-v="${esc(x.v)}" class="${x.v === ver ? "on" : ""}">${esc(x.v)}</button>`).join("")}</div>` +
+    el.innerHTML = head("Changelog") + `<div class="card kc-f"><label>Versi yang diedit</label>${dd("cl-l", [{ v: "", l: "+ Versi baru", s: "Tulis catatan rilis baru" }, ...list.map((x) => ({ v: x.v, l: x.v + " · " + x.n, s: x.d }))], ver)}</div>` +
       `<div class="card kc-f">${inp("cl-v", "Versi (mis. v1.9.8)", draft.v, 12)}${inp("cl-d", "Tanggal", draft.d, 24)}${inp("cl-n", "Judul", draft.n, 90)}` +
       F.map((k) => `<label>${k} (satu poin per baris)<textarea id="cl-${k}" rows="4" maxlength="4000">${esc(draft[k])}</textarea></label>`).join("") +
       `<div class="row"><button class="btn lime" id="cl-s" type="button">Simpan</button>${isNew ? "" : `<button class="btn dng" id="cl-x" type="button">Hapus versi</button>`}</div></div>`;
     const q = (i) => el.querySelector("#" + i);
-    el.querySelector(".kc-f").oninput = (e) => (draft[e.target.id.slice(3)] = e.target.value);
+    el.querySelector("#cl-v").closest(".kc-f").oninput = (e) => (draft[e.target.id.slice(3)] = e.target.value);
     if (!isNew) q("cl-v").readOnly = true;
-    q("cl-l").onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) { ver = b.dataset.v; draft = null; draw(); } };
+    bind("cl-l", (v) => { ver = v; draft = null; draw(); });
     const write = async (item, removed) => {
       const o = C.raw("changelog"), v = item ? item.v : removed;
       const items = (o.items || []).filter((x) => x.v !== v), del = (o.del || []).filter((x) => x !== v);

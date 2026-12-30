@@ -57,7 +57,7 @@
     let cache = null; try { cache = await caches.open("kv-models-v1"); const hit = await cache.match(url); if (hit) { prog("Memuat model dari cache...", 0.3); return await (await hit.blob()).arrayBuffer(); } } catch (e) {}
     const r = await fetch(url); if (!r.ok || !r.body) throw new Error("unduh model gagal (" + r.status + ")");
     const total = +r.headers.get("content-length") || 176e6, rd = r.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog("Mengunduh model AI " + Math.min(99, Math.round((got / total) * 100)) + "% · hanya sekali, berikutnya instan", 0.05 + Math.min(1, got / total) * 0.6); }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog("Mengunduh model AI, hanya sekali", 0.05 + Math.min(1, got / total) * 0.6); }
     const blob = new Blob(parts, { type: "application/octet-stream" }); parts.length = 0;
     try { if (cache) await cache.put(url, new Response(blob)); } catch (e) {}
     return await blob.arrayBuffer();
@@ -123,7 +123,7 @@
     const M = MODELS[key], t0 = Date.now(); prog("Memuat mesin AI...", 0.05);
     const T = await import(TF); T.env.allowLocalModels = false; T.env.allowRemoteModels = true;
     const plan = M.kind === "q8" ? [{ device: "wasm", dtype: "q8" }, { device: "wasm", dtype: "fp32" }] : [{ device: "wasm", dtype: "fp32" }];
-    const pc = (p) => { if (p && p.status === "progress" && p.total) prog("Mengunduh model AI " + Math.round(p.progress) + "% · hanya sekali, berikutnya instan", 0.05 + (p.progress / 100) * 0.65); };
+    const pc = (p) => { if (p && p.status === "progress" && p.total) prog("Mengunduh model AI, hanya sekali", 0.05 + (p.progress / 100) * 0.65); };
     let model = null, last = null, used = null;
     for (const o of plan) {
       const ck = key + o.device + o.dtype; if (LOADED[ck]) { model = LOADED[ck].m; used = ck; break; }
@@ -140,7 +140,7 @@
     for (let i = 0; i < H * W; i++) { let v = raw[off + i]; if (logit) v = 1 / (1 + Math.exp(-v)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = v * 255; }
     mxc.putImageData(id, 0, 0); console.info("[removebg]", used, ((Date.now() - t0) / 1000).toFixed(1) + "s"); return applyMask(mc);
   }
-  function prog(t, f) { $("rb-pt").textContent = t; $("rb-pb").style.width = Math.round(Math.min(1, f) * 100) + "%"; }
+  function prog(t, f) { $("rb-pt").textContent = t; const p = Math.round(Math.min(1, f) * 100) + "%"; $("rb-pb").style.width = $("rb-pc").textContent = p; }
 
   // ---------- tepi (haluskan + geser) ----------
   function refined(w, h) {
