@@ -35,6 +35,8 @@ v1.9.4: tanpa SQL baru. Panel bertabrakan saling menutup, label kartu menu BUKA,
 
 v1.9.5: tanpa SQL baru. Remove BG aktif (`remove-bg.html`, `js/removebg.js`, CSP `vercel.json` menambah staticimgly.com), tekstur tier Legend kristal acak dan Premium emas berkarat (`assets/tex-*.png`), panah lightbox pakai ikon arrow.
 
+v1.9.8: tanpa SQL baru. Loader tanpa panel, kapsul kartu dan dropdown Admin > Konten didesain ulang. `assets/loader/run.webp`, `sleep.webp`, `peek.webp` tidak dipakai lagi (boleh dihapus).
+
 v1.9.7: jalankan `docs/supabase_v1.9.7.sql` (tabel `site_content`). Maskot loading (`js/loader.js`, `assets/loader/`), kapsul kegunaan, Admin > Konten untuk kartu menu dan changelog (`js/content.js`, `js/content-admin.js`, `js/changelog.js`).
 
 v1.9.6: Remove BG gratis untuk semua tanpa batas (tanpa SQL). Mesin Transformers.js (MODNet, BiRefNet lite); model diunduh dari Hugging Face dan di-cache browser, tidak disimpan di repo.
