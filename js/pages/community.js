@@ -1,0 +1,1 @@
+document.getElementById("comm").innerHTML=KV_SOCIAL.map(([i,n,h,u,c])=>`<a class="cm" href="${u}" target="_blank" rel="noopener"><span class="mx-i" style="--c:${c}"><span class="ico i-${i}"></span></span><div><b>${n}</b><small>${h}</small></div><span class="ico i-arrow" style="margin-left:auto"></span></a>`).join("");

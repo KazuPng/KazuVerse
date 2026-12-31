@@ -1,0 +1,47 @@
+const $=(i)=>document.getElementById(i),ls=localStorage,root=document.documentElement;
+const P=["profil","tampilan","akun"];
+function tab(p){P.forEach(x=>$("p-"+x).classList.toggle("hidden",x!==p));
+ $("tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));history.replaceState(null,"","#"+p)}
+$("tabs").onclick=(e)=>{const b=e.target.closest("button");b&&tab(b.dataset.p)};
+tab(P.includes(location.hash.slice(1))?location.hash.slice(1):"profil");
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);P.includes(h)&&tab(h)});
+// tampilan
+let me=null;
+const syncT=()=>document.querySelectorAll(".swatch").forEach(b=>b.classList.toggle("on",b.dataset.t===(ls.getItem("kv-theme")||"default")));
+const syncS=()=>$("side").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===(ls.getItem("kv-side")||"full")));
+syncT();syncS();
+$("themes").onclick=async(e)=>{const b=e.target.closest(".swatch");if(!b)return;ls.setItem("kv-theme",b.dataset.t);root.setAttribute("data-theme",b.dataset.t);syncT();
+ if(me&&me.user){const{error}=await KV.updateProfile({theme:b.dataset.t});if(error)KV.toast("Tema tersimpan di perangkat ini saja.")}};
+$("side").onclick=(e)=>{const b=e.target.closest("button");if(!b)return;ls.setItem("kv-side",b.dataset.s);root.setAttribute("data-side",b.dataset.s);syncS()};
+$("motion").checked=ls.getItem("kv-motion")!=="reduced";
+$("motion").onchange=()=>{const v=$("motion").checked?"full":"reduced";ls.setItem("kv-motion",v);root.setAttribute("data-motion",v)};
+$("news").checked=ls.getItem("kv-news")!=="hidden";$("news").onchange=()=>ls.setItem("kv-news",$("news").checked?"open":"hidden");
+$("hstore").checked=ls.getItem("kv-store")!=="hidden";$("hstore").onchange=()=>ls.setItem("kv-store",$("hstore").checked?"open":"hidden");
+$("notif").checked=ls.getItem("kv-notif")!=="off";$("notif").onchange=()=>{ls.setItem("kv-notif",$("notif").checked?"on":"off");window.KVNotif&&KVNotif.apply();KV.toast($("notif").checked?"Notifikasi dinyalakan.":"Notifikasi dimatikan.")};
+$("sfx").checked=ls.getItem("kv-sfx")!=="off";$("vol").value=ls.getItem("kv-sfx-vol")||0.6;
+$("sfx").onchange=()=>{ls.setItem("kv-sfx",$("sfx").checked?"on":"off");window.KVSfx&&KVSfx.play("bubble",1.1)};
+$("vol").onchange=()=>{ls.setItem("kv-sfx-vol",$("vol").value);window.KVSfx&&KVSfx.play("pop")};
+// profil & akun
+let avUrl=null;
+const setAv=(u)=>{$("av").style.backgroundImage=u?`url('${u}')`:"";$("av").innerHTML=u?"":'<span class="ico i-user"></span>'};
+document.addEventListener("kv-auth",(e)=>{me=e.detail;const on=!!me.user;
+ document.querySelectorAll(".guest").forEach(x=>x.classList.toggle("hidden",on));document.querySelectorAll(".authed").forEach(x=>x.classList.toggle("hidden",!on));
+ if(!on)return;const p=me.profile||{};avUrl=p.avatar_url||null;setAv(avUrl);
+ $("nick").value=p.nickname||"";$("pron").value=p.pronoun||"";$("bio").value=p.bio||"";$("mail").value=me.user.email;$("tier-show").innerHTML=KV.tierTag(p,"lg")+(KV.tierLeft(p)?" "+KV.tierLeft(p):"");$("cnt").textContent=$("bio").value.length+"/160";
+ $("p-on").checked=p.show_online!==false;$("p-bk").checked=p.show_binder!==false;$("p-card").dataset.id=me.user.id});
+const savePriv=async(k,el)=>{el.disabled=true;const{error}=await KV.updateProfile({[k]:el.checked});el.disabled=false;
+ if(error){el.checked=!el.checked;KV.toast(KV.err(error))}else KV.toast("Privasi disimpan.")};
+$("p-on").onchange=()=>savePriv("show_online",$("p-on"));$("p-bk").onchange=()=>savePriv("show_binder",$("p-bk"));
+$("p-card").onclick=()=>window.KVCard?KVCard.open($("p-card").dataset.id):KV.toast("Tunggu sebentar lalu coba lagi.");
+$("bio").oninput=()=>$("cnt").textContent=$("bio").value.length+"/160";
+$("av-btn").onclick=()=>$("av-file").click();
+$("av-file").onchange=async()=>{const f=$("av-file").files[0];if(!f)return;
+ try{KV.toast("Mengunggah...");avUrl=await KV.uploadAvatar(f);setAv(avUrl);
+  const{error}=await KV.updateProfile({avatar_url:avUrl});KV.toast(error?KV.err(error):"Foto diperbarui.")}catch(e){KV.toast(KV.err(e))}};
+$("save").onclick=async()=>{$("save").disabled=true;
+ const{error}=await KV.updateProfile({nickname:$("nick").value.trim()||null,pronoun:$("pron").value.trim()||null,bio:$("bio").value.trim()||null,avatar_url:avUrl});
+ $("save").disabled=false;KV.toast(error?KV.err(error):"Profil disimpan.")};
+$("pw-save").onclick=async()=>{const a=$("pw1").value;
+ if(a.length<8)return KV.toast("Password minimal 8 karakter.");if(a!==$("pw2").value)return KV.toast("Password tidak sama.");
+ const{error}=await KV.changePassword(a);KV.toast(error?KV.err(error):"Password diperbarui.");if(!error)$("pw1").value=$("pw2").value=""};
+$("exp").onclick=()=>KV.exportData();$("out").onclick=()=>KV.signOut();
