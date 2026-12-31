@@ -1442,9 +1442,9 @@ select{max-width:100%}
 .kvl-stage .kvl-pc{font:800 1.9rem/1 var(--font-head);color:var(--lime)}
 .rb-prog.kvl-stage .kvl p{margin:0;font:700 .95rem var(--font-body,inherit)}.rb-prog.kvl-stage .kvl small{color:#e8e8e8;font-size:.75rem}
 /* kapsul kegunaan: stiker putih miring, koin bintang warna kartu, kilau lewat */
-.kv-tag{display:inline-flex;align-items:center;gap:.35rem;width:max-content;padding:.16rem .7rem .16rem .18rem;font:800 .76rem/1 var(--font-head);letter-spacing:.01em;color:#111;background:linear-gradient(105deg,transparent 40%,color-mix(in srgb,var(--c,var(--lime)) 55%,#fff) 50%,transparent 60%) 150% 0/300% 100% no-repeat,#fff;border:2.5px solid #111;border-radius:99px;box-shadow:0 3px 0 #111;rotate:3deg;animation:kvshine 4s ease-in-out infinite;transition:rotate .2s,scale .2s}
+.kv-tag{display:inline-flex;align-items:center;gap:.35rem;width:max-content;padding:.16rem .7rem .16rem .18rem;font:800 .76rem/1 var(--font-head);letter-spacing:.01em;color:#111;background:linear-gradient(105deg,transparent 40%,color-mix(in srgb,var(--c,var(--lime)) 55%,#fff) 50%,transparent 60%) 150% 0/300% 100% no-repeat,#fff;border:2.5px solid #111;border-radius:99px;box-shadow:0 3px 0 #111;animation:kvshine 4s ease-in-out infinite;transition:translate .2s}
 .kv-tag::before{content:"✦";display:grid;place-items:center;flex:none;width:1.3rem;height:1.3rem;font-size:.8rem;background:var(--c,var(--lime));border:2px solid #111;border-radius:50%}
-a:hover>.kv-tag{rotate:-3deg;scale:1.07}
+a:hover>.kv-tag{translate:0 -2px}
 @keyframes kvshine{0%,60%{background-position:150% 0,0 0}100%{background-position:-50% 0,0 0}}
 html[data-motion="reduced"] .kv-tag{animation:none}
 .kv-tag[hidden]{display:none}.fcard>.kv-tag{position:absolute;top:.75rem;right:.75rem}.pt .kv-tag{margin-top:.3rem}
@@ -1465,3 +1465,12 @@ html.kv-ld .site-footer{visibility:hidden}html.kv-ld main .kv-tag{visibility:hid
 .kc-opt{display:flex;gap:.2rem}.kdd .kc-opt .kc-del{width:2.4rem;flex:none;justify-content:center;font-size:1.1rem;opacity:.55}.kc-new{display:block;padding:.5rem .65rem;opacity:.7}
 .ol-mid{display:flex;flex-direction:column;align-items:center;gap:.2rem}.ol-mid .ico{width:1.1rem;height:1.1rem}.ol-mid .cap{font-size:.68rem}
 .ol-q{width:100%;box-sizing:border-box;font:700 .9rem var(--font-body,inherit);color:inherit;padding:.5rem .7rem;background:var(--bg);border:2.5px solid var(--line);border-radius:12px}
+.ol-foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.5rem}.ol-foot>div{display:flex;align-items:center;gap:.45rem}.ol-foot .ico{width:1.1rem;height:1.1rem}
+.ol-info{display:flex;flex-direction:column;align-items:flex-end;font-size:.82rem;line-height:1.3;text-align:right}.ol-info small{color:var(--muted);font:700 .68rem var(--font-mono)}
+#kbd-dlg{width:min(46rem,94vw);max-height:86vh;overflow:auto;padding:1.1rem;color:var(--ink);background:var(--surface);border:var(--bw) solid var(--line);border-radius:20px;box-shadow:0 8px 0 var(--line)}
+#kbd-dlg::backdrop{background:rgba(17,17,17,.45)}
+.kbd-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.6rem}.kbd-head h2{margin:0}
+.kbd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem;margin-top:.6rem}.kbd-grid h3{margin:0 0 .4rem;font-size:.95rem}.kbd-grid dl{margin:0}
+.kbd-grid dl>div{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.3rem 0;border-bottom:1px dashed color-mix(in srgb,var(--ink) 22%,transparent)}.kbd-grid dt{font-size:.85rem}.kbd-grid dd{margin:0;white-space:nowrap}
+kbd{display:inline-block;min-width:1.6rem;padding:.12rem .4rem;text-align:center;font:700 .74rem var(--font-mono);color:#111;background:#fff;border:2px solid #111;border-radius:7px;box-shadow:0 2px 0 #111}
+.kbd-sw{display:flex;align-items:center;gap:.5rem;margin-top:.9rem;font-weight:700;font-size:.85rem}
