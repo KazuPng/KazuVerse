@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://hvwjcxssghnmtsjhpsxh.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" onload="this.onload=null;this.rel=\'stylesheet\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -17,6 +17,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/shortcuts.js"></script>
 <script src="js/loader.js"></script>
 <script src="js/layout.js"></script>
 </head>
@@ -25,9 +26,7 @@
 <div class="sec-h"><h2>Kanal resmi</h2><span class="cap">5 kanal</span></div>
 <div class="comm" id="comm"></div>
 <p class="muted" style="margin-top:1rem">Ikuti untuk update karya, rilis tools, dan info game kartu terbaru.</p>
-<script>
-document.getElementById("comm").innerHTML=KV_SOCIAL.map(([i,n,h,u,c])=>`<a class="cm" href="${u}" target="_blank" rel="noopener"><span class="mx-i" style="--c:${c}"><span class="ico i-${i}"></span></span><div><b>${n}</b><small>${h}</small></div><span class="ico i-arrow" style="margin-left:auto"></span></a>`).join("");
-</script>
+<script src="js/pages/community.js"></script>
 </main>
 <script src="js/draw.js"></script><script src="js/book.js"></script>
 </body>

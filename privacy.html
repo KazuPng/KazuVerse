@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://hvwjcxssghnmtsjhpsxh.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" onload="this.onload=null;this.rel=\'stylesheet\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -17,6 +17,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/shortcuts.js"></script>
 <script src="js/loader.js"></script>
 <script src="js/layout.js"></script>
 </head>
@@ -41,14 +42,7 @@
 <section class="kcap" data-n="9"><button type="button" class="kh" aria-expanded="false"><span class="kn" style="--c:var(--blue)"><b>9</b></span><span class="kt"><b>Anak-anak</b></span><span class="ico i-arrow r90 kv"></span></button><div class="kb"><div><div class="kin legal"><p>Layanan tidak ditujukan untuk anak di bawah 13 tahun, dan pengguna di bawah 18 tahun wajib mendapat izin orang tua atau wali. Jika kamu orang tua atau wali dan mengetahui anakmu memberi data tanpa izin, hubungi kami agar data tersebut dihapus.</p></div></div></div></section>
 <section class="kcap" data-n="10"><button type="button" class="kh" aria-expanded="false"><span class="kn" style="--c:var(--mint)"><b>10</b></span><span class="kt"><b>Perubahan kebijakan</b></span><span class="ico i-arrow r90 kv"></span></button><div class="kb"><div><div class="kin legal"><p>Kebijakan ini dapat diperbarui. Perubahan penting akan diumumkan di Layanan atau <a href="about#changelog">Changelog</a>, dan tanggal berlaku di bagian atas halaman ini akan diperbarui.</p><p>Pertanyaan tentang privasi: <a href="mailto:kazuverse.support@gmail.com">kazuverse.support@gmail.com</a>.</p></div></div></div></section>
 </div>
-<script>
-const caps=[...document.querySelectorAll(".kcap")];
-document.getElementById("secs").addEventListener("click",(e)=>{const h=e.target.closest(".kh");if(!h)return;const c=h.parentNode,on=!c.classList.contains("open");c.classList.toggle("open",on);h.setAttribute("aria-expanded",on);sync()});
-const all=document.getElementById("all");
-function sync(){const n=caps.filter(c=>c.classList.contains("open")).length;all.textContent=n===caps.length?"Tutup semua":"Buka semua"}
-all.onclick=()=>{const open=caps.some(c=>!c.classList.contains("open"));caps.forEach(c=>{c.classList.toggle("open",open);c.querySelector(".kh").setAttribute("aria-expanded",open)});sync()};
-const h=+location.hash.replace("#s","");if(h&&caps[h-1]){caps[h-1].classList.add("open");caps[h-1].scrollIntoView({block:"start"})}
-</script>
+<script src="js/pages/privacy.js"></script>
 </main>
 </body>
 </html>

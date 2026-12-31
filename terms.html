@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://hvwjcxssghnmtsjhpsxh.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" onload="this.onload=null;this.rel=\'stylesheet\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap"><noscript><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -17,6 +17,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/supabase.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/shortcuts.js"></script>
 <script src="js/loader.js"></script>
 <script src="js/layout.js"></script>
 </head>
@@ -45,14 +46,7 @@
 <section class="kcap" data-n="13"><button type="button" class="kh" aria-expanded="false"><span class="kn" style="--c:var(--violet)"><b>13</b></span><span class="kt"><b>Perubahan syarat</b></span><span class="ico i-arrow r90 kv"></span></button><div class="kb"><div><div class="kin legal"><p>Kami dapat memperbarui Syarat ini sewaktu-waktu. Perubahan penting akan dicatat di <a href="about#changelog">Changelog</a>, diumumkan lewat Notifikasi atau di Layanan, dan tanggal berlaku di bagian atas halaman ini akan diperbarui. Dengan terus memakai Layanan setelah perubahan berlaku, kamu dianggap menyetujui Syarat yang baru.</p></div></div></div></section>
 <section class="kcap" data-n="14"><button type="button" class="kh" aria-expanded="false"><span class="kn" style="--c:var(--lime)"><b>14</b></span><span class="kt"><b>Hukum yang berlaku dan kontak</b></span><span class="ico i-arrow r90 kv"></span></button><div class="kb"><div><div class="kin legal"><p>Syarat ini tunduk pada hukum Republik Indonesia. Perselisihan akan diupayakan diselesaikan secara musyawarah terlebih dahulu; bila tidak tercapai, diselesaikan melalui pengadilan yang berwenang di Indonesia.</p><p>Pertanyaan tentang Syarat ini: <a href="mailto:kazuverse.support@gmail.com">kazuverse.support@gmail.com</a>.</p></div></div></div></section>
 </div>
-<script>
-const caps=[...document.querySelectorAll(".kcap")];
-document.getElementById("secs").addEventListener("click",(e)=>{const h=e.target.closest(".kh");if(!h)return;const c=h.parentNode,on=!c.classList.contains("open");c.classList.toggle("open",on);h.setAttribute("aria-expanded",on);sync()});
-const all=document.getElementById("all");
-function sync(){const n=caps.filter(c=>c.classList.contains("open")).length;all.textContent=n===caps.length?"Tutup semua":"Buka semua"}
-all.onclick=()=>{const open=caps.some(c=>!c.classList.contains("open"));caps.forEach(c=>{c.classList.toggle("open",open);c.querySelector(".kh").setAttribute("aria-expanded",open)});sync()};
-const h=+location.hash.replace("#s","");if(h&&caps[h-1]){caps[h-1].classList.add("open");caps[h-1].scrollIntoView({block:"start"})}
-</script>
+<script src="js/pages/terms.js"></script>
 </main>
 </body>
 </html>
