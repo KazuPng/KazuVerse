@@ -146,8 +146,8 @@
       : found === "busy" || found === null ? sk(2)
       : typeof found === "string" ? `<div class="nt-empty">${KV.esc(found)}</div>`
       : found.length ? `<div class="ol-list">${found.map((u) => rowAll(Object.assign({}, u, { me: u.id === user.id }))).join("")}</div>` : '<div class="nt-empty">Pengguna tidak ditemukan.</div>';
-    const info = (extra) => `<span class="ol-info"><b>${rows ? `${count == null ? rows.length : count} online` : "Memuat..."}${presOn ? " · live" : ""}</b>${extra ? `<small>${extra}</small>` : ""}</span>`;
-    const foot = (pages) => `<div class="ol-foot"><div>${nav(st, pages, findBtn(false))}</div>${info(`Hal ${st.page + 1} / ${pages}`)}</div>`;
+    const info = (extra) => `<span class="ol-info"><span class="ol-live"><i aria-hidden="true"></i><b>${rows ? `${count == null ? rows.length : count} online` : "Memuat"}</b>${presOn ? "<em>LIVE</em>" : ""}</span>${extra ? `<span class="ol-page">${extra}</span>` : ""}</span>`;
+    const foot = (pages) => `<div class="ol-foot"><div>${nav(st, pages, findBtn(false))}</div>${info(`Halaman <b>${st.page + 1}</b> / ${pages}`)}</div>`;
     const fill = () => { const r = el.querySelector(".ol-res"); if (r) r.innerHTML = results(); };
     el.addEventListener("input", (e) => {
       if (!e.target.matches(".ol-q")) return;

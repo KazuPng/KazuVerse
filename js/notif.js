@@ -52,7 +52,7 @@
     panel.innerHTML =
       `<div class="tk-box"><div class="tk-row"><div><h3>Notifikasi</h3><small class="muted">${n ? n + " belum dibaca" : "Semua sudah dibaca"}</small></div>` +
       `<button class="btn sm" id="nt-all"${n ? "" : " disabled"}>Tandai dibaca</button></div>` +
-      `<div class="nt-tabs" role="tablist"><button type="button" data-t="all" class="${tab === "all" ? "on" : ""}">Semua</button><button type="button" data-t="unread" class="${tab === "unread" ? "on" : ""}">Belum dibaca${n ? " (" + n + ")" : ""}</button>${hasLoc ? '<button type="button" id="nt-clr" style="margin-left:auto" title="Hapus catatan Draw dan klaim di perangkat ini">Bersihkan</button>' : ""}</div>` +
+      `<div class="nt-tabs" role="tablist"><button type="button" data-t="all" class="${tab === "all" ? "on" : ""}">Semua</button><button type="button" data-t="unread" class="${tab === "unread" ? "on" : ""}">Belum dibaca${n ? " (" + n + ")" : ""}</button>${hasLoc ? '<button type="button" id="nt-clr" style="margin-left:auto" title="Hapus catatan pack dan klaim di perangkat ini">Bersihkan</button>' : ""}</div>` +
       `<div class="nt-list">` + (list.length ? list.map(row).join("") : `<div class="nt-empty">${tab === "unread" ? "Tidak ada yang belum dibaca." : "Belum ada notifikasi."}</div>`) +
       `</div><small class="muted"><a href="settings#tampilan">Atur notifikasi di Settings</a></small></div>`;
     $("#nt-all", panel).onclick = () => { const s = readSet(), ids = []; items().forEach((x) => { s.add(x.id); if (x.src === "inb" && x.sid) ids.push(x.sid); }); saveRead(s); markServer(ids); paintBtn(); paintPanel(); };
@@ -90,7 +90,7 @@
     const cnt = {}; cards.forEach((c) => { cnt[c.rarity] = (cnt[c.rarity] || 0) + 1; });
     const best = ORD.find((r) => cnt[r]) || cards[0].rarity, bc = cards.find((c) => c.rarity === best) || cards[0];
     const packs = lists.length, hi = ORD.indexOf(best) <= 2;
-    push({ ic: "cards", c: hi ? "var(--yellow, #ffd93d)" : "var(--pink)", t: `Hasil Draw · ${packName || "Pack"}`, b: `${cards.length} kartu dari ${packs} pack masuk ke Binder. Terbaik: ${bc.name || "Kartu"} (${best}).`, det: ORD.filter((r) => cnt[r]).map((r) => `${r} ×${cnt[r]}`), h: "book" });
+    push({ ic: "cards", c: hi ? "var(--yellow, #ffd93d)" : "var(--pink)", t: `Hasil Buka Pack · ${packName || "Pack"}`, b: `${cards.length} kartu dari ${packs} pack masuk ke Binder. Terbaik: ${bc.name || "Kartu"} (${best}).`, det: ORD.filter((r) => cnt[r]).map((r) => `${r} ×${cnt[r]}`), h: "book" });
   }
 
   // ---- v1.7: notifikasi langganan dari server (mulai, berakhir, dicabut) + popup sekali tampil ----

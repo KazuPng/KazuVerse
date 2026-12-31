@@ -54,7 +54,7 @@
   function render() {
     if (!S.packs.length) { root.innerHTML = `<div class="card empty">Belum ada pack aktif.</div>`; return; }
     root.innerHTML = `<div class="dr-panel">` +
-      `<div class="dr-bar"><span class="cap">${S.packs.length} pack</span><button class="btn ghost sm" id="dr-tk"><span class="ico i-token"></span><span id="dr-n">Draw: ${label()}</span></button></div>` +
+      `<div class="dr-bar"><span class="cap">${S.packs.length} pack</span><button class="btn ghost sm" id="dr-tk"><span class="ico i-token"></span><span id="dr-n">Koin: ${label()}</span></button></div>` +
       `<div class="pcar" id="car" aria-roledescription="carousel">${S.packs.map((p, i) => `<div class="pi" data-i="${i}">${packHTML(p, false, "idle")}</div>`).join("")}</div>` +
       `<div class="pnav"><button class="ibtn" id="pv" aria-label="Pack sebelumnya"><span class="ico i-arrow r180"></span></button><div class="pinfo" id="pinfo"></div><button class="ibtn" id="nx" aria-label="Pack berikutnya"><span class="ico i-arrow"></span></button></div>` +
       `<div class="row dr-go" style="justify-content:center"><button class="btn lime" id="d1"></button><button class="btn blue" id="dn"></button></div></div>`;
@@ -80,9 +80,9 @@
   }
   function upd() {
     const n = total(), N = Math.min(10, n), a = $("#d1"), b = $("#dn"); if (!a || !b) return;
-    a.disabled = S.busy || n < 1; a.textContent = n < 1 ? "Draw habis" : "Draw 1x";
-    b.disabled = S.busy || N < 2; b.textContent = n < 1 ? "Draw habis" : N < 2 ? "Draw max (" + N + "x)" : "Draw " + N + "x (max)";
-    const d = $("#dr-n"); if (d) d.textContent = "Draw: " + label();
+    a.disabled = S.busy || n < 1; a.textContent = n < 1 ? "Koin habis" : "Buka 1x";
+    b.disabled = S.busy || N < 2; b.textContent = n < 1 ? "Koin habis" : N < 2 ? "Buka maks (" + N + "x)" : "Buka " + N + "x (maks)";
+    const d = $("#dr-n"); if (d) d.textContent = "Koin: " + label();
   }
   document.addEventListener("kv-draw", upd);
 
@@ -103,7 +103,7 @@
   }
   async function startDraw(count) {
     const p = S.packs[S.cur]; if (!p || S.busy) return;
-    if (total() < 1) { KV.toast("Draw habis. Klaim hadiah harian atau tunggu isi ulang."); return; }
+    if (total() < 1) { KV.toast("Koin habis. Klaim hadiah harian atau tunggu isi ulang."); return; }
     count = Math.max(1, Math.min(10, count, total())); S.last = count; S.busy = true; upd();
     const el = $(".pi.c .p3d"); if (el) { el.classList.remove("bounce"); void el.offsetWidth; el.classList.add("bounce"); } sfx("pop", 1, 1);
     let lists;
@@ -275,7 +275,7 @@
       // hasil akhir
       function summary() {
         skipped = true; ov.classList.remove("rv"); ov.dataset.r = ""; const all = lists.flat(), left = total();
-        main.innerHTML = `<div class="gx-sum"><div class="pill-row"><h3 class="pill lime big">Hasil draw</h3></div><div class="pill-row"><span class="pill">${all.length} kartu</span><span class="pill blue">${lists.length} pack</span><span class="pill yel">Sisa draw: ${label()}</span></div><div class="sgrid">` +
+        main.innerHTML = `<div class="gx-sum"><div class="pill-row"><h3 class="pill lime big">Hasil buka pack</h3></div><div class="pill-row"><span class="pill">${all.length} kartu</span><span class="pill blue">${lists.length} pack</span><span class="pill yel">Sisa koin: ${label()}</span></div><div class="sgrid">` +
           all.map((c, n) => `<figure class="sm" style="--k:${Math.min(n, 12)}"><div class="sm-i" style="--img:url('${esc(c.image_url || "")}')">${c.image_url ? "" : `<b>${esc(c.name)}</b>`}</div><figcaption><span class="pill mono r-${esc(c.rarity)}">${esc(c.rarity)}</span>${c.is_new ? `<span class="pill lime mono">BARU</span>` : `<span class="pill vio mono">x${c.quantity}</span>`}</figcaption></figure>`).join("") + `</div></div>`;
         bar.innerHTML = `<button class="btn lime" id="again"${left ? "" : " disabled"}>Buka lagi</button><a class="btn blue" href="book">Lihat Binder</a><button class="btn ghost" id="shut">Tutup</button>`; hint("");
         q("#again").onclick = () => close("again"); q("#shut").onclick = () => close("close");
@@ -303,7 +303,7 @@
   // ---------- mulai: Draw Pack tidak tampil sampai tile "Draw Pack" ditekan ----------
   function start(user) {
     if (started) return; started = true;
-    if (!user) { root.innerHTML = `<div class="card empty"><p>Masuk dulu untuk membuka pack. Kamu dapat 2 draw gratis per hari.</p><a class="btn lime" href="login">Masuk / Daftar</a></div>`; return; }
+    if (!user) { root.innerHTML = `<div class="card empty"><p>Masuk dulu untuk membuka pack. Kamu dapat 2 koin gratis per hari.</p><a class="btn lime" href="login">Masuk / Daftar</a></div>`; return; }
     load();
   }
   let ready = false, who = null;

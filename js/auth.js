@@ -137,7 +137,7 @@ KV.err = (e) => {
   if (/permission denied/i.test(m)) return "Izin database kurang. Jalankan SQL v0.5 di Supabase.";
   if (/duplicate key|cards_set_number_uq/i.test(m)) return "Nomor kartu sudah dipakai di set ini.";
   if (/provider is not enabled|unsupported provider/i.test(m)) return "Login Google belum aktif di Supabase (Authentication → Providers → Google).";
-  if (/could not find the function|function .* does not exist/i.test(m)) return "Fungsi draw belum ada. Jalankan docs/supabase_v0.7.sql di Supabase.";
+  if (/could not find the function|function .* does not exist/i.test(m)) return "Fungsi koin belum ada. Jalankan docs/supabase_v0.7.sql di Supabase.";
   if (/packs_mechanic|mechanic.*(check|constraint)|invalid input value for enum/i.test(m)) return "Mekanik Campuran butuh SQL v0.7. Jalankan docs/supabase_v0.7.sql di Supabase.";
   if (/back_url/i.test(m)) return "Kolom desain belakang kartu belum ada. Jalankan docs/supabase_v1.0.sql di Supabase.";
   if (/wrapper_url/i.test(m)) return "Kolom desain pack belum ada. Jalankan docs/supabase_v0.8.sql di Supabase.";

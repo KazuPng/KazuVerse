@@ -8,13 +8,13 @@
     ["Home", "Beranda KazuVerse", "/", "home", "beranda utama", "pink"],
     ["Gallery", "Etalase karya desain Kazu", "gallery", "gallery", "galeri karya desain etalase gambar", "pink"],
     ["Games", "Game kartu koleksi", "games", "games", "game permainan kartu", "accent"],
-    ["Draw Pack", "Buka pack, kumpulkan kartu", "games#draw", "cards", "draw gacha pack buka kartu token", "accent"],
+    ["Draw Pack", "Buka pack, kumpulkan kartu", "games#draw", "cards", "draw gacha pack buka kartu koin token", "accent"],
     ["Book", "Binder koleksi kartumu", "book", "book", "binder koleksi album kartu", "violet"],
     ["Tools", "Mini-tools desain", "tools", "tools", "alat tool", "blue"],
     ["Remove BG", "Hapus background gambar, gratis di browser", "remove-bg", "tools", "remove background hapus latar bg", "blue"],
     ["Pose Prompt", "Generator prompt pose (segera)", "tools", "tools", "pose prompt generator ai", "mint"],
     ["Store", "Keranjang barang dari Kazu", "store", "cart", "toko belanja barang keranjang checkout diskon kode", "mint"],
-    ["Pricing", "Paket tier dan harga", "pricing", "dollar", "harga paket langganan bayar", "accent"],
+    ["Tierlist", "Paket tier dan harga", "pricing", "dollar", "harga paket langganan bayar", "accent"],
     ["Member", "Paket Member (gratis)", "pricing#member", "dollar", "member gratis free", "accent"],
     ["Premium", "Paket Premium 25K per bulan", "pricing#premium", "dollar", "premium langganan 25k", "accent"],
     ["Legend", "Paket Legend 40K per bulan", "pricing#legend", "dollar", "legend langganan 40k", "accent"],
@@ -30,7 +30,7 @@
     ["Tentang situs", "Apa itu KazuVerse", "information#tentang", "about", "tentang situs website", "pink"],
     ["Fitur", "Fitur utama KazuVerse", "information#fitur", "cards", "fitur fungsi", "accent"],
     ["Tier Info", "Penjelasan Member, Premium, Legend", "information#tier", "user", "tier tingkat akun benefit", "violet"],
-    ["Cara main", "Cara bermain dan klaim draw", "information#main", "games", "cara main login harian draw gratis", "blue"],
+    ["Cara main", "Cara bermain dan klaim koin", "information#main", "games", "cara main login harian koin gratis", "blue"],
     ["Store dan pesanan", "Cara memesan barang", "information#store", "cart", "pesanan order beli checkout", "mint"],
     ["FAQ", "Pertanyaan umum", "information#faq", "help", "faq tanya jawab pertanyaan", "lime"],
     ["Bantuan", "Butuh bantuan? Hubungi kami", "information#bantuan", "help", "bantuan help support masalah email", "pink"],
@@ -72,7 +72,7 @@
     const query = q.value.trim(), short = query.length < 2;
     $("q-x").hidden = !query;
     if (short) {
-      const pop = ["Draw Pack", "Book", "Pricing", "Tier Info", "Bantuan", "Settings"].map((n) => IDX.find((e) => e[0] === n));
+      const pop = ["Draw Pack", "Book", "Tierlist", "Tier Info", "Bantuan", "Settings"].map((n) => IDX.find((e) => e[0] === n));
       out.innerHTML = `<div class="sec-h"><h2>Pintasan</h2><span class="cap">Ketik untuk mencari</span></div><div class="sr-list">${pop.map((e) => menuRow(e, "")).join("")}</div>`;
       return;
     }

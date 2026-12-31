@@ -328,7 +328,7 @@
   // ---- v1.7: grup menu (Ringkasan, Pengguna, Game Kartu, Store, Log) ----
   const GROUPS = [
     { k: "overview", l: "Ringkasan", s: "Statistik pemakaian", ic: "home", c: "var(--lime)" },
-    { k: "users", l: "Pengguna & Tier", s: "Akun, tier, token", ic: "rank", c: "var(--accent)" },
+    { k: "users", l: "Pengguna & Tier", s: "Akun, tier, koin", ic: "rank", c: "var(--accent)" },
     { k: "game", l: "Game Kartu", s: "Kartu · Set · Pack", ic: "cards", c: "var(--pink)", tabs: [["cards", "Kartu", "cards"], ["sets", "Set", "book"], ["packs", "Pack", "games"]] },
     { k: "gallery", l: "Gallery", s: "Karya · Upload · Suka", ic: "gallery", c: "var(--mint)" },
     { k: "store", l: "Store", s: "Barang · Kode Diskon", ic: "cart", c: "var(--blue)", tabs: [["items", "Barang", "cart"], ["codes", "Kode Diskon", "dollar"]] },
@@ -365,7 +365,7 @@
     try { const d = await KV.rpc("admin_stats", { p_days: my }); if (my === S.days) { S.ov = d; S.ovAt = Date.now(); } } catch (e) { S.ovErr = e.message; }
     if (S.tab === "overview") render();
   }
-  const FEAT = { "page.index": "Beranda", "page.gallery": "Gallery", "page.games": "Games", "page.book": "Book", "page.tools": "Tools", "page.store": "Store", "page.pricing": "Pricing", "page.portal": "Portal", "page.community": "Community", "page.information": "Information", "page.about": "About", "page.settings": "Settings", "page.search": "Search All", "draw.open": "Buka pack (Draw)", "login.claim": "Klaim login harian", "store.checkout": "Checkout Store", "idcard.open": "Lihat ID Card" };
+  const FEAT = { "page.index": "Beranda", "page.gallery": "Gallery", "page.games": "Games", "page.book": "Book", "page.tools": "Tools", "page.store": "Store", "page.pricing": "Tierlist", "page.portal": "Portal", "page.community": "Community", "page.information": "Information", "page.about": "About", "page.settings": "Settings", "page.search": "Search All", "draw.open": "Buka pack", "login.claim": "Klaim login harian", "store.checkout": "Checkout Store", "idcard.open": "Lihat ID Card" };
   const fname = (f) => FEAT[f] || f;
   function viewOverview(el) {
     const d = S.ov, seg = `<div class="seg" id="rng" style="margin-bottom:.9rem">${[7, 30, 90].map((n) => `<button data-d="${n}" class="${S.days === n ? "on" : ""}">${n} hari</button>`).join("")}</div>`;
@@ -474,7 +474,7 @@
       fld("Tanggal berakhir sendiri", `<input id="tu" type="date" min="${ymd(new Date())}" disabled>`, "tu") +
       `<div class="field"><label>Jam berakhir</label><div class="adm-dur" id="tc"><button type="button" data-m="auto" class="on">Otomatis (jam aktivasi)</button><button type="button" data-m="manual">Atur manual</button></div><input id="tm" type="time" disabled style="margin-top:.4rem"><small>Otomatis: berakhir pada jam yang sama saat diaktifkan sekarang. Zona waktu mengikuti perangkat admin.</small></div>` +
       `<div class="adm-pv" id="tp"></div>` + fld("Catatan (opsional, mis. bukti bayar)", `<input id="tn" maxlength="200" placeholder="Contoh: transfer 25K via DM">`, "tn") + `</div>`) +
-      `<div class="field"><label>Tambah token draw</label><div class="row2"><input id="tk" type="number" min="-1000" max="1000" step="1" placeholder="Contoh: 10"><button type="button" class="btn lime sm" id="tkg">Tambah token</button></div><small>Angka negatif mengurangi. Terpisah dari tombol Simpan.</small></div>` +
+      `<div class="field"><label>Tambah koin</label><div class="row2"><input id="tk" type="number" min="-1000" max="1000" step="1" placeholder="Contoh: 10"><button type="button" class="btn lime sm" id="tkg">Tambah koin</button></div><small>Angka negatif mengurangi. Terpisah dari tombol Simpan.</small></div>` +
       `<div class="adm-acts" id="ta"></div><div id="th" class="muted"><i class="sk sk-l w60"></i><i class="sk sk-l w80"></i><i class="sk sk-l w40"></i></div>`,
       {
         onOpen: () => {
@@ -509,7 +509,7 @@
             const b = $("#tkg"); b.disabled = true;
             const { error } = await sb.rpc("admin_grant_draws", { p_email: u.email, p_amount: n }); b.disabled = false;
             if (error) return KV.toast(/could not find the function|does not exist/i.test(error.message || "") ? "Jalankan docs/supabase_v0.9.sql di Supabase." : KV.err(error));
-            KV.audit("token.grant", u.email + " " + (n > 0 ? "+" : "") + n); KV.toast((n > 0 ? "+" : "") + n + " token untuk " + u.email); $("#tk").value = "";
+            KV.audit("token.grant", u.email + " " + (n > 0 ? "+" : "") + n); KV.toast((n > 0 ? "+" : "") + n + " koin untuk " + u.email); $("#tk").value = "";
           };
           sb.rpc("admin_user_detail", { p_user: u.id }).then(({ data, error }) => {
             const h = $("#th"); if (!h) return; if (error || !data) { h.innerHTML = ""; return; }
