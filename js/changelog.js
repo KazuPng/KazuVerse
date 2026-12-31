@@ -1,5 +1,9 @@
 // Changelog bawaan. Bisa ditambah/diubah dari Admin > Konten.
 window.KV_CHANGELOG=[
+{v:"v1.9.9",d:"31 Des 2026",n:"Keamanan & Shortcut Keyboard",
+ Baru:["Shortcut keyboard, tekan ? untuk daftarnya","Topik Shortcut di halaman Information"],
+ Diubah:["Tombol panel Online User di kiri bawah, jumlah online di kanan bawah","Kapsul kegunaan dibuat lurus"],
+ Perbaikan:["Aturan keamanan browser diperketat: skrip inline tidak lagi diizinkan"]},
 {v:"v1.9.8",d:"30 Des 2026",n:"Tampilan Loader, Kapsul & Editor Konten",
  Baru:["Kapsul kegunaan bisa dipilih dari daftar atau diketik baru","Cari pengguna di panel Online User","Dropdown untuk memilih kartu, ikon, dan versi changelog di Admin > Konten","Persentase proses di Remove BG"],
  Diubah:["Loader tanpa panel: maskot animasi dan titik berdenyut","Desain ulang kapsul kegunaan di kartu menu"],

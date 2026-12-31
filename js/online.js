@@ -136,7 +136,8 @@
   const rowFr = (u) => { const on = isOn(u.id); return `<div class="ol-i">${who(u, `<i class="ol-dot${on ? " on" : ""}"></i>${on ? "Online" : "Offline"}`)}${ibtn("rm", u.id, "Hapus teman", ICO_X, "pink")}</div>`; };
   const loginBox = `<div class="tk-box"><h3>Online User</h3><p class="muted">Masuk untuk melihat pengguna online dan berteman.</p><a class="btn lime" href="login">Masuk / Daftar <span class="ico i-arrow arr"></span></a></div>`;
   const findBtn = (on) => `<button type="button" class="ibtn ${on ? "lime" : "mint"}" data-tab="${on ? "all" : "find"}" aria-label="${on ? "Tutup pencarian" : "Cari pengguna"}" title="${on ? "Tutup pencarian" : "Cari pengguna"}">${on ? '<span class="xx"></span>' : '<span class="ico i-search"></span>'}</button>`;
-  const pager = (st, pages, find) => `<div class="bk-nav ol-nav"><button class="ibtn" data-prev aria-label="Halaman sebelumnya"${st.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button>${find ? `<span class="ol-mid">${findBtn(false)}<span class="cap">${st.page + 1} / ${pages}</span></span>` : `<span class="cap">Halaman ${st.page + 1} / ${pages}</span>`}<button class="ibtn" data-next aria-label="Halaman berikutnya"${st.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button></div>`;
+  const nav = (st, pages, mid) => `<button class="ibtn" data-prev aria-label="Halaman sebelumnya"${st.page ? "" : " disabled"}><span class="ico i-arrow r180"></span></button>${mid}<button class="ibtn" data-next aria-label="Halaman berikutnya"${st.page < pages - 1 ? "" : " disabled"}><span class="ico i-arrow"></span></button>`;
+  const pager = (st, pages) => `<div class="bk-nav ol-nav">${nav(st, pages, `<span class="cap">Halaman ${st.page + 1} / ${pages}</span>`)}</div>`;
 
   function makeList(el, per, tabs) {
     const st = { page: 0, tab: "all", q: "" };
@@ -145,6 +146,8 @@
       : found === "busy" || found === null ? sk(2)
       : typeof found === "string" ? `<div class="nt-empty">${KV.esc(found)}</div>`
       : found.length ? `<div class="ol-list">${found.map((u) => rowAll(Object.assign({}, u, { me: u.id === user.id }))).join("")}</div>` : '<div class="nt-empty">Pengguna tidak ditemukan.</div>';
+    const info = (extra) => `<span class="ol-info"><b>${rows ? `${count == null ? rows.length : count} online` : "Memuat..."}${presOn ? " · live" : ""}</b>${extra ? `<small>${extra}</small>` : ""}</span>`;
+    const foot = (pages) => `<div class="ol-foot"><div>${nav(st, pages, findBtn(false))}</div>${info(`Hal ${st.page + 1} / ${pages}`)}</div>`;
     const fill = () => { const r = el.querySelector(".ol-res"); if (r) r.innerHTML = results(); };
     el.addEventListener("input", (e) => {
       if (!e.target.matches(".ol-q")) return;
@@ -160,12 +163,12 @@
       if (!user) { el.innerHTML = loginBox; return; }
       if (rowsErr && !rows) { el.innerHTML = `<div class="tk-box"><h3>Online User</h3><p>${KV.esc(rowsErr)}</p><button class="btn sm" data-retry>Coba lagi</button></div>`; return; }
       const all = shown(), total = presOn ? pres.size : count != null ? count : all.length, q = fr.incoming.length;
-      const head = `<div class="tk-row"><div><h3><i class="lamp" aria-hidden="true"></i> Online User</h3><small class="muted">${rows ? `${total} online` : "Memuat..."}${presOn ? " · live" : ""}</small></div></div>`;
+      const head = `<div class="tk-row"><div><h3><i class="lamp" aria-hidden="true"></i> Online User</h3>${tabs ? "" : `<small class="muted">${rows ? `${total} online` : "Memuat..."}${presOn ? " · live" : ""}</small>`}</div></div>`;
       const tabsH = tabs ? `<div class="ol-tabs" role="tablist"><button type="button" role="tab" data-tab="all" aria-selected="${st.tab === "all"}" class="${st.tab === "all" ? "on" : ""}">Semua</button><button type="button" role="tab" data-tab="friends" aria-selected="${st.tab === "friends"}" class="${st.tab === "friends" ? "on" : ""}">Teman Anda${q ? `<b>${q > 9 ? "9+" : q}</b>` : fr.friends.length ? `<small>${fr.friends.length}</small>` : ""}</button></div>` : "";
       let body = "";
       // daftar online sering dimuat ulang: cukup segarkan hasil agar ketikan tidak hilang
       if (tabs && st.tab === "find" && el.querySelector(".ol-q")) return fill();
-      if (tabs && st.tab === "find") body = `<input class="ol-q" type="search" maxlength="30" autocomplete="off" placeholder="Cari nama atau ID" aria-label="Cari pengguna" value="${KV.esc(st.q)}"><div class="ol-res">${results()}</div><div class="bk-nav ol-nav" style="justify-content:center">${findBtn(true)}</div>`;
+      if (tabs && st.tab === "find") body = `<input class="ol-q" type="search" maxlength="30" autocomplete="off" placeholder="Cari nama atau ID" aria-label="Cari pengguna" value="${KV.esc(st.q)}"><div class="ol-res">${results()}</div><div class="ol-foot"><div>${findBtn(true)}</div>${info("")}</div>`;
       else if (tabs && st.tab === "friends") {
         if (fr.err) body = `<div class="nt-empty">${KV.esc(fr.err)}</div>`;
         else if (!fr.loaded) body = sk(3);
@@ -173,14 +176,14 @@
           const fs = fr.friends.slice().sort((a, b) => isOn(b.id) - isOn(a.id) || String(a.nickname).localeCompare(String(b.nickname)));
           const pages = Math.max(1, Math.ceil(fs.length / per)); if (st.page > pages - 1) st.page = pages - 1;
           body = (fr.incoming.length ? `<div class="ol-h">Permintaan masuk · ${fr.incoming.length}</div><div class="ol-list">${fr.incoming.map(rowReq).join("")}</div>` : "") +
-            `<div class="ol-h">Teman · ${fs.length}</div>` + (fs.length ? `<div class="ol-list">${fs.slice(st.page * per, st.page * per + per).map(rowFr).join("")}</div>` + (pages > 1 ? pager(st, pages, tabs) : "") : `<div class="nt-empty">Belum ada teman. Buka tab Semua lalu ketuk ikon tambah teman di samping nama.</div>`) +
+            `<div class="ol-h">Teman · ${fs.length}</div>` + (fs.length ? `<div class="ol-list">${fs.slice(st.page * per, st.page * per + per).map(rowFr).join("")}</div>` + (tabs ? foot(pages) : pages > 1 ? pager(st, pages) : "") : `<div class="nt-empty">Belum ada teman. Buka tab Semua lalu ketuk ikon tambah teman di samping nama.</div>` + (tabs ? foot(1) : "")) +
             (fr.outgoing.length ? `<div class="ol-h">Terkirim · ${fr.outgoing.length}</div><div class="ol-list">${fr.outgoing.map(rowOut).join("")}</div>` : "");
         }
       } else if (!rows) body = sk(Math.min(per, 3));
       else {
         const pages = Math.max(1, Math.ceil(all.length / per)); if (st.page > pages - 1) st.page = pages - 1;
         const hid = Math.max(0, total - all.length), pg = all.slice(st.page * per, st.page * per + per);
-        body = (hid ? `<small class="muted">${hid} menyembunyikan status</small>` : "") + (pg.length ? `<div class="ol-list">${pg.map(rowAll).join("")}</div>` : `<div class="nt-empty">Belum ada yang tampil online.</div>`) + pager(st, pages, tabs);
+        body = (hid ? `<small class="muted">${hid} menyembunyikan status</small>` : "") + (pg.length ? `<div class="ol-list">${pg.map(rowAll).join("")}</div>` : `<div class="nt-empty">Belum ada yang tampil online.</div>`) + (tabs ? foot(pages) : pager(st, pages));
       }
       const keep = el.querySelector(".ol-box"), sc = keep ? keep.scrollTop : 0;
       el.innerHTML = `<div class="tk-box ol-box">${head}${tabsH}${body}</div>`;

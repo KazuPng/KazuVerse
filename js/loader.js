@@ -18,3 +18,11 @@
     return () => setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 450); }, Math.max(0, 600 - (Date.now() - t0)));
   };
 })();
+// font dimuat tanpa menahan render (pengganti atribut onload, dilarang CSP)
+(function () {
+  const run = () => {
+    document.querySelectorAll('link[rel="preload"][as="style"]').forEach((l) => (l.rel = "stylesheet"));
+    document.querySelectorAll("video source").forEach((s) => { const v = s.parentNode, drop = () => v.remove(); v.networkState === 3 ? drop() : s.addEventListener("error", drop); });
+  };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", run) : run();
+})();
