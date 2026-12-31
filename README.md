@@ -35,7 +35,7 @@ v1.9.4: tanpa SQL baru. Panel bertabrakan saling menutup, label kartu menu BUKA,
 
 v1.9.5: tanpa SQL baru. Remove BG aktif (`remove-bg.html`, `js/removebg.js`, CSP `vercel.json` menambah staticimgly.com), tekstur tier Legend kristal acak dan Premium emas berkarat (`assets/tex-*.png`), panah lightbox pakai ikon arrow.
 
-v1.9.9: tanpa SQL baru. CSP tanpa `unsafe-inline` untuk skrip: skrip halaman ada di `js/pages/`, jangan tulis `<script>` inline atau atribut `on...=`. Shortcut di `js/shortcuts.js`.
+v1.9.9: jalankan `docs/supabase_v1.9.9.sql` (hadiah login jadi koin). Di UI "draw/token" disebut Koin, kolom database tetap `*_draws`. Pratinjau link: tag `og:` di tiap HTML, gambar `assets/og-kazuverse.jpg`. CSP tanpa `unsafe-inline` untuk skrip: skrip halaman ada di `js/pages/`, jangan tulis `<script>` inline atau atribut `on...=`. Shortcut di `js/shortcuts.js`.
 
 v1.9.8: tanpa SQL baru. Loader tanpa panel, kapsul kartu dan dropdown Admin > Konten didesain ulang. `assets/loader/run.webp`, `sleep.webp`, `peek.webp` tidak dipakai lagi (boleh dihapus).
 
