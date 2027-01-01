@@ -16,6 +16,16 @@
       "source": "/index.html",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/pricing",
+      "destination": "/tierlist",
+      "permanent": true
+    },
+    {
+      "source": "/pricing.html",
+      "destination": "/tierlist",
+      "permanent": true
     }
   ],
   "headers": [
