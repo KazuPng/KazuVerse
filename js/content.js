@@ -7,8 +7,8 @@
     C("gallery", "Gallery", "Etalase karya desain Kazu.", "gallery", "Designer"),
     C("draw-pack", "Draw Pack", "Buka pack, kumpulkan kartu.", "cards", "Gacha"),
     C("book", "Book", "Binder koleksi kartumu.", "book", "Koleksi"),
-    C("remove-bg", "Remove BG", "Hapus background gambar.", "tools", "Editor"),
-    C("pose-prompt", "Pose Prompt", "Generator prompt pose karakter.", "tools", "Designer"),
+    C("remove-bg", "Remove BG", "Hapus background gambar.", "tools", "IMAGE"),
+    C("pose-prompt", "Pose Prompt", "Generator prompt pose karakter.", "tools", "PROMPT"),
     C("kazu-portfolio", "Kazu Portfolio", "", "gallery", "Portfolio"),
     C("hollow-night-camp", "Hollow Night Camp", "", "compass", "Komunitas"),
     C("kazu-profiles", "Kazu Profiles", "", "user", "Profil"),
@@ -17,6 +17,72 @@
   const slug = (t) => String(t).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const CK = "kv-content";
   let data = {}; try { data = JSON.parse(localStorage.getItem(CK) || "{}") || {}; } catch (e) {}
+  const TOOL_DEF = [{ key: "remove-bg", href: "remove-bg", status: "on", color: "blue" }, { key: "pose-prompt", href: "", status: "soon", color: "mint" }];
+  const tools = () => {
+    const t = (data.cards || {})._tools || {};
+    return { menu: Object.assign({ name: "Tools", icon: "tools", desc: "Mini-tools desain" }, t.menu), cats: t.cats || ["IMAGE", "VIDEO", "SOUND", "FILES", "PROMPT"], items: t.items || TOOL_DEF };
+  };
+  // kartu bawaan + tool tambahan dari admin
+  const defs = () => DEF.concat(tools().items.filter((t) => !DEF.some((d) => d.key === t.key)).map((t) => C(t.key, t.key, "", "tools", "")));
+  const href = (h) => (/^[a-z0-9-]+(#[\w-]*)?$/i.test(h || "") ? h : /^https:\/\//i.test(h || "") ? h : "");
+  const node = (html) => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; };
+  const set = (el, k, v) => { if (el && el[k] !== v) el[k] = v; };
+  // sidebar, bar bawah, topbar, dan halaman Tools mengikuti Tools Menu
+  const applyNav = () => {
+    const t = tools(), m = t.menu, icon = "ico i-" + (ICONS.includes(m.icon) ? m.icon : "tools");
+    document.querySelectorAll('.sidebar a.nav-link[href="tools"], .bottombar a[href="tools"]').forEach((a) => {
+      const span = a.querySelector("span:not(.ico)"), last = a.lastChild;
+      if (span) set(span, "textContent", m.name); else if (last && last.nodeType === 3) set(last, "textContent", m.name);
+      set(a.querySelector(".ico"), "className", icon);
+    });
+    if (/\/tools(\.html)?$/.test(location.pathname)) {
+      set(document.querySelector(".tb-t b"), "textContent", m.name); set(document.querySelector(".tb-t small"), "textContent", m.desc); set(document.querySelector(".tb-ico .ico"), "className", icon);
+    }
+    const links = t.cats.map((c) => [c, "tools#" + slug(c)]), sig = JSON.stringify(links);
+    if (window.KV_SUB) KV_SUB["tools.html"].splice(0, 99, ...links);
+    const box = document.querySelector('.nav-grp[data-g="tools.html"] .nav-sub > div');
+    if (box && box.dataset.sig !== sig) {
+      box.dataset.sig = sig; box.textContent = "";
+      links.forEach(([l, h]) => { const a = document.createElement("a"); a.href = a.dataset.h = h; a.textContent = l; box.appendChild(a); });
+    }
+  };
+  const applyTools = () => {
+    const t = tools(), onTools = /\/tools(\.html)?$/.test(location.pathname), home = document.getElementById("cards");
+    const grid = onTools ? document.querySelector("main .grid") : home;
+    if (!grid) return;
+    t.items.forEach((it) => {
+      let el = [...grid.querySelectorAll(".fcard")].find((x) => (x.dataset.kv || slug((x.querySelector("h3") || {}).textContent || "")) === it.key);
+      if (!el) {
+        el = node('<a class="fcard" data-c="tools"><span class="fc-ico"><span class="ico i-tools"></span></span><h3></h3><p></p><div class="fc-foot"><span>Buka</span><span class="go"><span class="ico i-arrow"></span></span></div></a>');
+        el.dataset.kv = it.key; el.querySelector("h3").textContent = (merged(defs().find((d) => d.key === it.key))).name; grid.appendChild(el);
+      }
+      el.dataset.kv = it.key; el.dataset.tool = it.status;
+      el.style.setProperty("--c", "var(--" + (/^(blue|mint|pink|violet|accent|lime)$/.test(it.color) ? it.color : "blue") + ")");
+      const h = href(it.href); el.setAttribute("href", h || "#"); if (/^https:/.test(h)) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
+      set(el.querySelector(".fc-foot > span"), "textContent", it.status === "soon" ? "Segera" : "Buka");
+    });
+    // tool tambahan yang sudah dihapus
+    grid.querySelectorAll(".fcard[data-tool]").forEach((el) => { if (!t.items.some((i) => i.key === el.dataset.kv)) el.remove(); });
+    if (onTools) filterTools(grid, t);
+  };
+  const filterTools = (grid, t) => {
+    let bar = document.getElementById("kv-cats");
+    if (!bar) { bar = node('<div class="adm-chips" id="kv-cats"></div>'); grid.before(bar); bar.after(node('<div class="card empty" id="kv-none" hidden>Belum ada tool di sub-menu ini.</div>')); }
+    // urutan mengikuti Tools Menu (hanya dipindah bila berbeda, agar observer tidak berputar)
+    const want = t.items.map((i) => i.key).join(), have = [...grid.querySelectorAll(".fcard[data-tool]")];
+    if (have.map((e) => e.dataset.kv).join() !== want) t.items.forEach((i) => { const e = have.find((x) => x.dataset.kv === i.key); if (e) grid.appendChild(e); });
+    const now = decodeURIComponent(location.hash.slice(1)), sig = JSON.stringify([t.cats, now]);
+    if (bar.dataset.sig !== sig) {
+      bar.dataset.sig = sig; bar.textContent = "";
+      [["", "Semua"], ...t.cats.map((c) => [slug(c), c])].forEach(([k, l]) => { const a = document.createElement("a"); a.href = "tools#" + k; a.textContent = l; a.className = k === now ? "on" : ""; bar.appendChild(a); });
+    }
+    let n = 0;
+    grid.querySelectorAll(".fcard").forEach((el) => {
+      const def = defs().find((d) => d.key === el.dataset.kv), show = !now || (def && slug(merged(def).tag || "") === now);
+      el.classList.toggle("kv-cat-off", !show); if (show && el.dataset.tool !== "off") n++;
+    });
+    set(document.getElementById("kv-none"), "hidden", n > 0);
+  };
   const merged = (d) => Object.assign({}, d, (data.cards || {})[d.key]);
   const vnum = (v) => String(v).replace(/^v/, "").split(".").reduce((a, n, i) => a + (+n || 0) / Math.pow(1000, i), 0);
   // bawaan dari js/changelog.js + tambahan/ubahan admin - yang dihapus admin
@@ -27,10 +93,11 @@
     return [...m.values()].sort((a, b) => vnum(b.v) - vnum(a.v));
   };
   const apply = () => {
+    applyNav(); applyTools();
     document.querySelectorAll("main .fcard, main .pt").forEach((el) => {
       const h = el.querySelector("h3, div>b"); if (!h) return;
       if (!el.dataset.kv) el.dataset.kv = slug(h.textContent);
-      const def = DEF.find((d) => d.key === el.dataset.kv); if (!def) return;
+      const def = defs().find((d) => d.key === el.dataset.kv); if (!def) return;
       const c = merged(def), sig = JSON.stringify(c); if (el.dataset.kvs === sig) return; el.dataset.kvs = sig;
       h.textContent = c.name;
       const p = el.querySelector("p"); if (p) p.textContent = c.desc;
@@ -54,10 +121,12 @@
     if (error) throw error;
     data[key] = value; try { localStorage.setItem(CK, JSON.stringify(data)); } catch (e) {}
   };
-  KV.content = { DEF, ICONS, merged, changelog, load, save, raw: (k) => data[k] || {} };
+  KV.content = { DEF, ICONS, tools, defs, slug, merged, changelog, load, save, raw: (k) => data[k] || {} };
   const boot = () => {
     apply(); const main = document.querySelector("main");
     if (main) new MutationObserver(apply).observe(main, { childList: true, subtree: true });
+    addEventListener("hashchange", apply); setTimeout(apply, 0); addEventListener("load", apply);
+    document.addEventListener("click", (e) => { if (e.target.closest('.fcard[data-tool="soon"]')) { e.preventDefault(); KV.toast("Segera hadir."); } });
     KV.content.ready = load().catch((e) => e);
   };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();

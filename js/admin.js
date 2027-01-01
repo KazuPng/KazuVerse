@@ -53,7 +53,7 @@
     if (S.tab === "overview") return viewOverview(el);
     if (S.tab === "users") return viewUsers(el);
     if (S.tab === "gallery") return window.KVGalAdmin ? window.KVGalAdmin.render(el) : (el.innerHTML = `<div class="card empty">Modul Gallery gagal dimuat. Muat ulang halaman.</div>`);
-    if (S.tab === "konten") return window.KVContentAdmin.render(el, S.sub);
+    if (S.tab === "konten" || S.tab === "tmenu") return window.KVContentAdmin.render(el, S.sub);
     if (S.tab === "broadcast") return viewBroadcast(el);
     if (S.tab === "log") return viewLog(el);
     if (S.tab === "cards") {
@@ -333,6 +333,7 @@
     { k: "gallery", l: "Gallery", s: "Karya · Upload · Suka", ic: "gallery", c: "var(--mint)" },
     { k: "store", l: "Store", s: "Barang · Kode Diskon", ic: "cart", c: "var(--blue)", tabs: [["items", "Barang", "cart"], ["codes", "Kode Diskon", "dollar"]] },
     { k: "konten", l: "Konten", s: "Kartu menu · Changelog", ic: "about", c: "var(--accent)", tabs: [["menu", "Kartu Menu", "tools"], ["cl", "Changelog", "book"]] },
+    { k: "tmenu", l: "Tools Menu", s: "Tool · Sub-menu · Menu", ic: "tools", c: "var(--mint)", tabs: [["tl", "Daftar Tool", "tools"], ["tc", "Sub-menu", "cards"], ["tm", "Menu", "settings"]] },
     { k: "broadcast", l: "Broadcast", s: "Kirim ke Notifikasi semua", ic: "bell", c: "var(--blue)" },
     { k: "log", l: "Log Aktivitas", s: "Jejak tindakan admin", ic: "clock", c: "var(--violet)" },
   ];
@@ -349,6 +350,7 @@
     S.g = g;
     if (g === "game") { S.tab = t || S.gt || "cards"; S.gt = S.tab; }
     else if (g === "store") { S.tab = "store"; S.sub = t || (S.sub === "codes" ? "codes" : "items"); }
+    else if (g === "tmenu") { S.tab = g; S.sub = t || (/^t[lcm]$/.test(S.sub) ? S.sub : "tl"); }
     else if (g === "konten") { S.tab = g; S.sub = t || (S.sub === "cl" ? "cl" : "menu"); }
     else S.tab = g;
     try { sessionStorage.setItem("kv-adm", JSON.stringify([S.g, S.tab, S.sub])); } catch (e) {}
@@ -365,7 +367,7 @@
     try { const d = await KV.rpc("admin_stats", { p_days: my }); if (my === S.days) { S.ov = d; S.ovAt = Date.now(); } } catch (e) { S.ovErr = e.message; }
     if (S.tab === "overview") render();
   }
-  const FEAT = { "page.index": "Beranda", "page.gallery": "Gallery", "page.games": "Games", "page.book": "Book", "page.tools": "Tools", "page.store": "Store", "page.pricing": "Tierlist", "page.portal": "Portal", "page.community": "Community", "page.information": "Information", "page.about": "About", "page.settings": "Settings", "page.search": "Search All", "draw.open": "Buka pack", "login.claim": "Klaim login harian", "store.checkout": "Checkout Store", "idcard.open": "Lihat ID Card" };
+  const FEAT = { "page.index": "Beranda", "page.gallery": "Gallery", "page.games": "Games", "page.book": "Book", "page.tools": "Tools", "page.store": "Store", "page.pricing": "Tierlist", "page.tierlist": "Tierlist", "page.portal": "Portal", "page.community": "Community", "page.information": "Information", "page.about": "About", "page.settings": "Settings", "page.search": "Search All", "draw.open": "Buka pack", "login.claim": "Klaim login harian", "store.checkout": "Checkout Store", "idcard.open": "Lihat ID Card" };
   const fname = (f) => FEAT[f] || f;
   function viewOverview(el) {
     const d = S.ov, seg = `<div class="seg" id="rng" style="margin-bottom:.9rem">${[7, 30, 90].map((n) => `<button data-d="${n}" class="${S.days === n ? "on" : ""}">${n} hari</button>`).join("")}</div>`;

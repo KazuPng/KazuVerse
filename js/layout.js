@@ -66,7 +66,7 @@
   const nav = [
     ["index.html", "home", "Home", "Beranda"], ["search.html", "search", "Search All", "Cari menu, tools, dan pengguna"], ["gallery.html", "gallery", "Gallery", "Etalase karya desain"],
     ["games.html", "games", "Games", "Game kartu koleksi"], ["tools.html", "tools", "Tools", "Mini-tools desain"],
-    ["store.html", "cart", "Store", "Keranjang barang dari Kazu"], ["pricing.html", "dollar", "Tierlist", "Paket tier dan harga"], ["portal.html", "portal", "Portal", "Situs Kazu lainnya dan donasi"],
+    ["store.html", "cart", "Store", "Keranjang barang dari Kazu"], ["tierlist.html", "dollar", "Tierlist", "Paket tier dan harga"], ["portal.html", "portal", "Portal", "Situs Kazu lainnya dan donasi"],
     ["community.html", "compass", "Community", "Kanal komunitas"], ["information.html", "book", "Information", "Informasi tentang KazuVerse"], ["about.html", "about", "About", "Tentang KazuVerse"], ["settings.html", "settings", "Settings", "Profil dan preferensi"],
   ];
   // URL bersih: / (beranda; /home dialihkan ke /), /games, /about, dst. tanpa .html. Di dalam kode, halaman tetap dikenal lewat nama berkas.
@@ -96,11 +96,11 @@
   // v1.4: submenu dropdown. [label, href, eksternal?]
   const SUB = {
     "games.html": [["Draw Pack", "games#draw"], ["Book", "book"]],
-    "tools.html": [["Remove BG", "remove-bg"], ["Pose Prompt", "tools"]],
+    "tools.html": ["IMAGE", "VIDEO", "SOUND", "FILES", "PROMPT"].map((c) => [c, "tools#" + c.toLowerCase()]),
     "portal.html": [["Situs Kazu lainnya", "portal"], ["Donate us", "portal#donate"]],
     "community.html": social.map(([, n, , u]) => [n, u, 1]),
     "information.html": [["Tentang situs", "information#tentang"], ["Fitur", "information#fitur"], ["Tier Info", "information#tier"], ["Cara main", "information#main"], ["Store dan pesanan", "information#store"], ["FAQ", "information#faq"], ["Bantuan", "information#bantuan"]],
-    "pricing.html": [["Member", "pricing#member"], ["Premium", "pricing#premium"], ["Legend", "pricing#legend"]],
+    "tierlist.html": [["Member", "tierlist#member"], ["Premium", "tierlist#premium"], ["Legend", "tierlist#legend"]],
     "about.html": [["Nilai kami", "about#nilai"], ["Pembuat", "about#pembuat"], ["Roadmap", "about#roadmap"], ["Changelog", "about#changelog"], ["Kontak", "about#kontak"], ["Syarat Layanan", "terms"], ["Kebijakan Privasi", "privacy"]],
     "settings.html": [["Profil", "settings#profil"], ["Tampilan", "settings#tampilan"], ["Akun", "settings#akun"]],
   };

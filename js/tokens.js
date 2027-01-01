@@ -45,7 +45,7 @@
     const cls = "dt" + (done ? " done" : "") + (now ? " now" : "") + (big ? " d7" : "");
     const rw = REWARD[d - 1];
     return `<div class="${cls}" style="--c:${big ? "var(--pink)" : DAY_COL[d - 1]}"><span class="dt-n">HARI ${d}</span>` +
-      `<span class="dt-ico">${'<span class="coin"></span>'.repeat(big ? 3 : 1)}</span>` +
+      `<span class="dt-ico">${'<span class="coin"></span>'.repeat(rw)}</span>` +
       `<span class="dt-r">${big ? "BONUS " : ""}+${rw} KOIN</span>${done ? '<span class="dt-ok"></span>' : ""}${big ? '<i class="px a"></i><i class="px b"></i><i class="px c"></i><i class="px d"></i>' : ""}</div>`;
   }
 
