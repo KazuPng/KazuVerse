@@ -1503,3 +1503,36 @@ html[data-motion="reduced"] .kc-bal,html[data-motion="reduced"] .ol-live i{anima
 .cp-code{display:flex;gap:.5rem;align-items:center}.cp-prev{width:2.4rem;height:2.4rem;flex:none;border:2.5px solid #111;border-radius:10px}.kc-f input.cp-hex{font-family:var(--font-mono);font-weight:700;text-transform:uppercase}
 .kc-sw{display:flex;flex-wrap:wrap;gap:.5rem}.kc-sw button{width:2.3rem;height:2.3rem;cursor:pointer;background:var(--c);border:2.5px solid #111;border-radius:50%}.kc-sw button.on{outline:3px solid var(--ink);outline-offset:3px}
 .tc-row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding-bottom:.6rem;border-bottom:1px dashed color-mix(in srgb,var(--ink) 22%,transparent)}.tc-row input{flex:1 1 9rem;width:auto!important;font-weight:800}.tc-row:last-child{border:0;padding:0}
+
+/* sub-menu: pemisah tipis, tanpa angka */
+.seg.kv-sub{gap:0;padding:4px}
+.kv-sub>*{position:relative}.seg.kv-sub button,.seg.kv-sub a{padding:.42rem 1rem}
+.kv-sub>*+*::before{content:"";position:absolute;left:0;top:28%;bottom:28%;width:1.5px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.kv-sub>.on::before,.kv-sub>.on+*::before{opacity:0}
+/* editor Remove BG */
+.rb-work{grid-template-columns:minmax(0,1fr) 300px;scroll-margin-top:5.5rem}
+.rb-editor{display:flex;flex-direction:column;gap:.55rem;padding:.6rem;min-width:0}
+.rb-bar{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:space-between}
+.rb-grp{display:flex;border:2.5px solid var(--line);border-radius:11px;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.rb-grp button{display:flex;align-items:center;justify-content:center;gap:.3rem;min-width:2.3rem;min-height:2.2rem;padding:0 .6rem;font:800 .78rem var(--font-head);color:var(--ink);background:var(--surface);border:0;cursor:pointer}
+.rb-grp button+button{border-left:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.rb-grp button.on,.rb-grp button[aria-pressed="true"]{background:var(--lime);color:#111}.rb-grp button:disabled{opacity:.35;cursor:default}
+#rb-undo,#rb-redo{font-size:1.15rem}#rb-zo{min-width:3.4rem;font-family:var(--font-mono)}.rb-zoom .ico{width:.95rem;height:.95rem}
+.rb-editor .rb-stage{--h:62vh;display:flex;height:var(--h);min-height:15rem;padding:.4rem;overflow:hidden;box-shadow:none;border-radius:14px}
+.rb-editor .rb-stage.zm{overflow:auto}.rb-editor .rb-board{flex:none;margin:auto}
+.rb-editor .rb-board canvas{max-height:calc(var(--h) - 1.4rem)}
+.rb-editor .rb-board .rb-o{max-height:none}
+.rb-stage.zmode{outline:3px solid var(--lime);outline-offset:-3px}.rb-stage.zmode,.rb-stage.zmode *{touch-action:none!important;cursor:grab!important}
+.rb-stage.zm,.rb-stage.zm .rb-board{touch-action:none}.rb-stage.zmode .rb-range{pointer-events:none}
+.rb-editor .rb-tools{display:flex;flex-wrap:nowrap;gap:.4rem;overflow-x:auto;padding-bottom:3px;scrollbar-width:none}
+.rb-editor .rb-tools button{flex:1 0 auto;white-space:nowrap;padding:.45rem .8rem}
+.rb-keys{display:flex;gap:.35rem .9rem;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font:600 .7rem var(--font-mono);color:var(--muted);padding-top:.45rem;border-top:1.5px dashed color-mix(in srgb,var(--ink) 20%,transparent)}
+.rb-keys kbd{min-width:1.2rem;margin-right:.15rem;padding:0 .25rem;font-size:.66rem;border-width:1.5px;box-shadow:0 1px 0 #111}
+.k-touch{display:none}@media (pointer:coarse){.k-touch{display:flex}.k-mouse{display:none}}
+.rb-tabs{display:flex;border-bottom:2.5px solid var(--line)}
+.rb-tabs button{flex:1;padding:.45rem;font:800 .82rem var(--font-head);color:var(--muted);background:none;border:0;border-bottom:4px solid transparent;cursor:pointer}.rb-tabs button.on{color:var(--ink);border-bottom-color:var(--lime)}
+.rb-pane{display:flex;flex-direction:column;gap:.75rem}.rb-pane[hidden]{display:none}
+@media (min-width:901px){.rb-editor{position:sticky;top:5.5rem}}
+@media (max-width:900px){.rb-work{grid-template-columns:1fr;gap:.7rem}.rb-editor .rb-stage{--h:42vh}.rb-bar{justify-content:center}.rb-keys{justify-content:flex-start}}
+body:has(#rb-work:not(.hidden)) .clock{display:none}
+@media (pointer:fine){.rb-keys.k-mouse{flex-wrap:wrap;white-space:normal}}
