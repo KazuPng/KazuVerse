@@ -195,7 +195,7 @@
   }
   function initTools() {
     const m = Math.max(S.ow, S.oh), sz = $("rb-bsz"); sz.max = clamp(Math.round(m / 4), 60, 600); S.bsz = clamp(Math.round(m * 0.04), 8, +sz.max); sz.value = S.bsz; $("rb-bso").textContent = S.bsz;
-    S.zoom = 1; $("rb-z").value = 1; $("rb-zo").textContent = "100%"; applyZoom(); setTool("pan");
+    zoomMode(false); setZoom(1); $("rb-stage").scrollTo(0, 0); setTool("pan");
   }
   function setTool(t) {
     S.tool = t; S.drawing = false; if (t !== "pan" && S.view === "cmp") setView("res");
@@ -203,10 +203,52 @@
     const brush = t === "erase" || t === "restore", auto = t === "auto-del" || t === "auto-add";
     $("rb-bszrow").hidden = !brush; $("rb-bhrow").hidden = !brush; $("rb-wtrow").hidden = !auto; $("rb-board").classList.toggle("rb-paint", t !== "pan"); $("rb-cur").hidden = true;
   }
-  function applyZoom() {
-    const z = S.zoom, bd = $("rb-board"), cv = $("rb-cv");
-    bd.style.width = z > 1 ? z * 100 + "%" : ""; bd.style.maxWidth = z > 1 ? "none" : ""; cv.style.width = z > 1 ? "100%" : ""; cv.style.maxWidth = z > 1 ? "none" : ""; cv.style.maxHeight = z > 1 ? "none" : "";
-    $("rb-stage").classList.toggle("zm", z > 1);
+  // zoom: lebar kanvas diperbesar di dalam stage yang bisa digeser; titik (cx, cy) tetap di bawah jari/kursor
+  function setZoom(z, cx, cy) {
+    const st = $("rb-stage"), cv = $("rb-cv"); z = clamp(z, 1, 6); if (z < 1.02) z = 1;
+    if (S.zoom === 1) S.bw = cv.getBoundingClientRect().width;
+    const r = st.getBoundingClientRect(); if (cx == null) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    const a = cv.getBoundingClientRect(), fx = a.width ? (cx - a.left) / a.width : 0.5, fy = a.height ? (cy - a.top) / a.height : 0.5, was = S.zoom;
+    S.zoom = z;
+    Object.assign(cv.style, z > 1 ? { width: S.bw * z + "px", maxWidth: "none", maxHeight: "none" } : { width: "", maxWidth: "", maxHeight: "" });
+    $("rb-board").style.maxWidth = z > 1 ? "none" : "";
+    const n = cv.getBoundingClientRect(); st.scrollLeft += n.left + fx * n.width - cx; st.scrollTop += n.top + fy * n.height - cy;
+    st.classList.toggle("zm", z > 1); $("rb-zo").textContent = Math.round(z * 100) + "%";
+    if ((was > 1) !== (z > 1)) draw(); // resolusi pratinjau mengikuti zoom
+  }
+  function zoomMode(on) { S.zmode = on; $("rb-stage").classList.toggle("zmode", on); $("rb-zt").setAttribute("aria-pressed", on); $("rb-cur").hidden = true; }
+  function initZoom() {
+    const st = $("rb-stage"), pts = new Map(); let gap = 0, mid = null;
+    const grab = () => S.fg && (S.zmode || (S.tool === "pan" && S.zoom > 1 && S.view === "res"));
+    const two = () => { const [a, b] = [...pts.values()]; return [Math.hypot(a.x - b.x, a.y - b.y), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }]; };
+    st.addEventListener("pointerdown", (e) => {
+      if (!grab()) return; e.preventDefault(); e.stopPropagation();
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { st.setPointerCapture(e.pointerId); } catch (er) {}
+      if (pts.size === 2) [gap, mid] = two();
+    }, true);
+    st.addEventListener("pointermove", (e) => {
+      const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 1) { st.scrollLeft -= dx; st.scrollTop -= dy; return; }
+      const [g, m] = two(); st.scrollLeft -= m.x - mid.x; st.scrollTop -= m.y - mid.y; if (gap) setZoom(S.zoom * (g / gap), m.x, m.y); gap = g; mid = m;
+    });
+    const end = (e) => { pts.delete(e.pointerId); gap = 0; if (pts.size === 2) [gap, mid] = two(); };
+    st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+    st.addEventListener("wheel", (e) => { if (!S.fg || !(S.zmode || e.ctrlKey)) return; e.preventDefault(); setZoom(S.zoom * Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY); }, { passive: false });
+    $("rb-zt").onclick = () => S.fg && zoomMode(!S.zmode);
+    $("rb-zp").onclick = () => S.fg && setZoom(S.zoom * 1.25);
+    $("rb-zm").onclick = () => S.fg && setZoom(S.zoom / 1.25);
+    $("rb-zo").onclick = () => S.fg && setZoom(1);
+    document.addEventListener("keydown", (e) => {
+      if (!S.fg || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName) || document.querySelector("#kbd-dlg[open]")) return;
+      if (e.key === "+" || e.key === "=") setZoom(S.zoom * 1.25); else if (e.key === "-" || e.key === "_") setZoom(S.zoom / 1.25); else if (e.key === "0") setZoom(1); else if (e.key.toLowerCase() === "z") zoomMode(!S.zmode); else if (e.key === "Escape" && S.zmode) zoomMode(false); else return;
+      e.preventDefault();
+    });
+    addEventListener("orientationchange", () => S.fg && setZoom(1));
+    $("rb-tabs").onclick = (e) => {
+      const b = e.target.closest("[data-p]"); if (!b) return;
+      $("rb-tabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      document.querySelectorAll(".rb-pane").forEach((x) => (x.hidden = x.dataset.p !== b.dataset.p));
+    };
   }
   function updHist() { const u = $("rb-undo"), r = $("rb-redo"); if (u) { u.disabled = !S.hist.length; r.disabled = !S.redo.length; } }
   function snap() {
@@ -299,7 +341,6 @@
   $("rb-bh").oninput = (e) => { S.bh = +e.target.value; $("rb-bho").textContent = e.target.value; };
   $("rb-wt").oninput = (e) => { S.wt = +e.target.value; $("rb-wto").textContent = e.target.value; };
   $("rb-sh").oninput = (e) => { S.sharp = +e.target.value; $("rb-sho").textContent = e.target.value; later(); };
-  $("rb-z").oninput = (e) => { S.zoom = +e.target.value; $("rb-zo").textContent = Math.round(S.zoom * 100) + "%"; applyZoom(); draw(); };
   $("rb-undo").onclick = undo; $("rb-redo").onclick = redo; $("rb-tidy").onclick = tidy;
   $("rb-base").onclick = () => { if (!S.base || !S.fg) return; snap(); S.fg.getContext("2d").putImageData(S.base, 0, 0); S.cache = null; draw(); toast("Hasil AI dikembalikan."); };
   document.addEventListener("keydown", (e) => { if (!S.fg || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName) && e.target.type !== "range") return; if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); redo(); } });
@@ -313,5 +354,8 @@
   const endp = () => { S.drawing = false; if (S.raf === 0) soon(); };
   bd.addEventListener("pointerup", (e) => { endp(); if (e.pointerType !== "mouse") $("rb-cur").hidden = true; }); bd.addEventListener("pointercancel", endp); bd.addEventListener("pointerleave", () => { $("rb-cur").hidden = true; });
   $("rb-new").onclick = () => { S.fg = S.orig = S.cache = S.base = S.od = null; S.hist = []; S.redo = []; updHist(); $("rb-work").classList.add("hidden"); $("rb-drop").classList.remove("hidden"); ui(); };
+  initZoom();
+  // editor langsung terlihat penuh begitu hasil siap
+  new MutationObserver(() => { const w = $("rb-work"); if (!w.classList.contains("hidden")) w.scrollIntoView({ block: "start" }); }).observe($("rb-work"), { attributes: true, attributeFilter: ["class"] });
   ui();
 })();

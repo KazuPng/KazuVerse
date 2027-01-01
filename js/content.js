@@ -77,11 +77,11 @@
     const list = counts(t), sig = JSON.stringify([list, now]);
     if (bar.dataset.sig === sig) return;
     bar.dataset.sig = sig; const x = bar.scrollLeft; bar.textContent = "";
-    list.forEach(([k, l, n]) => {
+    list.forEach(([k, l]) => {
       const a = document.createElement(asLink ? "a" : "button");
       asLink ? (a.href = "tools#" + k) : (a.type = "button");
       a.dataset.k = k; a.className = k === now ? "on" : ""; a.append(l);
-      const i = document.createElement("i"); i.textContent = n; a.appendChild(i); bar.appendChild(a);
+      bar.appendChild(a);
     });
     bar.scrollLeft = x; const on = bar.querySelector(".on");
     if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - 12;
