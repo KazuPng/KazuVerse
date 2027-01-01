@@ -52,28 +52,27 @@
 </div>
 <div class="card rb-prog kvl-stage hidden" id="rb-prog"><img class="kvl-bg" id="rb-pbg" alt=""><div class="kvl" role="status"><img class="kvl-m" alt="" width="150" height="150"><b class="kvl-pc" id="rb-pc">0%</b><p id="rb-pt">Menyiapkan...</p><div class="gm-prog"><i id="rb-pb"></i></div><small id="rb-ps">Model diunduh sekali lalu tersimpan di browser, proses berikutnya jauh lebih cepat.</small></div></div>
 <div class="rb-work hidden" id="rb-work">
-  <div class="rb-stage" id="rb-stage"><div class="rb-board ck" id="rb-board"><canvas id="rb-cv"></canvas><canvas class="rb-o" id="rb-o" hidden></canvas><div class="rb-cmp" id="rb-cmp" hidden><i>⇆</i></div><input class="rb-range" id="rb-range" type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan" hidden><span class="rb-tag a" id="rb-ta" hidden>ASLI</span><span class="rb-tag b" id="rb-tb" hidden>HASIL</span><div class="rb-cur" id="rb-cur" hidden></div></div></div>
+  <div class="card rb-editor">
+    <div class="rb-bar">
+      <div class="rb-grp"><button type="button" id="rb-undo" disabled aria-label="Undo" title="Undo (Ctrl+Z)">&#8630;</button><button type="button" id="rb-redo" disabled aria-label="Redo" title="Redo (Ctrl+Y)">&#8631;</button></div>
+      <div class="rb-grp" id="rb-view"><button type="button" data-v="res" class="on">Hasil</button><button type="button" data-v="cmp">Bandingkan</button></div>
+      <div class="rb-grp rb-zoom"><button type="button" id="rb-zt" aria-pressed="false" title="Mode zoom (Z)"><span class="ico i-search"></span>Zoom</button><button type="button" id="rb-zm" aria-label="Perkecil" title="Perkecil (-)">&minus;</button><button type="button" id="rb-zo" aria-label="Pas layar" title="Pas layar (0)">100%</button><button type="button" id="rb-zp" aria-label="Perbesar" title="Perbesar (+)">+</button></div>
+    </div>
+    <div class="rb-stage" id="rb-stage"><div class="rb-board ck" id="rb-board"><canvas id="rb-cv"></canvas><canvas class="rb-o" id="rb-o" hidden></canvas><div class="rb-cmp" id="rb-cmp" hidden><i>⇆</i></div><input class="rb-range" id="rb-range" type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan" hidden><span class="rb-tag a" id="rb-ta" hidden>ASLI</span><span class="rb-tag b" id="rb-tb" hidden>HASIL</span><div class="rb-cur" id="rb-cur" hidden></div></div></div>
+    <div class="rb-tools" id="rb-tools"><button type="button" data-t="pan" class="on">Geser</button><button type="button" data-t="erase">Kuas Hapus</button><button type="button" data-t="restore">Kuas Pulihkan</button><button type="button" data-t="auto-del">Auto Hapus</button><button type="button" data-t="auto-add">Auto Pulihkan</button></div>
+    <label class="rb-row" id="rb-bszrow" hidden><span>Ukuran kuas <output id="rb-bso">40</output></span><input id="rb-bsz" type="range" min="2" max="400" value="40"></label><label class="rb-row" id="rb-bhrow" hidden><span>Kekerasan kuas <output id="rb-bho">80</output></span><input id="rb-bh" type="range" min="0" max="100" value="80"></label><label class="rb-row" id="rb-wtrow" hidden><span>Toleransi pilih <output id="rb-wto">32</output></span><input id="rb-wt" type="range" min="2" max="120" value="32"></label>
+    <div class="rb-keys k-mouse"><span><kbd>Z</kbd> mode zoom</span><span><kbd>+</kbd><kbd>&minus;</kbd> zoom</span><span><kbd>0</kbd> pas layar</span><span><kbd>V</kbd> geser</span><span><kbd>E</kbd> hapus</span><span><kbd>R</kbd> pulihkan</span><span><kbd>C</kbd> bandingkan</span><span><kbd>Ctrl</kbd><kbd>Z</kbd> undo</span><span><kbd>Ctrl</kbd><kbd>Y</kbd> redo</span><span><kbd>Ctrl</kbd><kbd>S</kbd> unduh</span></div>
+    <div class="rb-keys k-touch"><span>Tekan <b>Zoom</b>, lalu cubit dua jari</span><span>Satu jari untuk menggeser</span></div>
+  </div>
   <aside class="card rb-side">
-    <div><h4>Tampilan</h4><div class="rb-seg" id="rb-view"><button type="button" data-v="res" class="on">Hasil</button><button type="button" data-v="cmp">Bandingkan</button></div></div>
-    <div><h4>Alat</h4><div class="rb-tools" id="rb-tools"><button type="button" data-t="pan" class="on">Geser</button><button type="button" data-t="erase">Kuas Hapus</button><button type="button" data-t="restore">Kuas Pulihkan</button><button type="button" data-t="auto-del">Auto Hapus</button><button type="button" data-t="auto-add">Auto Pulihkan</button></div></div>
-    <label class="rb-row" id="rb-bszrow" hidden><span>Ukuran kuas <output id="rb-bso">40</output></span><input id="rb-bsz" type="range" min="2" max="400" value="40"></label>
-    <label class="rb-row" id="rb-bhrow" hidden><span>Kekerasan kuas <output id="rb-bho">80</output></span><input id="rb-bh" type="range" min="0" max="100" value="80"></label>
-    <label class="rb-row" id="rb-wtrow" hidden><span>Toleransi pilih <output id="rb-wto">32</output></span><input id="rb-wt" type="range" min="2" max="120" value="32"></label>
-    <label class="rb-row"><span>Zoom <output id="rb-zo">100%</output></span><input id="rb-z" type="range" min="1" max="4" step="0.25" value="1"></label>
-    <div class="rb-seg"><button type="button" id="rb-undo" disabled>Undo</button><button type="button" id="rb-redo" disabled>Redo</button></div>
-    <div class="rb-seg"><button type="button" id="rb-tidy">Rapikan bintik</button><button type="button" id="rb-base">Reset hasil AI</button></div>
-    <div><h4>Latar</h4><div class="rb-sw" id="rb-sw"></div></div>
-    <label class="rb-row" id="rb-tolrow" hidden><span>Toleransi warna <output id="rb-to">45</output></span><input id="rb-t" type="range" min="5" max="150" value="45"></label>
-    <label class="rb-row"><span>Haluskan tepi <output id="rb-fo">0</output></span><input id="rb-f" type="range" min="0" max="6" value="0"></label>
-    <label class="rb-row"><span>Ketajaman tepi <output id="rb-sho">2</output></span><input id="rb-sh" type="range" min="0" max="10" value="2"></label>
-    <label class="rb-row"><span>Geser tepi <output id="rb-so">0</output></span><input id="rb-s" type="range" min="-3" max="3" value="0"></label>
-    <label class="rb-chk"><input type="checkbox" id="rb-crop"> Pangkas ke objek</label>
-    <div><h4>Format</h4><select id="rb-fmt"><option value="png">PNG (transparan)</option><option value="webp">WebP</option><option value="jpg">JPG (latar penuh)</option></select></div>
-    <div class="rb-act"><button class="btn lime" id="rb-hd" type="button">Unduh HD</button><button class="btn ghost" id="rb-new" type="button">Gambar baru</button></div>
-    <p class="rb-note" id="rb-note">Unduhan memakai resolusi asli gambar Anda (maksimal 4.096 px pada sisi terpanjang).</p>
+    <button class="btn lime" id="rb-hd" type="button">Unduh HD</button>
+    <div class="rb-tabs" id="rb-tabs" role="tablist"><button type="button" role="tab" data-p="latar" class="on">Latar</button><button type="button" role="tab" data-p="tepi">Tepi</button><button type="button" role="tab" data-p="berkas">Berkas</button></div>
+    <div class="rb-pane" data-p="latar"><div class="rb-sw" id="rb-sw"></div><label class="rb-row" id="rb-tolrow" hidden><span>Toleransi warna <output id="rb-to">45</output></span><input id="rb-t" type="range" min="5" max="150" value="45"></label></div>
+    <div class="rb-pane" data-p="tepi" hidden><label class="rb-row"><span>Haluskan tepi <output id="rb-fo">0</output></span><input id="rb-f" type="range" min="0" max="6" value="0"></label><label class="rb-row"><span>Ketajaman tepi <output id="rb-sho">2</output></span><input id="rb-sh" type="range" min="0" max="10" value="2"></label><label class="rb-row"><span>Geser tepi <output id="rb-so">0</output></span><input id="rb-s" type="range" min="-3" max="3" value="0"></label><label class="rb-chk"><input type="checkbox" id="rb-crop"> Pangkas ke objek</label><div class="rb-seg"><button type="button" id="rb-tidy">Rapikan bintik</button><button type="button" id="rb-base">Reset hasil AI</button></div></div>
+    <div class="rb-pane" data-p="berkas" hidden><div><h4>Format</h4><select id="rb-fmt"><option value="png">PNG (transparan)</option><option value="webp">WebP</option><option value="jpg">JPG (latar penuh)</option></select></div><button class="btn ghost" id="rb-new" type="button">Gambar baru</button><p class="rb-note" id="rb-note">Unduhan memakai resolusi asli gambar Anda (maksimal 4.096 px pada sisi terpanjang).</p></div>
   </aside>
 </div>
 </main>
-<script src="js/removebg.js?v=20261230"></script>
+<script src="js/removebg.js?v=20270101"></script>
 </body>
 </html>
