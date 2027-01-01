@@ -101,6 +101,43 @@
   const saveTools = async (t, cards, what) => { const all = Object.assign({}, KV.content.raw("cards"), cards, { _tools: t }); await KV.content.save("cards", all); KV.audit("content.tools", what); };
   const two = (b, fn) => { if (b.dataset.sure) return fn(); b.dataset.sure = 1; b.textContent = "Klik lagi"; };
   const move = (a, i, d) => { const j = i + d; if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; return a; };
+  // roda warna HSV + kecerahan + kode hex
+  const hex2rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const rgb2hsv = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const v = Math.max(r, g, b), d = v - Math.min(r, g, b), h = !d ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, v ? d / v : 0, v]; };
+  const hsv2rgb = (h, s, v) => [5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); });
+  const toHex = (c) => "#" + c.map((x) => x.toString(16).padStart(2, "0")).join("");
+  const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || "");
+  function picker(start) {
+    const box = el.querySelector("#tl-pick"), cv = box.querySelector("canvas"), dot = box.querySelector(".cp-dot"), val = box.querySelector("[type=range]"), txt = box.querySelector(".cp-hex"), prev = box.querySelector(".cp-prev");
+    const g = cv.getContext("2d"), N = cv.width, R = N / 2;
+    let [h, s, v] = rgb2hsv(hex2rgb(isHex(start) ? start : "#7ac8ff"));
+    const wheel = () => {
+      const img = g.createImageData(N, N);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const dx = x - R + 0.5, dy = y - R + 0.5, d = Math.hypot(dx, dy); if (d > R) continue;
+        const c = hsv2rgb((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, d / R, v), i = (y * N + x) * 4;
+        img.data.set([c[0], c[1], c[2], Math.min(1, R - d) * 255], i);
+      }
+      g.putImageData(img, 0, 0);
+    };
+    const show = (keepText) => {
+      const hex = toHex(hsv2rgb(h, s, v)), a = h * Math.PI / 180;
+      dot.style.left = 50 + Math.cos(a) * s * 50 + "%"; dot.style.top = 50 + Math.sin(a) * s * 50 + "%"; dot.style.background = prev.style.background = hex;
+      val.value = Math.round(v * 100); val.style.setProperty("--full", toHex(hsv2rgb(h, s, 1))); if (!keepText) txt.value = hex.toUpperCase();
+    };
+    const commit = (keepText) => { draft.color = toHex(hsv2rgb(h, s, v)); show(keepText); el.querySelectorAll("#tl-color button").forEach((b) => b.classList.toggle("on", b.classList.contains("kc-custom"))); };
+    const at = (e) => {
+      const r = cv.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width * 2 - 1, dy = (e.clientY - r.top) / r.height * 2 - 1;
+      h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; s = Math.min(1, Math.hypot(dx, dy)); commit();
+    };
+    cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); at(e); };
+    cv.onpointermove = (e) => { if (cv.hasPointerCapture(e.pointerId)) at(e); };
+    val.oninput = () => { v = val.value / 100; wheel(); commit(); };
+    txt.oninput = () => { let t = txt.value.trim(); if (t[0] !== "#") t = "#" + t; if (isHex(t)) { [h, s, v] = rgb2hsv(hex2rgb(t)); wheel(); commit(true); } };
+    txt.onblur = () => show();
+    wheel(); show();
+  }
+  let pickOpen = false;
   function toolForm() {
     const C = KV.content, t = clone(C.tools()), isNew = sel === "" ;
     const it = t.items.find((x) => x.key === sel);
@@ -112,13 +149,19 @@
       `<div class="card kc-f">${inp("tl-name", "Nama", draft.name, 40)}${inp("tl-desc", "Deskripsi", draft.desc, 90)}` +
       `<label>Tag (sub-menu)</label>${dd("tl-tag", [{ v: "", l: "Tanpa tag" }, ...t.cats.map((c) => ({ v: c, l: c }))], t.cats.find((c) => c.toLowerCase() === (draft.tag || "").toLowerCase()) || "")}` +
       `<label>Ikon</label>${dd("tl-icon", C.ICONS.map((i) => ({ v: i, l: LBL[i] || i, ic: i })), draft.icon, true)}` +
-      `<label>Warna kartu</label><div class="kc-sw" id="tl-color">${COLORS.map((c) => `<button type="button" data-c="${c}" style="--c:var(--${c})" aria-label="Warna ${c}" class="${draft.color === c ? "on" : ""}"></button>`).join("")}</div>` +
+      `<label>Warna kartu</label><div class="kc-sw" id="tl-color">${COLORS.map((c) => `<button type="button" data-c="${c}" style="--c:var(--${c})" aria-label="Warna ${c}" class="${draft.color === c ? "on" : ""}"></button>`).join("")}<button type="button" class="kc-custom${isHex(draft.color) ? " on" : ""}" aria-label="Warna kustom" title="Warna kustom" aria-expanded="${pickOpen}"></button></div>` +
+      `<div class="cp" id="tl-pick"${pickOpen ? "" : " hidden"}><div class="cp-wheel"><canvas width="200" height="200" aria-label="Roda warna"></canvas><span class="cp-dot"></span></div><div class="cp-side"><label>Kecerahan<input type="range" min="0" max="100"></label><label>Kode hex<span class="cp-code"><span class="cp-prev"></span><input class="cp-hex" maxlength="7" spellcheck="false" autocapitalize="off"></span></label></div></div>` +
       `<label>Status</label>${dd("tl-status", STAT, draft.status)}${inp("tl-href", "Alamat (nama halaman seperti remove-bg, atau https://...)", draft.href, 200)}` +
       `<div class="row"><button class="btn lime" type="button" id="tl-ok">Simpan</button>${cur ? `<button class="btn ghost" type="button" id="tl-up">Naikkan</button><button class="btn ghost" type="button" id="tl-down">Turunkan</button>${builtin ? "" : `<button class="btn dng" type="button" id="tl-del">Hapus tool</button>`}` : ""}</div></div>`;
     const q = (i) => el.querySelector("#" + i), pickTo = (k) => (v) => { draft[k] = v; draw(); };
     bind("tl-s", (v) => { sel = v; draft = null; draw(); }); bind("tl-tag", pickTo("tag")); bind("tl-icon", pickTo("icon")); bind("tl-status", pickTo("status"));
     el.querySelectorAll("#tl-name,#tl-desc,#tl-href").forEach((x) => (x.oninput = () => (draft[x.id.slice(3)] = x.value)));
-    q("tl-color").onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { draft.color = b.dataset.c; draw(); } };
+    q("tl-color").onclick = (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.c) { draft.color = b.dataset.c; pickOpen = false; return draw(); }
+      pickOpen = !pickOpen; q("tl-pick").hidden = !pickOpen; b.setAttribute("aria-expanded", pickOpen); if (pickOpen) picker(draft.color);
+    };
+    if (pickOpen) picker(draft.color);
     q("tl-ok").onclick = (e) => {
       const nm = draft.name.trim(), link = draft.href.trim();
       if (!nm) return KV.toast("Nama wajib diisi.");

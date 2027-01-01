@@ -27,6 +27,7 @@
   const href = (h) => (/^[a-z0-9-]+(#[\w-]*)?$/i.test(h || "") ? h : /^https:\/\//i.test(h || "") ? h : "");
   const node = (html) => { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; };
   const set = (el, k, v) => { if (el && el[k] !== v) el[k] = v; };
+  const lum = (h) => [1, 3, 5].reduce((a, i, n) => a + (parseInt(h.slice(i, i + 2), 16) / 255) * [0.299, 0.587, 0.114][n], 0);
   // sidebar, bar bawah, topbar, dan halaman Tools mengikuti Tools Menu
   const applyNav = () => {
     const t = tools(), m = t.menu, icon = "ico i-" + (ICONS.includes(m.icon) ? m.icon : "tools");
@@ -57,31 +58,72 @@
         el.dataset.kv = it.key; el.querySelector("h3").textContent = (merged(defs().find((d) => d.key === it.key))).name; grid.appendChild(el);
       }
       el.dataset.kv = it.key; el.dataset.tool = it.status;
-      el.style.setProperty("--c", "var(--" + (/^(blue|mint|pink|violet|accent|lime)$/.test(it.color) ? it.color : "blue") + ")");
+      const hex = /^#[0-9a-f]{6}$/i.test(it.color) ? it.color : "";
+      el.style.setProperty("--c", hex || "var(--" + (/^(blue|mint|pink|violet|accent|lime)$/.test(it.color) ? it.color : "blue") + ")");
+      el.classList.toggle("kv-dark", !!hex && lum(hex) < 0.36);
       const h = href(it.href); el.setAttribute("href", h || "#"); if (/^https:/.test(h)) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
       set(el.querySelector(".fc-foot > span"), "textContent", it.status === "soon" ? "Segera" : "Buka");
     });
     // tool tambahan yang sudah dihapus
     grid.querySelectorAll(".fcard[data-tool]").forEach((el) => { if (!t.items.some((i) => i.key === el.dataset.kv)) el.remove(); });
-    if (onTools) filterTools(grid, t);
+    onTools ? filterTools(grid, t) : filterHome(grid, t);
   };
+  // baris sub-menu bergaya tab Home (bisa digeser), dengan jumlah tool per sub-menu
+  const counts = (t) => {
+    const live = t.items.filter((i) => i.status !== "off").map((i) => { const d = defs().find((x) => x.key === i.key); return slug((d && merged(d).tag) || ""); });
+    return [["", "Semua", live.length], ...t.cats.map((c) => [slug(c), c, live.filter((x) => x === slug(c)).length])];
+  };
+  const subBar = (bar, t, now, asLink) => {
+    const list = counts(t), sig = JSON.stringify([list, now]);
+    if (bar.dataset.sig === sig) return;
+    bar.dataset.sig = sig; const x = bar.scrollLeft; bar.textContent = "";
+    list.forEach(([k, l, n]) => {
+      const a = document.createElement(asLink ? "a" : "button");
+      asLink ? (a.href = "tools#" + k) : (a.type = "button");
+      a.dataset.k = k; a.className = k === now ? "on" : ""; a.append(l);
+      const i = document.createElement("i"); i.textContent = n; a.appendChild(i); bar.appendChild(a);
+    });
+    bar.scrollLeft = x; const on = bar.querySelector(".on");
+    if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - 12;
+  };
+  const inCat = (el, now) => { const d = defs().find((x) => x.key === el.dataset.kv); return !now || !!(d && slug(merged(d).tag || "") === now); };
   const filterTools = (grid, t) => {
     let bar = document.getElementById("kv-cats");
-    if (!bar) { bar = node('<div class="adm-chips" id="kv-cats"></div>'); grid.before(bar); bar.after(node('<div class="card empty" id="kv-none" hidden>Belum ada tool di sub-menu ini.</div>')); }
+    if (!bar) {
+      const head = node('<div class="sec-h"><h2>Menu <small id="kv-mn">&bull; Semua</small></h2><span class="cap" id="kv-cap"></span></div>');
+      bar = node('<div class="seg tabs kv-sub" id="kv-cats"></div>'); grid.before(head, bar);
+      bar.after(node('<div class="card empty" id="kv-none" hidden>Belum ada tool di sub-menu ini.</div>'));
+    }
     // urutan mengikuti Tools Menu (hanya dipindah bila berbeda, agar observer tidak berputar)
     const want = t.items.map((i) => i.key).join(), have = [...grid.querySelectorAll(".fcard[data-tool]")];
     if (have.map((e) => e.dataset.kv).join() !== want) t.items.forEach((i) => { const e = have.find((x) => x.dataset.kv === i.key); if (e) grid.appendChild(e); });
-    const now = decodeURIComponent(location.hash.slice(1)), sig = JSON.stringify([t.cats, now]);
-    if (bar.dataset.sig !== sig) {
-      bar.dataset.sig = sig; bar.textContent = "";
-      [["", "Semua"], ...t.cats.map((c) => [slug(c), c])].forEach(([k, l]) => { const a = document.createElement("a"); a.href = "tools#" + k; a.textContent = l; a.className = k === now ? "on" : ""; bar.appendChild(a); });
-    }
+    const now = decodeURIComponent(location.hash.slice(1));
+    subBar(bar, t, now, true);
     let n = 0;
-    grid.querySelectorAll(".fcard").forEach((el) => {
-      const def = defs().find((d) => d.key === el.dataset.kv), show = !now || (def && slug(merged(def).tag || "") === now);
-      el.classList.toggle("kv-cat-off", !show); if (show && el.dataset.tool !== "off") n++;
-    });
+    grid.querySelectorAll(".fcard").forEach((el) => { const show = inCat(el, now); el.classList.toggle("kv-cat-off", !show); if (show && el.dataset.tool !== "off") n++; });
+    const c = t.cats.find((x) => slug(x) === now);
+    set(document.getElementById("kv-mn"), "textContent", "\u2022 " + (c || "Semua")); set(document.getElementById("kv-cap"), "textContent", n + " item");
     set(document.getElementById("kv-none"), "hidden", n > 0);
+  };
+  // Home: sub-menu muncul di bawah tab saat tab Tools dipilih
+  let homeCat = "";
+  const filterHome = (grid, t) => {
+    const tabs = document.getElementById("tabs"); if (!tabs) return;
+    let bar = document.getElementById("kv-home-sub");
+    if (!bar) {
+      bar = node('<div class="seg tabs kv-sub" id="kv-home-sub" hidden></div>'); tabs.after(bar);
+      bar.onclick = (e) => { const b = e.target.closest("button"); if (b) { homeCat = b.dataset.k; apply(); } };
+      tabs.addEventListener("click", () => { homeCat = ""; apply(); });
+    }
+    const open = !!tabs.querySelector('button.on[data-c="tools"]');
+    set(bar, "hidden", !open);
+    grid.querySelectorAll('.fcard[data-c="tools"]').forEach((el) => el.classList.toggle("kv-cat-off", open && !inCat(el, homeCat)));
+    const all = [...grid.querySelectorAll(".fcard")].filter((el) => !el.hidden && el.dataset.tool !== "off" && !el.classList.contains("kv-cat-off"));
+    set(document.getElementById("mn-cap"), "textContent", all.length + " item");
+    if (!open) return;
+    subBar(bar, t, homeCat, false);
+    const c = t.cats.find((x) => slug(x) === homeCat);
+    set(document.getElementById("mn-sub"), "textContent", "\u2022 Tools" + (c ? " \u00b7 " + c : ""));
   };
   const merged = (d) => Object.assign({}, d, (data.cards || {})[d.key]);
   const vnum = (v) => String(v).replace(/^v/, "").split(".").reduce((a, n, i) => a + (+n || 0) / Math.pow(1000, i), 0);
