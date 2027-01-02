@@ -1536,3 +1536,30 @@ html[data-motion="reduced"] .kc-bal,html[data-motion="reduced"] .ol-live i{anima
 @media (max-width:900px){.rb-work{grid-template-columns:1fr;gap:.7rem}.rb-editor .rb-stage{--h:42vh}.rb-bar{justify-content:center}.rb-keys{justify-content:flex-start}}
 body:has(#rb-work:not(.hidden)) .clock{display:none}
 @media (pointer:fine){.rb-keys.k-mouse{flex-wrap:wrap;white-space:normal}}
+
+/* banner profil */
+.bn{position:relative;aspect-ratio:3/1;margin-bottom:.2rem;background:linear-gradient(120deg,var(--blue),var(--violet),var(--pink)) center/cover;border:2.5px solid var(--line);border-radius:14px}
+.bn-act{position:absolute;right:.5rem;top:.5rem;display:flex;gap:.4rem}
+.av-row.av-over{position:relative;margin-top:-2.4rem;padding-left:.8rem;align-items:flex-end}.av-over>.avatar{border-width:4px;background-color:var(--surface)}
+.bn-dlg{width:min(34rem,94vw);padding:1rem;color:var(--ink);background:var(--surface);border:var(--bw) solid var(--line);border-radius:18px}.bn-dlg::backdrop{background:rgba(10,10,14,.75)}
+.bn-dlg[open]{display:grid;gap:.6rem}.bn-dlg h3{margin:0}.bn-dlg canvas{width:100%;aspect-ratio:3/1;border:2.5px solid var(--line);border-radius:12px;cursor:grab;touch-action:none}.bn-dlg label{display:flex;gap:.6rem;align-items:center;font-weight:800;font-size:.85rem}.bn-dlg input{flex:1}
+/* ID Card bentuk tiket: tepi bergerigi, takik samping di garis sobek, banner sebagai sampul */
+.idc,.idc.t-premium,.idc.t-legend{overflow:visible;background:none;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 0 rgba(0,0,0,.35));--tint:var(--blue)}
+.idc.t-premium{--tint:var(--accent)}.idc.t-legend{--tint:var(--violet)}
+.tkt{position:relative;background:var(--surface);--tl:0px;--tr:0px;--bl:0px;--br:0px;
+-webkit-mask:radial-gradient(circle var(--tl) at 0 0,#0000 98%,#000) 0 0/51% 51% no-repeat,radial-gradient(circle var(--tr) at 100% 0,#0000 98%,#000) 100% 0/51% 51% no-repeat,radial-gradient(circle var(--bl) at 0 100%,#0000 98%,#000) 0 100%/51% 51% no-repeat,radial-gradient(circle var(--br) at 100% 100%,#0000 98%,#000) 100% 100%/51% 51% no-repeat;
+mask:radial-gradient(circle var(--tl) at 0 0,#0000 98%,#000) 0 0/51% 51% no-repeat,radial-gradient(circle var(--tr) at 100% 0,#0000 98%,#000) 100% 0/51% 51% no-repeat,radial-gradient(circle var(--bl) at 0 100%,#0000 98%,#000) 0 100%/51% 51% no-repeat,radial-gradient(circle var(--br) at 100% 100%,#0000 98%,#000) 100% 100%/51% 51% no-repeat}
+.tkt-a{--bl:14px;--br:14px}.tkt-b{--tl:14px;--tr:14px;--bl:14px;--br:14px}.tkt-c{--tl:14px;--tr:14px}
+.idc .idc-meta{background:var(--bg);border:0;padding:1rem 1.4rem}
+.tkt-b::before,.tkt-b::after{content:"";position:absolute;left:18px;right:18px;border-top:2.5px dashed color-mix(in srgb,var(--ink) 45%,transparent)}.tkt-b::before{top:0}.tkt-b::after{bottom:0}
+.tkt-edge{height:10px;-webkit-mask:radial-gradient(circle at 50% 0,#0000 7px,#000 7.5px) 50% 0/22px 100% repeat-x;mask:radial-gradient(circle at 50% 0,#0000 7px,#000 7.5px) 50% 0/22px 100% repeat-x;background:var(--tint)}
+.tkt-edge.bottom{transform:scaleY(-1);background:var(--bg)}
+.idc-cover{position:relative;aspect-ratio:3/1;min-height:9rem;background:linear-gradient(120deg,var(--tint),var(--pink) 60%,var(--mint)) center/cover no-repeat}
+.idc .idc-cover .idc-top{background:linear-gradient(rgba(0,0,0,.5),transparent);border:0;color:#fff;animation:none}
+.idc .idc-main{flex-direction:column;gap:.5rem;text-align:center;padding:0 1rem 1rem;margin-top:-3.4rem;position:relative}
+.idc .idc-main .avatar{border:5px solid var(--surface);outline:2.5px solid var(--line);background-color:var(--surface)}.idc .idc-who{width:100%}.idc .idc-who .pill-row{justify-content:center!important}.idc .idc-st{justify-content:center}
+.idc .idc-bio{text-align:center}
+.idc .idc-foot{border:0}
+/* favorit */
+.kv-fav{margin-left:auto;margin-right:.45rem;display:grid;place-items:center;width:2.1rem;height:2.1rem;font-size:1.25rem;line-height:1;color:#111;background:#fff;border:2.5px solid #111;border-radius:10px;box-shadow:0 2px 0 #111;cursor:pointer}
+.kv-fav.on{background:var(--accent)}
