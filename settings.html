@@ -39,7 +39,8 @@
 <section id="p-profil">
   <div class="card guest hidden"><h3>Masuk untuk mengatur profil</h3><p class="muted">Foto, nickname, dan bio tersimpan di akunmu.</p><a class="btn lime" href="login">Masuk / Daftar <span class="ico i-arrow arr"></span></a></div>
   <div class="card authed hidden">
-    <div class="av-row"><span class="avatar" id="av"><span class="ico i-user"></span></span>
+    <div class="bn" id="bn"><div class="bn-act"><button type="button" class="btn sm blue" id="bn-btn">Ganti banner</button><button type="button" class="btn sm" id="bn-del" hidden>Hapus</button></div><input type="file" id="bn-file" accept="image/jpeg,image/png,image/webp" hidden></div>
+    <div class="av-row av-over"><span class="avatar" id="av"><span class="ico i-user"></span></span>
       <div><button class="btn sm blue" id="av-btn" type="button">Ganti foto</button><input type="file" id="av-file" accept="image/*" hidden><div><small class="muted">JPG atau PNG, maksimal 8 MB.</small></div></div></div>
     <div class="field"><label for="nick">Nickname</label><input id="nick" maxlength="30" autocomplete="nickname"></div>
     <div class="field"><label for="pron">Pronoun</label><input id="pron" list="prons" maxlength="20" placeholder="Opsional"><datalist id="prons"><option value="she/her"><option value="he/him"><option value="they/them"></datalist></div>
@@ -85,6 +86,7 @@
 </section>
 </div>
 </main>
+<script src="js/banner.js"></script>
 <script src="js/pages/settings.js"></script>
 </body>
 </html>
