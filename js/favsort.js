@@ -6,22 +6,22 @@
   const get = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const favs = () => { try { const a = JSON.parse(get("kv-fav", "[]")); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-  const SORT = [["", "Bawaan"], ["az", "Nama A–Z"], ["za", "Nama Z–A"], ["tag", "Per tag"], ["ready", "Siap dipakai dulu"]];
+  const SORT = [["", "Bawaan"], ["az", "Nama A–Z"], ["za", "Nama Z–A"], ["tag", "Per tag"], ["ready", "Siap dipakai dulu"], ["free", "Hanya Free"], ["premium", "Hanya Premium"], ["legend", "Hanya Legend"]];
   const slug = (t) => String(t).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const name = (el) => ((el.querySelector("h3") || {}).textContent || "").trim();
   const key = (el) => el.dataset.kv || (el.dataset.kv = slug(name(el)));
-  const grid = () => (page === "index" ? document.getElementById("cards") : document.querySelector("main .grid"));
+  const grid = () => (page === "index" ? document.getElementById("cards") : page === "tools" || page === "games" ? document.querySelector("main .grid") : null);
   const calm = () => document.documentElement.getAttribute("data-motion") === "reduced" || matchMedia("(prefers-reduced-motion:reduce)").matches;
 
   function filter() {
     const g = grid(), inp = document.querySelector("#kv-find input"); if (!g || !inp) return;
-    const s = inp.value.trim().toLowerCase(); let n = 0;
+    const s = inp.value.trim().toLowerCase(), only = { free: 0, premium: 1, legend: 2 }[get("kv-sort", "")]; let n = 0;
     g.querySelectorAll(":scope > .fcard").forEach((el) => {
-      const text = [name(el), (el.querySelector("p") || {}).textContent, (el.querySelector(".kv-tag") || {}).textContent].join(" ").toLowerCase(), hit = !s || text.includes(s);
+      const text = [name(el), (el.querySelector("p") || {}).textContent, (el.querySelector(".kv-tag") || {}).textContent].join(" ").toLowerCase(), hit = (!s || text.includes(s)) && (only === undefined || +(el.dataset.need || 0) === only);
       el.classList.toggle("kv-q-off", !hit);
       if (hit && !el.hidden && !el.classList.contains("kv-cat-off") && el.dataset.tool !== "off") n++;
     });
-    const none = document.getElementById("kv-noq"); if (none) none.hidden = !s || n > 0;
+    const none = document.getElementById("kv-noq"); if (none) none.hidden = (!s && only === undefined) || n > 0;
   }
   function arrange(anim) {
     const g = grid(); if (!g) return;
@@ -64,7 +64,7 @@
     const g = grid(); if (!g) return;
     if (page === "tools" && !document.getElementById("kv-cats")) return; // tunggu sub-menu terpasang
     const box = document.createElement("div"); box.className = "kv-tools";
-    box.innerHTML = '<div class="kv-find" id="kv-find"><button type="button" class="kv-fb" aria-label="Cari menu" title="Cari menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button><input type="search" maxlength="30" placeholder="Cari menu..." aria-label="Cari menu" tabindex="-1" autocomplete="off"><button type="button" class="kv-fx" aria-label="Tutup pencarian" tabindex="-1">&times;</button></div>' +
+    box.innerHTML = '<div class="kv-find" id="kv-find"><button type="button" class="kv-fb" aria-label="Cari menu" title="Cari menu" aria-expanded="false"><span class="ico i-search" aria-hidden="true"></span></button><input type="search" maxlength="30" placeholder="Cari menu..." aria-label="Cari menu" tabindex="-1" autocomplete="off"><button type="button" class="kv-fx" aria-label="Tutup pencarian" tabindex="-1">&times;</button></div>' +
       '<button type="button" id="kv-favon" aria-label="Dahulukan favorit" title="Dahulukan favorit"><i></i><i></i></button>' +
       '<div class="kv-sort" id="kv-sort"><button type="button" class="kv-sb" aria-label="Urutkan" title="Urutkan" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m0 0-4-4m4 4 4-4M17 20V4m0 0-4 4m4-4 4 4"/></svg><span>Urutkan</span></button><div class="kv-sm" hidden><b>Urutkan</b>' +
       SORT.map(([v, l]) => `<button type="button" data-s="${v}">${l}</button>`).join("") + "</div></div>";
@@ -72,8 +72,11 @@
     const none = document.createElement("div"); none.className = "card empty"; none.id = "kv-noq"; none.hidden = true; none.textContent = "Menu tidak ditemukan."; g.after(none);
     const find = box.querySelector("#kv-find"), fb = find.querySelector(".kv-fb"), q = find.querySelector("input"), fx = find.querySelector(".kv-fx");
     const open = (v) => {
+      const from = find.getBoundingClientRect().width;
       find.classList.toggle("open", v); box.classList.toggle("finding", v); fb.setAttribute("aria-expanded", v); q.tabIndex = fx.tabIndex = v ? 0 : -1;
       if (v) q.focus(); else { q.value = ""; filter(); q.blur(); }
+      const to = find.getBoundingClientRect().width;
+      if (!calm() && from !== to) find.animate([{ width: from + "px", flexBasis: from + "px", flexGrow: 0 }, { width: to + "px", flexBasis: to + "px", flexGrow: 0 }], { duration: 620, easing: "cubic-bezier(.34,1.56,.64,1)" });
     };
     fb.onclick = () => (find.classList.contains("open") ? q.focus() : open(true));
     fx.onclick = () => open(false);
@@ -87,7 +90,7 @@
       if (on && !favs().length && KV.toast) KV.toast("Tekan bintang di kartu untuk menambah favorit.");
     };
     sb.onclick = () => show(menu.hidden);
-    menu.onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) { put("kv-sort", b.dataset.s); show(false); arrange(true); } };
+    menu.onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) { put("kv-sort", b.dataset.s); show(false); arrange(true); filter(); } };
     document.addEventListener("click", (e) => { if (!e.composedPath().includes(box)) show(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
   }

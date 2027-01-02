@@ -148,22 +148,30 @@
   }
   function catForm() {
     const C = KV.content, t = clone(C.tools()), tag = (k) => (C.merged(C.defs().find((d) => d.key === k)).tag || "").toLowerCase();
-    el.innerHTML = head("Sub-menu") + `<div class="card kc-f" id="tc">${t.cats.map((c, i) => `<div class="tc-row" data-i="${i}"><input value="${esc(c)}" maxlength="18" aria-label="Nama sub-menu"><small>${t.items.filter((x) => tag(x.key) === c.toLowerCase()).length} tool</small><button type="button" class="btn sm ghost" data-a="up" aria-label="Naikkan">↑</button><button type="button" class="btn sm ghost" data-a="down" aria-label="Turunkan">↓</button><button type="button" class="btn sm lime" data-a="ok">Simpan</button><button type="button" class="btn sm dng" data-a="del">Hapus</button></div>`).join("") || "<p>Belum ada sub-menu.</p>"}` +
-      `<div class="tc-row"><input id="tc-new" maxlength="18" placeholder="Sub-menu baru, mis. 3D" aria-label="Sub-menu baru"><button type="button" class="btn sm lime" data-a="add">Tambah</button></div></div>`;
-    el.querySelector("#tc").onclick = (e) => {
+    // ubah, urutkan, tambah, hapus dulu; semuanya tersimpan sekali lewat "Simpan semua"
+    draft = draft || t.cats.map((c) => ({ old: c, name: c }));
+    el.innerHTML = head("Sub-menu") + `<div class="card kc-f" id="tc">${draft.map((r, i) => `<div class="tc-row" data-i="${i}"><input value="${esc(r.name)}" maxlength="18" aria-label="Nama sub-menu"><button type="button" class="btn sm ghost" data-a="up" aria-label="Naikkan">↑</button><button type="button" class="btn sm ghost" data-a="down" aria-label="Turunkan">↓</button><button type="button" class="btn sm dng" data-a="del" aria-label="Hapus">×</button></div>`).join("") || "<p>Belum ada sub-menu.</p>"}` +
+      `<div class="tc-row"><input id="tc-new" maxlength="18" placeholder="Sub-menu baru, mis. 3D" aria-label="Sub-menu baru"><button type="button" class="btn sm" data-a="add">Tambah</button></div><button type="button" class="btn lime" data-a="save">Simpan semua</button></div>`;
+    const box = el.querySelector("#tc");
+    box.oninput = (e) => { const row = e.target.closest("[data-i]"); if (row) draft[+row.dataset.i].name = e.target.value; };
+    box.onclick = (e) => {
       const b = e.target.closest("[data-a]"); if (!b) return;
-      const a = b.dataset.a, row = b.closest(".tc-row"), i = +row.dataset.i, old = t.cats[i], val = row.querySelector("input").value.trim();
-      const taken = t.cats.some((c, n) => n !== (a === "add" ? -1 : i) && c.toLowerCase() === val.toLowerCase());
+      const a = b.dataset.a, i = +(b.closest(".tc-row") || {}).dataset?.i, add = box.querySelector("#tc-new").value.trim();
+      if (a === "up" || a === "down") { move(draft, i, a === "up" ? -1 : 1); return draw(); }
+      if (a === "del") { draft.splice(i, 1); return draw(); }
+      if (add) draft.push({ old: "", name: add });
+      if (a === "add") return draw();
+      const names = draft.map((r) => r.name.trim());
+      if (names.some((n) => !C.slug(n).replace(/-/g, "")) || new Set(names.map((n) => n.toLowerCase())).size !== names.length) return KV.toast("Nama sub-menu tidak boleh kosong atau kembar.");
+      // tool mengikuti nama barunya; sub-menu yang dihapus melepas tag
       const cards = {};
-      if ((a === "add" || a === "ok") && (!C.slug(val).replace(/-/g, "") || taken)) return KV.toast(taken ? "Sub-menu itu sudah ada." : "Isi nama dengan huruf atau angka.");
-      const commit = () => run(b, () => saveTools(t, cards, "sub-menu"), "Sub-menu diperbarui.");
-      // tool yang memakai nama lama ikut berubah
-      const retag = (to) => t.items.forEach((x) => { if (tag(x.key) === old.toLowerCase()) cards[x.key] = Object.assign({}, C.merged(C.defs().find((d) => d.key === x.key)), { tag: to }); });
-      if (a === "add") t.cats.push(val);
-      else if (a === "ok") { retag(val); t.cats[i] = val; }
-      else if (a === "del") return two(b, () => { retag(""); t.cats.splice(i, 1); commit(); });
-      else move(t.cats, i, a === "up" ? -1 : 1);
-      commit();
+      t.items.forEach((x) => {
+        const now = tag(x.key), was = t.cats.find((c) => c.toLowerCase() === now); if (!was) return;
+        const r = draft.find((d) => d.old === was), to = r ? r.name.trim() : "";
+        if (to !== was) cards[x.key] = Object.assign({}, C.merged(C.defs().find((d) => d.key === x.key)), { tag: to });
+      });
+      t.cats = names;
+      run(b, () => saveTools(t, cards, "sub-menu"), "Sub-menu tersimpan.");
     };
   }
   function menuForm() {
