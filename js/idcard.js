@@ -74,16 +74,18 @@
       `<div class="pill-row idc-rar">${RAR.filter((r) => st.rarity && st.rarity[r]).map((r) => `<span class="bs-tg r-${r}" title="${RN[r]}">${r} ${esc(st.rarity[r])}</span>`).join("") || '<small class="muted">Belum punya kartu.</small>'}</div>` +
       ((st.sets || []).length ? `<div class="idc-sets">${st.sets.map((s) => `<div><span>${esc(s.name)}</span><b>${esc(s.have)}/${esc(s.total)}</b></div>`).join("")}</div>` : "") + `</div>`;
     body.innerHTML =
-      `<article class="idc t-${tier}"><header class="idc-top"><span class="logo-tile"><img src="assets/logo.png" alt=""></span><b>KAZUVERSE</b><span class="idc-ty">ID CARD</span></header>` +
+      `<article class="idc t-${tier}"><div class="tkt-edge top"></div><section class="tkt tkt-a"><div class="idc-cover"><header class="idc-top"><span class="logo-tile"><img src="assets/logo.png" alt=""></span><b>KAZUVERSE</b><span class="idc-ty">ID CARD</span></header></div>` +
       `<div class="idc-main"><div class="av-wrap xl"><span class="avatar xl" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span>${lampHtml(d.online).replace("lamp", "lamp lg")}</div>` +
       `<div class="idc-who"><h3 class="ell">${esc(d.nickname)}</h3><div class="pill-row" style="justify-content:flex-start">${KV.tierTag({ tier: d.tier }, "lg")}${d.pronoun ? `<span class="pill ghost mono">${esc(d.pronoun)}</span>` : ""}${d.me ? '<span class="pill lime mono">Kamu</span>' : ""}</div>` +
       `<div class="idc-st${d.online ? " on" : ""}">${status}</div></div></div>` +
       (d.bio ? `<p class="idc-bio">${esc(d.bio)}</p>` : "") +
-      `<div class="idc-meta"><div><span class="eyebrow">Nomor ID</span><b class="mono">${esc(d.code)}</b></div><div><span class="eyebrow">Bergabung</span><b>${esc(fmtDate(d.joined))}</b></div></div>` +
+      `</section><div class="idc-meta tkt tkt-b"><div><span class="eyebrow">Nomor ID</span><b class="mono">${esc(d.code)}</b></div><div><span class="eyebrow">Bergabung</span><b>${esc(fmtDate(d.joined))}</b></div></div><section class="tkt tkt-c">` +
       stats +
-      `<footer class="idc-foot"><span class="idc-bars">${bars(d.code)}</span><span class="mono">${esc(d.code)}</span></footer></article>` +
+      `<footer class="idc-foot"><span class="idc-bars">${bars(d.code)}</span><span class="mono">${esc(d.code)}</span></footer></section><div class="tkt-edge bottom"></div></article>` +
       `<div class="idc-act">${d.binder_ok ? '<button class="btn lime" id="idc-bk">Lihat Binder</button>' : ""}<button class="btn" id="idc-cp">Salin ID</button>${d.me ? '<a class="btn blue" href="settings">Atur profil</a>' : '<span id="idc-fr"></span>'}</div><div id="idc-bv"></div>`;
     friendBtn(body, d, fid);
+    // banner menyusul; tanpa SQL banner, latar bawaan tier tetap dipakai
+    KV.rpc("kv_profile_banner", { p_id: fid }).then((u) => { u = KV.safeUrl(u); const c = body.querySelector(".idc-cover"); if (u && c) { c.style.backgroundImage = "url('" + u + "')"; c.classList.add("has"); } }).catch(() => {});
     const cp = body.querySelector("#idc-cp");
     cp.onclick = async () => { try { await navigator.clipboard.writeText(d.code); KV.toast("ID disalin: " + d.code); } catch (e) { KV.toast(d.code); } };
     const bk = body.querySelector("#idc-bk");

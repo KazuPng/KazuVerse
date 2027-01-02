@@ -93,7 +93,7 @@ KV.ensureProfile = async () => {
 // Hanya kolom yang boleh diubah user. role/tier tidak pernah dikirim dari sini.
 KV.updateProfile = async (patch) => {
   const user = await KV.getUser();
-  const ok = ["nickname", "bio", "pronoun", "avatar_url", "theme", "show_online", "show_binder"];
+  const ok = ["nickname", "bio", "pronoun", "avatar_url", "banner_url", "theme", "show_online", "show_binder"];
   const row = {};
   ok.forEach((k) => { if (k in patch) row[k] = patch[k]; });
   // v1.9.4: UPDATE biasa dulu (upsert dengan kolom sebagian gagal di kolom wajib isi saat toggle privasi). Upsert hanya bila baris profil belum ada.
@@ -328,3 +328,11 @@ KV.tierLeft = (p) => {
   return `<small class="muted tier-left${ms < 3 * 864e5 ? " warn" : ""}" data-until="${KV.esc(new Date(p.tier_until).toISOString())}">${KV.esc(KV.leftText(p.tier_until))}</small>`;
 };
 setInterval(() => document.querySelectorAll("[data-until]").forEach((e) => { const u = e.dataset.until; e.textContent = KV.leftText(u); e.classList.toggle("warn", new Date(u) - Date.now() < 3 * 864e5); }), 30000);
+  // banner sudah dipotong 1500x500 di banner.js, tinggal diunggah ke folder milik sendiri
+  KV.uploadBanner = async (blob) => {
+    const user = await KV.getUser(); if (!user) throw new Error("Masuk dulu.");
+    const path = user.id + "/banner.jpg";
+    const { error } = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+    if (error) throw error;
+    return sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+  };

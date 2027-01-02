@@ -66,12 +66,25 @@
     });
     // tool tambahan yang sudah dihapus
     grid.querySelectorAll(".fcard[data-tool]").forEach((el) => { if (!t.items.some((i) => i.key === el.dataset.kv)) el.remove(); });
+    favBtns(grid);
     onTools ? filterTools(grid, t) : filterHome(grid, t);
   };
   // baris sub-menu bergaya tab Home (bisa digeser), dengan jumlah tool per sub-menu
+  // favorit disimpan di perangkat ini
+  const favs = () => { try { const a = JSON.parse(localStorage.getItem("kv-fav") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const toggleFav = (k) => { const a = favs(); try { localStorage.setItem("kv-fav", JSON.stringify(a.includes(k) ? a.filter((x) => x !== k) : [...a, k])); } catch (e) {} apply(); };
+  const favBtns = (grid) => grid.querySelectorAll(".fcard[data-tool]").forEach((el) => {
+    let b = el.querySelector(".kv-fav");
+    if (!b) {
+      b = document.createElement("button"); b.type = "button"; b.className = "kv-fav"; el.querySelector(".fc-foot .go").before(b);
+      b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); toggleFav(el.dataset.kv); };
+    }
+    const on = favs().includes(el.dataset.kv), label = on ? "Hapus dari favorit" : "Tambah ke favorit";
+    set(b, "textContent", on ? "\u2605" : "\u2606"); b.classList.toggle("on", on); if (b.title !== label) { b.title = label; b.setAttribute("aria-label", label); b.setAttribute("aria-pressed", on); }
+  });
   const counts = (t) => {
     const live = t.items.filter((i) => i.status !== "off").map((i) => { const d = defs().find((x) => x.key === i.key); return slug((d && merged(d).tag) || ""); });
-    return [["", "Semua", live.length], ...t.cats.map((c) => [slug(c), c, live.filter((x) => x === slug(c)).length])];
+    return [["", "Semua", live.length], ["fav", "\u2605 Favorit", 0], ...t.cats.map((c) => [slug(c), c, live.filter((x) => x === slug(c)).length])];
   };
   const subBar = (bar, t, now, asLink) => {
     const list = counts(t), sig = JSON.stringify([list, now]);
@@ -86,7 +99,7 @@
     bar.scrollLeft = x; const on = bar.querySelector(".on");
     if (on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = on.offsetLeft - 12;
   };
-  const inCat = (el, now) => { const d = defs().find((x) => x.key === el.dataset.kv); return !now || !!(d && slug(merged(d).tag || "") === now); };
+  const inCat = (el, now) => { if (now === "fav") return el.dataset.tool !== "off" && favs().includes(el.dataset.kv); const d = defs().find((x) => x.key === el.dataset.kv); return !now || !!(d && slug(merged(d).tag || "") === now); };
   const filterTools = (grid, t) => {
     let bar = document.getElementById("kv-cats");
     if (!bar) {
@@ -101,7 +114,8 @@
     subBar(bar, t, now, true);
     let n = 0;
     grid.querySelectorAll(".fcard").forEach((el) => { const show = inCat(el, now); el.classList.toggle("kv-cat-off", !show); if (show && el.dataset.tool !== "off") n++; });
-    const c = t.cats.find((x) => slug(x) === now);
+    const c = now === "fav" ? "Favorit" : t.cats.find((x) => slug(x) === now);
+    set(document.getElementById("kv-none"), "textContent", now === "fav" ? "Belum ada favorit. Tekan bintang di kartu tool." : "Belum ada tool di sub-menu ini.");
     set(document.getElementById("kv-mn"), "textContent", "\u2022 " + (c || "Semua")); set(document.getElementById("kv-cap"), "textContent", n + " item");
     set(document.getElementById("kv-none"), "hidden", n > 0);
   };
@@ -122,7 +136,8 @@
     set(document.getElementById("mn-cap"), "textContent", all.length + " item");
     if (!open) return;
     subBar(bar, t, homeCat, false);
-    const c = t.cats.find((x) => slug(x) === homeCat);
+    const act = tabs.querySelector("button.on"); if (act && act.offsetLeft + act.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = act.offsetLeft;
+    const c = homeCat === "fav" ? "Favorit" : t.cats.find((x) => slug(x) === homeCat);
     set(document.getElementById("mn-sub"), "textContent", "\u2022 Tools" + (c ? " \u00b7 " + c : ""));
   };
   const merged = (d) => Object.assign({}, d, (data.cards || {})[d.key]);
