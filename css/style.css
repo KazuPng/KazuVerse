@@ -1578,8 +1578,6 @@ mask:radial-gradient(circle var(--tl) at 0 0,#0000 98%,#000) 0 0/51% 51% no-repe
 .kv-sm b{padding:.3rem .6rem;font:700 .64rem var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .kv-sm button{padding:.5rem .65rem;font:700 .84rem var(--font-head);text-align:left;color:var(--ink);background:none;border:0;border-radius:9px;cursor:pointer}.kv-sm button.on{background:var(--lime);color:#111}
 .sec-h:has(.kv-tools){flex-wrap:wrap;row-gap:.5rem}
-/* nama menu dan sub-menu huruf kapital */
-.sidebar a,.bottombar a,.nav-sub a,.seg button,.seg a,.tb-t b,.sec-h:has(#mn-sub) h2,.sec-h:has(#kv-mn) h2,.sec-h:has(#kv-gcap) h2,.adm-g b{text-transform:uppercase}
 /* ID Card: jarak tombol, bingkai, tekstur, editor */
 .idc-act{margin-top:1.25rem;position:relative;z-index:2}
 @property --kva{syntax:"<angle>";inherits:false;initial-value:0deg}
@@ -1607,3 +1605,34 @@ mask:radial-gradient(circle var(--tl) at 0 0,#0000 98%,#000) 0 0/51% 51% no-repe
 .cp-rgb{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}.cp-rgb label,.cp-side>label{display:grid;gap:.2rem;font-weight:800;font-size:.8rem}
 .cp input:not([type=range]){min-width:0;width:100%;box-sizing:border-box;padding:.4rem .5rem;font:700 .85rem var(--font-mono);color:var(--ink);background:var(--surface);border:2.5px solid var(--line);border-radius:10px}.cp input.cp-hex{text-transform:uppercase}
 .cp input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:1rem;background:linear-gradient(90deg,#000,var(--full,#fff));border:2.5px solid #111;border-radius:99px;touch-action:none}
+
+/* favorit dan urutkan: baris kecil di atas kartu, warna senada situs */
+.kv-tools{justify-content:flex-end;margin:0 0 .6rem;gap:.5rem}
+#kv-favon,.kv-sb{display:flex;align-items:center;gap:.35rem;width:auto;height:2.1rem;padding:0 .75rem 0 .6rem;font:800 .78rem var(--font-head);color:#111;border:2.5px solid #111;border-radius:99px;box-shadow:0 3px 0 #111}
+#kv-favon{background:color-mix(in srgb,var(--pink) 55%,#fff)}#kv-favon.on{background:var(--accent)}
+#kv-favon i{position:static;width:1rem;height:1rem;flex:none;display:block}#kv-favon i:first-child{display:none}#kv-favon.on i:first-child{display:block;background:#111}#kv-favon.on i:last-child{display:none}#kv-favon i:last-child{background:#111}
+.kv-sb{background:color-mix(in srgb,var(--blue) 60%,#fff)}.kv-sort.on .kv-sb{background:var(--lime)}.kv-sb svg{width:1rem;height:1rem}
+.kv-fav{width:2.1rem;height:2.1rem;margin-right:.45rem;background:color-mix(in srgb,var(--pink) 32%,#fff);border:2.5px solid #111;border-radius:10px;box-shadow:0 3px 0 #111}.kv-fav.on{background:var(--accent)}
+.kv-fav i{inset:.38rem}.kv-fav i:last-child{background:#111}.kv-fav.on i:first-child{background:#fff}
+
+/* ID Card: pronoun, pita aksen, nama, dan efek langganan */
+.idc .idc-who .pill.ghost{color:var(--ink);background:color-mix(in srgb,var(--tint) 38%,var(--surface))}
+.idc .idc-who .pill.ghost{border-color:var(--line);box-shadow:0 2px 0 var(--line)}
+.idc .tkt-edge,.idc .tkt-edge.bottom{background:var(--band,var(--tint))}.idc .tkt-edge.bottom{background:var(--band,var(--bg))}
+.idc.band .idc-meta,.idc.band .idc-foot{background-image:var(--band)}
+.idc.band .idc-meta,.idc.band .idc-foot{--ink:var(--bandink);--muted:var(--bandink);--line:var(--bandink);color:var(--bandink)}.idc.band .idc-meta .eyebrow{color:var(--bandink)}
+.idc,.cs-dlg{--gold:linear-gradient(110deg,#a9760a,#ffd75e,#fff6c8,#e7a912,#b8810f,#ffe58a,#a9760a);--crystal:linear-gradient(110deg,#ff9ff3,#a0f0ff,#d4b6ff,#b6ffd9,#fff3a0,#ffb3d9,#ff9ff3)}
+.idc[data-fx="gold"]{--fx:var(--gold)}.idc[data-fx="crystal"]{--fx:var(--crystal)}
+.idc[data-fx]:not([data-fx=""]) :is(.tkt-edge,.idc-meta,.idc-foot),.idc[data-fx]:not([data-fx=""]) .idc-ring{background:var(--fx) 0 0/200% 100%!important;animation:kvfx 3s linear infinite}
+.idc[data-fx]:not([data-fx=""]) :is(.idc-meta,.idc-foot){--ink:#141414;--muted:#2b2b2b;--line:#141414;color:#141414}.idc[data-fx]:not([data-fx=""]) .idc-meta .eyebrow{color:#2b2b2b}
+@keyframes kvfx{from{background-position:0 0}to{background-position:200% 0}}
+.idc[data-fx="gold"] :is(.tkt-a,.tkt-c){background-image:linear-gradient(115deg,transparent 35%,rgba(255,215,94,.5) 45%,rgba(255,248,210,.75) 50%,rgba(231,169,18,.45) 56%,transparent 66%),repeating-linear-gradient(100deg,rgba(214,158,20,.13) 0 2px,transparent 2px 7px);background-size:200% 100%,auto;animation:kvsheen 3.4s linear infinite}
+.idc[data-fx="crystal"] :is(.tkt-a,.tkt-c){background-image:linear-gradient(115deg,transparent 30%,rgba(255,159,243,.35) 40%,rgba(160,240,255,.5) 50%,rgba(182,255,217,.35) 60%,transparent 70%),repeating-conic-gradient(from 20deg at 30% 40%,rgba(155,107,255,.14) 0 22deg,transparent 22deg 47deg,rgba(77,227,255,.14) 47deg 70deg,transparent 70deg 98deg);background-size:200% 100%,90px 104px;animation:kvsheen 4s linear infinite}
+@keyframes kvsheen{from{background-position:0 0,0 0}to{background-position:-200% 0,0 0}}
+.idc[data-nfx="color"] :is(.idc-who h3,.cs-name){color:var(--nm,var(--ink))}
+.idc:is([data-nfx="gold"],[data-nfx="crystal"]) :is(.idc-who h3,.cs-name),.cs-aa:is([data-a="gold"],[data-a="crystal"]){color:transparent;background:var(--gold) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(1px 0 0 #141414) drop-shadow(-1px 0 0 #141414) drop-shadow(0 1px 0 #141414) drop-shadow(0 -1px 0 #141414);animation:kvfx 3s linear infinite}
+.idc[data-nfx="crystal"] :is(.idc-who h3,.cs-name),.cs-aa[data-a="crystal"]{background-image:var(--crystal)}
+.cs-tabs button{font-size:.74rem;padding:.4rem .1rem}.cs-parts{flex-wrap:wrap}.cs-parts button{flex:1 0 30%}
+.cs-chips button:disabled{opacity:.6;cursor:not-allowed}.cs-chips em{font:700 .6rem var(--font-mono);font-style:normal}.cs-aa{display:block;font:800 1.5rem/2.4rem var(--font-head)}.cs-aa[data-a="color"]{color:#ff4d6d}
+.cs-chips i[data-a=""]{background:repeating-linear-gradient(45deg,#ddd 0 6px,#fff 6px 12px)}.cs-chips i[data-a="gold"]{background:var(--gold) 0 0/200% 100%;animation:kvfx 3s linear infinite}.cs-chips i[data-a="crystal"]{background:var(--crystal) 0 0/200% 100%;animation:kvfx 3s linear infinite}
+html[data-motion="reduced"] :is(.idc,.cs-dlg) *{animation:none!important}
