@@ -28,7 +28,7 @@
   let open = null;
   function close() { if (!open) return; const { ov, back, key } = open; document.querySelectorAll(".cs-dlg").forEach((x) => x.remove()); document.removeEventListener("keydown", key); ov.remove(); document.body.style.overflow = ""; open = null; back && back.isConnected && back.focus && back.focus(); }
 
-  async function show(id) {
+  async function show(id, opts) {
     if (typeof id !== "string" || !UUID.test(id)) return;
     if (!window.sb || !(await KV.getUser())) { KV.toast("Masuk dulu untuk melihat ID Card."); return; }
     KV.track("idcard.open"); close();
@@ -48,6 +48,7 @@
     try { d = await KV.rpc("kv_profile_card", { p_id: id }); } catch (e) { body.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; return; }
     if (!d) { body.innerHTML = `<div class="card empty">Pengguna tidak ditemukan.</div>`; return; }
     card(body, d, id);
+    if (opts && opts.decorate && d.me) { const b = body.querySelector("#idc-cs"); if (b) b.click(); }
   }
 
   // v1.9: tombol teman (wajib login). Status dari KVOnline (kv_friend_list); aksi lewat KVOnline.friendAct.
@@ -86,8 +87,8 @@
       `<div class="idc-act">${d.binder_ok ? '<button class="btn lime" id="idc-bk">Lihat Binder</button>' : ""}<button class="btn" id="idc-cp">Salin ID</button>${d.me ? '<button class="btn mint" type="button" id="idc-cs">Hias kartu</button><a class="btn blue" href="settings">Atur profil</a>' : '<span id="idc-fr"></span>'}</div><div id="idc-bv"></div>`;
     friendBtn(body, d, fid);
     const art = body.querySelector(".idc"), cs = body.querySelector("#idc-cs"); let style = null;
-    KV.rpc("kv_profile_style", { p_id: fid }).then((v) => { style = v; if (window.KVStyle) KVStyle.apply(art, v); }).catch(() => {});
-    if (cs) cs.onclick = () => { if (window.KVStyle) KVStyle.edit(art, style, (v) => { style = v; KVStyle.apply(art, v); }); };
+    const ready = KV.rpc("kv_profile_style", { p_id: fid }).then((v) => { style = v; if (window.KVStyle) KVStyle.apply(art, v, d.tier); }).catch(() => {});
+    if (cs) cs.onclick = () => ready.then(() => { if (window.KVStyle) KVStyle.edit(art, style, d.tier, (v) => { style = v; KVStyle.apply(art, v, d.tier); }); });
     // banner menyusul; tanpa SQL banner, latar bawaan tier tetap dipakai
     KV.rpc("kv_profile_banner", { p_id: fid }).then((u) => { u = KV.safeUrl(u); const c = body.querySelector(".idc-cover"); if (u && c) { c.style.backgroundImage = "url('" + u + "')"; c.classList.add("has"); } }).catch(() => {});
     const cp = body.querySelector("#idc-cp");

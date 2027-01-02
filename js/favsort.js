@@ -31,7 +31,7 @@
     const t = document.getElementById("kv-favon");
     if (t) { t.setAttribute("aria-pressed", on); t.classList.toggle("on", on); }
     const s = document.getElementById("kv-sort");
-    if (s) { s.classList.toggle("on", !!mode); s.querySelectorAll("[data-s]").forEach((x) => x.classList.toggle("on", x.dataset.s === mode)); }
+    if (s) { s.classList.toggle("on", !!mode); const lb = s.querySelector(".kv-sb span"), txt = mode ? (SORT.find((x) => x[0] === mode) || SORT[0])[1] : "Urutkan"; if (lb.textContent !== txt) lb.textContent = txt; /* ubah hanya bila beda, agar observer tidak berputar */ s.querySelectorAll("[data-s]").forEach((x) => x.classList.toggle("on", x.dataset.s === mode)); }
   }
   function stars() {
     const g = grid(); if (!g) return;
@@ -52,18 +52,12 @@
   function tools() {
     if (document.getElementById("kv-favon")) return;
     const g = grid(); if (!g) return;
-    let cap = document.getElementById(page === "index" ? "mn-cap" : "kv-cap");
-    if (!cap && page === "games") {
-      const h = document.createElement("div"); h.className = "sec-h";
-      h.innerHTML = '<h2>Menu</h2><span class="cap" id="kv-gcap"></span>'; g.before(h);
-      cap = h.lastChild; cap.textContent = g.querySelectorAll(":scope > .fcard").length + " item";
-    }
-    if (!cap) return;
+    if (page === "tools" && !document.getElementById("kv-cats")) return; // tunggu sub-menu terpasang
     const box = document.createElement("div"); box.className = "kv-tools";
-    box.innerHTML = '<button type="button" id="kv-favon" aria-label="Dahulukan favorit" title="Dahulukan favorit"><i></i><i></i></button>' +
-      '<div class="kv-sort" id="kv-sort"><button type="button" class="kv-sb" aria-label="Urutkan" title="Urutkan" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m0 0-4-4m4 4 4-4M17 20V4m0 0-4 4m4-4 4 4"/></svg></button><div class="kv-sm" hidden><b>Urutkan</b>' +
+    box.innerHTML = '<button type="button" id="kv-favon" aria-label="Dahulukan favorit" title="Dahulukan favorit"><i></i><i></i><span>Favorit</span></button>' +
+      '<div class="kv-sort" id="kv-sort"><button type="button" class="kv-sb" aria-label="Urutkan" title="Urutkan" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m0 0-4-4m4 4 4-4M17 20V4m0 0-4 4m4-4 4 4"/></svg><span>Urutkan</span></button><div class="kv-sm" hidden><b>Urutkan</b>' +
       SORT.map(([v, l]) => `<button type="button" data-s="${v}">${l}</button>`).join("") + "</div></div>";
-    cap.after(box);
+    g.before(box);
     const menu = box.querySelector(".kv-sm"), sb = box.querySelector(".kv-sb");
     const show = (v) => { menu.hidden = !v; sb.setAttribute("aria-expanded", v); };
     box.querySelector("#kv-favon").onclick = () => {
