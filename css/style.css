@@ -1636,3 +1636,37 @@ mask:radial-gradient(circle var(--tl) at 0 0,#0000 98%,#000) 0 0/51% 51% no-repe
 .cs-chips button:disabled{opacity:.6;cursor:not-allowed}.cs-chips em{font:700 .6rem var(--font-mono);font-style:normal}.cs-aa{display:block;font:800 1.5rem/2.4rem var(--font-head)}.cs-aa[data-a="color"]{color:#ff4d6d}
 .cs-chips i[data-a=""]{background:repeating-linear-gradient(45deg,#ddd 0 6px,#fff 6px 12px)}.cs-chips i[data-a="gold"]{background:var(--gold) 0 0/200% 100%;animation:kvfx 3s linear infinite}.cs-chips i[data-a="crystal"]{background:var(--crystal) 0 0/200% 100%;animation:kvfx 3s linear infinite}
 html[data-motion="reduced"] :is(.idc,.cs-dlg) *{animation:none!important}
+
+/* panah kartu hitam penuh (aturan label kaki kartu sempat menimpanya) */
+.fc-foot .go,.fc-foot .go .ico{color:#111}.fc-foot .go{font-size:1rem}
+/* bintang: kapsul kotak kuning, seukuran tombol panah */
+.kv-fav,.kv-fav.on{width:2.1rem;height:2.1rem;margin-right:.45rem;background:var(--accent);border:var(--bw) solid var(--line);border-radius:10px;box-shadow:0 3px 0 var(--line),var(--hi)}
+.kv-fav i{inset:.34rem}#kv-favon,#kv-favon.on{justify-content:center;width:2.3rem;height:2.3rem;padding:0;background:var(--accent);border-radius:12px}
+#kv-favon i{width:1.2rem;height:1.2rem}
+.kv-fav i:first-child,#kv-favon i:first-child{display:none!important}.kv-fav.on i:first-child,#kv-favon.on i:first-child{display:block!important;background:#111!important}
+.kv-fav i:last-child,#kv-favon i:last-child{background:#111!important}.kv-fav.on i:last-child,#kv-favon.on i:last-child{display:none!important}
+@media (max-width:768px){.kv-fav,.kv-fav.on{width:1.8rem;height:1.8rem;margin-right:.35rem}.kv-fav i{inset:.28rem}}
+/* cari menu: ikon mengembang jadi kolom dengan pegas */
+.kv-find{display:flex;align-items:center;flex:none;width:2.3rem;height:2.3rem;margin-left:auto;overflow:hidden;color:#111;background:#fff;border:2.5px solid #111;border-radius:12px;box-shadow:0 3px 0 #111;transition:width .55s cubic-bezier(.34,1.45,.5,1),border-radius .3s,background .2s}
+.kv-find.open{width:min(15rem,calc(100% - 9.5rem));flex:0 1 15rem;width:15rem;border-radius:99px;background:color-mix(in srgb,var(--lime) 22%,#fff)}
+.kv-find button{display:grid;place-items:center;flex:none;width:2rem;height:100%;padding:0;color:#111;background:none;border:0;cursor:pointer}.kv-fb{margin-left:0}
+.kv-fb svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}.kv-find.open .kv-fb svg{animation:kvpop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes kvpop{0%{scale:1;rotate:0deg}35%{scale:1.4;rotate:-18deg}65%{scale:.9;rotate:10deg}100%{scale:1;rotate:0deg}}
+.kv-find input{flex:1;min-width:0;height:100%;padding:0;font:700 .85rem var(--font-head);color:#111;background:none;border:0;outline:0;opacity:0;transition:opacity .2s}.kv-find.open input{opacity:1}.kv-find input::-webkit-search-cancel-button{display:none}
+.kv-fx{font-size:1.3rem;opacity:0}.kv-find.open .kv-fx{opacity:.7}.kv-find:focus-within{outline:3px solid var(--lime);outline-offset:2px}
+.fcard.kv-q-off{display:none!important}
+html[data-motion="reduced"] .kv-find{transition:none}html[data-motion="reduced"] .kv-find *{animation:none!important}
+/* penanda akses tool */
+.fc-foot span.kv-tier{display:inline-flex;align-items:center;gap:.25rem;padding:.18rem .5rem;font:800 .64rem var(--font-head);color:#111;border:2px solid #111;border-radius:99px;box-shadow:0 2px 0 #111;white-space:nowrap}
+.kv-tier.p,.kv-lock.p .kv-lock-i{background:linear-gradient(110deg,#ffd75e,#fff6c8,#e7a912,#ffd75e)}
+.kv-tier.l,.kv-lock.l .kv-lock-i{background:linear-gradient(110deg,#ff9ff3,#a0f0ff,#d4b6ff,#b6ffd9,#ff9ff3)}
+@media (max-width:420px){.fc-foot span.kv-tier{padding:.14rem .35rem;font-size:.56rem;gap:.15rem}}
+#kv-lock{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:1rem;background:rgba(17,17,17,.7);backdrop-filter:blur(5px)}
+.kv-lock{display:grid;gap:.6rem;justify-items:stretch;width:min(21rem,100%);padding:1.4rem 1.1rem;text-align:center;animation:kvlock .45s cubic-bezier(.34,1.5,.64,1)}.kv-lock h3,.kv-lock p{margin:0}
+.kv-lock-i{justify-self:center;display:grid;place-items:center;width:4rem;height:4rem;font-size:1.8rem;border:var(--bw) solid #111;border-radius:50%;box-shadow:0 4px 0 #111}
+@keyframes kvlock{from{scale:.8;opacity:0}to{scale:1;opacity:1}}
+.kv-tools{align-items:center}.kv-find.open{flex:1 1 0;width:auto;max-width:18rem}
+.idc .idc-main .av-wrap.xl{position:relative;display:inline-block;align-self:center}
+.idc .idc-main .idc-ring{display:block}.idc .idc-main .idc-ring>.avatar{display:grid;border:0;box-shadow:none;outline:0}
+.idc .idc-main .av-wrap>.lamp{position:absolute;right:14.6%;bottom:14.6%;width:1.15rem;height:1.15rem;margin:0;translate:50% 50%;border:3px solid var(--surface)}
+.kv-lock-i i{width:2.2rem;height:2.2rem;background:#111;-webkit-mask:url(../assets/icons/crown.png) center/contain no-repeat;mask:url(../assets/icons/crown.png) center/contain no-repeat}
