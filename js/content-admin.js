@@ -97,6 +97,7 @@
   }
   // ---- Tools Menu ----
   const COLORS = ["blue", "mint", "pink", "violet", "accent", "lime"], STAT = [{ v: "on", l: "Aktif", s: "Bisa dibuka" }, { v: "soon", l: "Segera hadir", s: "Tampil, belum bisa dibuka" }, { v: "off", l: "Disembunyikan", s: "Tidak tampil" }];
+  const TIERS = [{ v: "", l: "Free", s: "Semua pengguna" }, { v: "premium", l: "Premium", s: "Premium dan Legend" }, { v: "legend", l: "Legend", s: "Hanya Legend" }];
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const saveTools = async (t, cards, what) => { const all = Object.assign({}, KV.content.raw("cards"), cards, { _tools: t }); await KV.content.save("cards", all); KV.audit("content.tools", what); };
   const two = (b, fn) => { if (b.dataset.sure) return fn(); b.dataset.sure = 1; b.textContent = "Klik lagi"; };
@@ -110,17 +111,18 @@
     if (!it && !isNew) sel = t.items.length ? t.items[0].key : "";
     const cur = t.items.find((x) => x.key === sel), builtin = cur && C.DEF.some((d) => d.key === cur.key);
     const name = (k) => C.merged(C.defs().find((d) => d.key === k));
-    draft = draft || (cur ? Object.assign({}, name(cur.key), cur) : { name: "", desc: "", tag: t.cats[0] || "", icon: "tools", color: "blue", status: "soon", href: "" });
-    el.innerHTML = head("Daftar Tool") + `<div class="card kc-f"><label>Tool yang diedit</label>${dd("tl-s", [...t.items.map((x) => { const m = name(x.key); return { v: x.key, l: m.name, s: [m.tag, STAT.find((y) => y.v === x.status).l].filter(Boolean).join(" · "), ic: m.icon }; }), { v: "", l: "+ Tool baru", s: "Tambah tool atau tautan" }], sel)}</div>` +
+    draft = draft || (cur ? Object.assign({ tier: "" }, name(cur.key), cur) : { tier: "", name: "", desc: "", tag: t.cats[0] || "", icon: "tools", color: "blue", status: "soon", href: "" });
+    el.innerHTML = head("Daftar Tool") + `<div class="card kc-f"><label>Tool yang diedit</label>${dd("tl-s", [...t.items.map((x) => { const m = name(x.key); return { v: x.key, l: m.name, s: [m.tag, STAT.find((y) => y.v === x.status).l, (TIERS.find((y) => y.v === x.tier) || {}).l].filter(Boolean).join(" · "), ic: m.icon }; }), { v: "", l: "+ Tool baru", s: "Tambah tool atau tautan" }], sel)}</div>` +
       `<div class="card kc-f">${inp("tl-name", "Nama", draft.name, 40)}${inp("tl-desc", "Deskripsi", draft.desc, 90)}` +
       `<label>Tag (sub-menu)</label>${dd("tl-tag", [{ v: "", l: "Tanpa tag" }, ...t.cats.map((c) => ({ v: c, l: c }))], t.cats.find((c) => c.toLowerCase() === (draft.tag || "").toLowerCase()) || "")}` +
       `<label>Ikon</label>${dd("tl-icon", C.ICONS.map((i) => ({ v: i, l: LBL[i] || i, ic: i })), draft.icon, true)}` +
       `<label>Warna kartu</label><div class="kc-sw" id="tl-color">${COLORS.map((c) => `<button type="button" data-c="${c}" style="--c:var(--${c})" aria-label="Warna ${c}" class="${draft.color === c ? "on" : ""}"></button>`).join("")}<button type="button" class="kc-custom${isHex(draft.color) ? " on" : ""}" aria-label="Warna kustom" title="Warna kustom" aria-expanded="${pickOpen}"></button></div>` +
       `<div id="tl-pick"${pickOpen ? "" : " hidden"}></div>` +
+      `<label>Akses</label>${dd("tl-tier", TIERS, draft.tier || "")}` +
       `<label>Status</label>${dd("tl-status", STAT, draft.status)}${inp("tl-href", "Alamat (nama halaman seperti remove-bg, atau https://...)", draft.href, 200)}` +
       `<div class="row"><button class="btn lime" type="button" id="tl-ok">Simpan</button>${cur ? `<button class="btn ghost" type="button" id="tl-up">Naikkan</button><button class="btn ghost" type="button" id="tl-down">Turunkan</button>${builtin ? "" : `<button class="btn dng" type="button" id="tl-del">Hapus tool</button>`}` : ""}</div></div>`;
     const q = (i) => el.querySelector("#" + i), pickTo = (k) => (v) => { draft[k] = v; draw(); };
-    bind("tl-s", (v) => { sel = v; draft = null; draw(); }); bind("tl-tag", pickTo("tag")); bind("tl-icon", pickTo("icon")); bind("tl-status", pickTo("status"));
+    bind("tl-s", (v) => { sel = v; draft = null; draw(); }); bind("tl-tag", pickTo("tag")); bind("tl-icon", pickTo("icon")); bind("tl-status", pickTo("status")); bind("tl-tier", pickTo("tier"));
     el.querySelectorAll("#tl-name,#tl-desc,#tl-href").forEach((x) => (x.oninput = () => (draft[x.id.slice(3)] = x.value)));
     q("tl-color").onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return;
@@ -135,7 +137,7 @@
       if (draft.status === "on" && !link) return KV.toast("Tool aktif butuh alamat.");
       let key = cur && cur.key;
       if (!key) { key = C.slug(nm); if (!key.replace(/-/g, "") || C.defs().some((d) => d.key === key)) return KV.toast("Nama itu sudah dipakai."); }
-      const row = { key, href: link, status: draft.status, color: draft.color };
+      const row = { key, href: link, status: draft.status, color: draft.color, tier: draft.tier || "" };
       cur ? (t.items[t.items.findIndex((x) => x.key === key)] = row) : t.items.push(row);
       run(e.target, async () => { await saveTools(t, { [key]: { name: nm, desc: draft.desc.trim(), tag: draft.tag, icon: draft.icon } }, key); sel = key; }, "Tool tersimpan.");
     };

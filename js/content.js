@@ -62,7 +62,7 @@
       el.style.setProperty("--c", hex || "var(--" + (/^(blue|mint|pink|violet|accent|lime)$/.test(it.color) ? it.color : "blue") + ")");
       el.classList.toggle("kv-dark", !!hex && lum(hex) < 0.36);
       const h = href(it.href); el.setAttribute("href", h || "#"); if (/^https:/.test(h)) { el.target = "_blank"; el.rel = "noopener noreferrer"; }
-      set(el.querySelector(".fc-foot > span"), "textContent", it.status === "soon" ? "Segera" : "Buka");
+      tierMark(el, it);
     });
     // tool tambahan yang sudah dihapus
     grid.querySelectorAll(".fcard[data-tool]").forEach((el) => { if (!t.items.some((i) => i.key === el.dataset.kv)) el.remove(); });
@@ -126,6 +126,34 @@
     const c = t.cats.find((x) => slug(x) === homeCat);
     set(document.getElementById("mn-sub"), "textContent", "\u2022 Tools" + (c ? " \u00b7 " + c : ""));
   };
+  const NEED = { premium: 1, legend: 2 }, TIER = ["", "Premium", "Legend"];
+  // null = akun belum selesai diperiksa
+  const rank = () => {
+    const me = window.KVLayout && KVLayout.me; if (!me) return null;
+    const p = me.profile; if (!me.user || !p) return 0;
+    if (p.role === "admin") return 2;
+    const t = KV.tierOf ? KV.tierOf(p) : p.tier; return t === "legend" ? 2 : t === "premium" || t === "vip" ? 1 : 0;
+  };
+  const upsell = (need, page) => {
+    if (document.getElementById("kv-lock")) return;
+    const o = node(`<div id="kv-lock" role="dialog" aria-modal="true" aria-labelledby="kv-lock-h"><div class="card kv-lock ${need === 2 ? "l" : "p"}"><span class="kv-lock-i" aria-hidden="true"><i></i></span><h3 id="kv-lock-h">Khusus Tier ${TIER[need]}</h3><p>Upgrade ke Tier ${TIER[need]} dulu untuk memakai tool ini.</p><a class="btn lime" href="tierlist#${TIER[need].toLowerCase()}">Upgrade ke ${TIER[need]}</a>${window.KVLayout && KVLayout.me && !KVLayout.me.user ? '<a class="btn" href="login">Sudah punya? Masuk</a>' : ""}<button type="button" class="btn ghost">${page ? "Kembali ke Tools" : "Nanti saja"}</button></div></div>`);
+    const close = () => { if (page) location.href = "tools"; else o.remove(); };
+    o.onclick = (e) => { if ((!page && e.target === o) || e.target.closest("button")) close(); };
+    o.onkeydown = (e) => { if (e.key === "Escape") close(); };
+    document.body.appendChild(o); o.querySelector("a").focus();
+    const m = document.querySelector("main"); if (page && m) m.inert = true;
+  };
+  // halaman tool yang dibuka langsung lewat alamat juga dijaga
+  const gate = () => {
+    const here = location.pathname.split("/").pop().replace(/\.html$/, ""), r = rank(); if (!here || here === "tools" || r === null) return;
+    const it = tools().items.find((i) => i.href === here); if (it && (NEED[it.tier] || 0) > r) upsell(NEED[it.tier], true);
+  };
+  const tierMark = (el, it) => {
+    const need = NEED[it.tier] || 0, label = el.querySelector(".fc-foot > span"), r = rank();
+    if (need) el.dataset.need = need; else delete el.dataset.need;
+    label.className = need ? "kv-tier " + (need === 2 ? "l" : "p") + (r !== null && r < need ? " locked" : "") : "";
+    set(label, "textContent", need ? TIER[need] : it.status === "soon" ? "Segera" : "Buka");
+  };
   const merged = (d) => Object.assign({}, d, (data.cards || {})[d.key]);
   const vnum = (v) => String(v).replace(/^v/, "").split(".").reduce((a, n, i) => a + (+n || 0) / Math.pow(1000, i), 0);
   // bawaan dari js/changelog.js + tambahan/ubahan admin - yang dihapus admin
@@ -169,6 +197,13 @@
     apply(); const main = document.querySelector("main");
     if (main) new MutationObserver(apply).observe(main, { childList: true, subtree: true });
     addEventListener("hashchange", apply); setTimeout(apply, 0); addEventListener("load", apply);
+    document.addEventListener("click", (e) => {
+      const c = e.target.closest(".fcard[data-need]"); if (!c || e.target.closest(".kv-fav")) return;
+      const r = rank(); if (r !== null && r >= +c.dataset.need) return;
+      e.preventDefault(); e.stopPropagation(); r === null ? KV.toast("Memeriksa akun, coba lagi sebentar.") : upsell(+c.dataset.need);
+    }, true);
+    const recheck = () => { apply(); gate(); };
+    document.addEventListener("kv-auth", recheck); document.addEventListener("kv-content", recheck); recheck();
     document.addEventListener("click", (e) => { if (e.target.closest('.fcard[data-tool="soon"]')) { e.preventDefault(); KV.toast("Segera hadir."); } });
     KV.content.ready = load().catch((e) => e);
   };

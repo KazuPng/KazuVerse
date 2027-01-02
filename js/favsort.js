@@ -13,6 +13,16 @@
   const grid = () => (page === "index" ? document.getElementById("cards") : document.querySelector("main .grid"));
   const calm = () => document.documentElement.getAttribute("data-motion") === "reduced" || matchMedia("(prefers-reduced-motion:reduce)").matches;
 
+  function filter() {
+    const g = grid(), inp = document.querySelector("#kv-find input"); if (!g || !inp) return;
+    const s = inp.value.trim().toLowerCase(); let n = 0;
+    g.querySelectorAll(":scope > .fcard").forEach((el) => {
+      const text = [name(el), (el.querySelector("p") || {}).textContent, (el.querySelector(".kv-tag") || {}).textContent].join(" ").toLowerCase(), hit = !s || text.includes(s);
+      el.classList.toggle("kv-q-off", !hit);
+      if (hit && !el.hidden && !el.classList.contains("kv-cat-off") && el.dataset.tool !== "off") n++;
+    });
+    const none = document.getElementById("kv-noq"); if (none) none.hidden = !s || n > 0;
+  }
   function arrange(anim) {
     const g = grid(); if (!g) return;
     const cards = [...g.querySelectorAll(":scope > .fcard")], on = get("kv-favon") === "1", mode = get("kv-sort", ""), f = favs();
@@ -54,10 +64,22 @@
     const g = grid(); if (!g) return;
     if (page === "tools" && !document.getElementById("kv-cats")) return; // tunggu sub-menu terpasang
     const box = document.createElement("div"); box.className = "kv-tools";
-    box.innerHTML = '<button type="button" id="kv-favon" aria-label="Dahulukan favorit" title="Dahulukan favorit"><i></i><i></i><span>Favorit</span></button>' +
+    box.innerHTML = '<div class="kv-find" id="kv-find"><button type="button" class="kv-fb" aria-label="Cari menu" title="Cari menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button><input type="search" maxlength="30" placeholder="Cari menu..." aria-label="Cari menu" tabindex="-1" autocomplete="off"><button type="button" class="kv-fx" aria-label="Tutup pencarian" tabindex="-1">&times;</button></div>' +
+      '<button type="button" id="kv-favon" aria-label="Dahulukan favorit" title="Dahulukan favorit"><i></i><i></i></button>' +
       '<div class="kv-sort" id="kv-sort"><button type="button" class="kv-sb" aria-label="Urutkan" title="Urutkan" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16m0 0-4-4m4 4 4-4M17 20V4m0 0-4 4m4-4 4 4"/></svg><span>Urutkan</span></button><div class="kv-sm" hidden><b>Urutkan</b>' +
       SORT.map(([v, l]) => `<button type="button" data-s="${v}">${l}</button>`).join("") + "</div></div>";
     g.before(box);
+    const none = document.createElement("div"); none.className = "card empty"; none.id = "kv-noq"; none.hidden = true; none.textContent = "Menu tidak ditemukan."; g.after(none);
+    const find = box.querySelector("#kv-find"), fb = find.querySelector(".kv-fb"), q = find.querySelector("input"), fx = find.querySelector(".kv-fx");
+    const open = (v) => {
+      find.classList.toggle("open", v); box.classList.toggle("finding", v); fb.setAttribute("aria-expanded", v); q.tabIndex = fx.tabIndex = v ? 0 : -1;
+      if (v) q.focus(); else { q.value = ""; filter(); q.blur(); }
+    };
+    fb.onclick = () => (find.classList.contains("open") ? q.focus() : open(true));
+    fx.onclick = () => open(false);
+    q.oninput = () => filter();
+    q.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); open(false); fb.focus(); } };
+    q.onblur = (e) => { if (!q.value && !find.contains(e.relatedTarget)) open(false); };
     const menu = box.querySelector(".kv-sm"), sb = box.querySelector(".kv-sb");
     const show = (v) => { menu.hidden = !v; sb.setAttribute("aria-expanded", v); };
     box.querySelector("#kv-favon").onclick = () => {
@@ -69,7 +91,7 @@
     document.addEventListener("click", (e) => { if (!e.composedPath().includes(box)) show(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
   }
-  const run = () => { stars(); tools(); arrange(false); };
-  const boot = () => { const m = document.querySelector("main"); if (!m) return; run(); new MutationObserver(run).observe(m, { childList: true, subtree: true }); addEventListener("load", run); };
+  const run = () => { stars(); tools(); arrange(false); filter(); };
+  const boot = () => { const m = document.querySelector("main"); if (!m) return; m.addEventListener("click", () => setTimeout(filter, 0)); run(); new MutationObserver(run).observe(m, { childList: true, subtree: true }); addEventListener("load", run); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();
 })();
