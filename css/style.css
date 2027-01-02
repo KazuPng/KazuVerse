@@ -1670,3 +1670,9 @@ html[data-motion="reduced"] .kv-find{transition:none}html[data-motion="reduced"]
 .idc .idc-main .idc-ring{display:block}.idc .idc-main .idc-ring>.avatar{display:grid;border:0;box-shadow:none;outline:0}
 .idc .idc-main .av-wrap>.lamp{position:absolute;right:14.6%;bottom:14.6%;width:1.15rem;height:1.15rem;margin:0;translate:50% 50%;border:3px solid var(--surface)}
 .kv-lock-i i{width:2.2rem;height:2.2rem;background:#111;-webkit-mask:url(../assets/icons/crown.png) center/contain no-repeat;mask:url(../assets/icons/crown.png) center/contain no-repeat}
+
+/* cari: ungu saat tertutup, putih polos saat terbuka; lebar dianimasikan dari favsort.js */
+.kv-find{transition:background .25s,border-radius .3s;background:var(--violet)}
+.kv-find.open{background:#fff}.kv-find:focus-within{outline:0}
+.kv-find .kv-fb .ico{width:1.1rem;height:1.1rem;color:#111}
+.kv-find.open .kv-fb .ico{animation:kvpop .6s cubic-bezier(.34,1.56,.64,1)}
