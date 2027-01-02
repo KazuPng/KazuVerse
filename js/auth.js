@@ -93,7 +93,7 @@ KV.ensureProfile = async () => {
 // Hanya kolom yang boleh diubah user. role/tier tidak pernah dikirim dari sini.
 KV.updateProfile = async (patch) => {
   const user = await KV.getUser();
-  const ok = ["nickname", "bio", "pronoun", "avatar_url", "banner_url", "theme", "show_online", "show_binder"];
+  const ok = ["nickname", "bio", "pronoun", "avatar_url", "banner_url", "card_style", "theme", "show_online", "show_binder"];
   const row = {};
   ok.forEach((k) => { if (k in patch) row[k] = patch[k]; });
   // v1.9.4: UPDATE biasa dulu (upsert dengan kolom sebagian gagal di kolom wajib isi saat toggle privasi). Upsert hanya bila baris profil belum ada.

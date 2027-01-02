@@ -26,7 +26,7 @@
   const reduced = () => localStorage.getItem("kv-motion") === "reduced" || matchMedia("(prefers-reduced-motion:reduce)").matches;
 
   let open = null;
-  function close() { if (!open) return; const { ov, back, key } = open; document.removeEventListener("keydown", key); ov.remove(); document.body.style.overflow = ""; open = null; back && back.isConnected && back.focus && back.focus(); }
+  function close() { if (!open) return; const { ov, back, key } = open; document.querySelectorAll(".cs-dlg").forEach((x) => x.remove()); document.removeEventListener("keydown", key); ov.remove(); document.body.style.overflow = ""; open = null; back && back.isConnected && back.focus && back.focus(); }
 
   async function show(id) {
     if (typeof id !== "string" || !UUID.test(id)) return;
@@ -37,9 +37,10 @@
     ov.className = "idc-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "ID Card pengguna");
     ov.innerHTML = `<div class="idc-wrap"><button class="ibtn idc-x" aria-label="Tutup"><span class="xx"></span></button><div class="idc-body"><div class="card empty">Memuat ID Card...</div></div></div>`;
     document.body.appendChild(ov); document.body.style.overflow = "hidden";
-    const key = (e) => { if (e.key === "Escape") { const lb = document.querySelector(".idc-lb"); lb ? lb.remove() : close(); } };
+    const key = (e) => { if (e.key === "Escape" && !document.querySelector(".cs-dlg")) { const lb = document.querySelector(".idc-lb"); lb ? lb.remove() : close(); } };
     document.addEventListener("keydown", key);
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+    // dialog hias berada di luar overlay, jadi ikut ditutup di close()
     ov.querySelector(".idc-x").onclick = close; ov.querySelector(".idc-x").focus();
     open = { ov, back, key };
     const body = ov.querySelector(".idc-body");
@@ -75,15 +76,18 @@
       ((st.sets || []).length ? `<div class="idc-sets">${st.sets.map((s) => `<div><span>${esc(s.name)}</span><b>${esc(s.have)}/${esc(s.total)}</b></div>`).join("")}</div>` : "") + `</div>`;
     body.innerHTML =
       `<article class="idc t-${tier}"><div class="tkt-edge top"></div><section class="tkt tkt-a"><div class="idc-cover"><header class="idc-top"><span class="logo-tile"><img src="assets/logo.png" alt=""></span><b>KAZUVERSE</b><span class="idc-ty">ID CARD</span></header></div>` +
-      `<div class="idc-main"><div class="av-wrap xl"><span class="avatar xl" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span>${lampHtml(d.online).replace("lamp", "lamp lg")}</div>` +
+      `<div class="idc-main"><div class="av-wrap xl"><span class="idc-ring"><span class="avatar xl" ${au ? `style="background-image:url('${au}')"` : ""}>${au ? "" : '<span class="ico i-user"></span>'}</span></span>${lampHtml(d.online).replace("lamp", "lamp lg")}</div>` +
       `<div class="idc-who"><h3 class="ell">${esc(d.nickname)}</h3><div class="pill-row" style="justify-content:flex-start">${KV.tierTag({ tier: d.tier }, "lg")}${d.pronoun ? `<span class="pill ghost mono">${esc(d.pronoun)}</span>` : ""}${d.me ? '<span class="pill lime mono">Kamu</span>' : ""}</div>` +
       `<div class="idc-st${d.online ? " on" : ""}">${status}</div></div></div>` +
       (d.bio ? `<p class="idc-bio">${esc(d.bio)}</p>` : "") +
       `</section><div class="idc-meta tkt tkt-b"><div><span class="eyebrow">Nomor ID</span><b class="mono">${esc(d.code)}</b></div><div><span class="eyebrow">Bergabung</span><b>${esc(fmtDate(d.joined))}</b></div></div><section class="tkt tkt-c">` +
       stats +
       `<footer class="idc-foot"><span class="idc-bars">${bars(d.code)}</span><span class="mono">${esc(d.code)}</span></footer></section><div class="tkt-edge bottom"></div></article>` +
-      `<div class="idc-act">${d.binder_ok ? '<button class="btn lime" id="idc-bk">Lihat Binder</button>' : ""}<button class="btn" id="idc-cp">Salin ID</button>${d.me ? '<a class="btn blue" href="settings">Atur profil</a>' : '<span id="idc-fr"></span>'}</div><div id="idc-bv"></div>`;
+      `<div class="idc-act">${d.binder_ok ? '<button class="btn lime" id="idc-bk">Lihat Binder</button>' : ""}<button class="btn" id="idc-cp">Salin ID</button>${d.me ? '<button class="btn mint" type="button" id="idc-cs">Hias kartu</button><a class="btn blue" href="settings">Atur profil</a>' : '<span id="idc-fr"></span>'}</div><div id="idc-bv"></div>`;
     friendBtn(body, d, fid);
+    const art = body.querySelector(".idc"), cs = body.querySelector("#idc-cs"); let style = null;
+    KV.rpc("kv_profile_style", { p_id: fid }).then((v) => { style = v; if (window.KVStyle) KVStyle.apply(art, v); }).catch(() => {});
+    if (cs) cs.onclick = () => { if (window.KVStyle) KVStyle.edit(art, style, (v) => { style = v; KVStyle.apply(art, v); }); };
     // banner menyusul; tanpa SQL banner, latar bawaan tier tetap dipakai
     KV.rpc("kv_profile_banner", { p_id: fid }).then((u) => { u = KV.safeUrl(u); const c = body.querySelector(".idc-cover"); if (u && c) { c.style.backgroundImage = "url('" + u + "')"; c.classList.add("has"); } }).catch(() => {});
     const cp = body.querySelector("#idc-cp");
