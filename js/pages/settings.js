@@ -32,6 +32,7 @@ document.addEventListener("kv-auth",(e)=>{me=e.detail;const on=!!me.user;
 const savePriv=async(k,el)=>{el.disabled=true;const{error}=await KV.updateProfile({[k]:el.checked});el.disabled=false;
  if(error){el.checked=!el.checked;KV.toast(KV.err(error))}else KV.toast("Privasi disimpan.")};
 $("p-on").onchange=()=>savePriv("show_online",$("p-on"));$("p-bk").onchange=()=>savePriv("show_binder",$("p-bk"));
+$("p-hias").onclick=()=>window.KVCard?KVCard.open($("p-card").dataset.id,{decorate:true}):KV.toast("Tunggu sebentar lalu coba lagi.");
 $("p-card").onclick=()=>window.KVCard?KVCard.open($("p-card").dataset.id):KV.toast("Tunggu sebentar lalu coba lagi.");
 $("bio").oninput=()=>$("cnt").textContent=$("bio").value.length+"/160";
 $("av-btn").onclick=()=>$("av-file").click();
